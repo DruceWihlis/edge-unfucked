@@ -2,7 +2,6 @@
 
 FastAPI service. People pair their Edge with a browser using a 6-character code (no accounts, no passwords), upload GPX
 files, and the Edge fetches compact route profiles. The profile code is `gpxprofile.py`, shared with `tools/gpx2profile.py`.
-An optional owner path serves the Komoot planned tours of one account from the environment.
 
 ## Edge API
 - `GET /health` -> `ok`
@@ -11,7 +10,6 @@ An optional owner path serves the Komoot planned tours of one account from the e
   `{"v":1,"routes":[{"id","name","len","asc","p","e","t","changed"}],"code":"ABC234"}`. `code` is a currently valid
   pairing code (stable until used or expired after 24 h, then a new one). Whole reply <= 4500 bytes (oldest routes
   dropped). Unknown token -> 401.
-- Owner: if `API_TOKEN` is set, that exact token gets the Komoot routes (no `code`). No other token can reach them.
 - `t` is the coarse track `t1;<n>;<lat0>,<lon0>;<data>` (see `gpxprofile.encode_track`).
 
 ## Web
@@ -29,10 +27,10 @@ header, otherwise the TCP peer.
 
 ## Storage
 SQLite at `$DATA_DIR/app.db` (WAL; default `./data`): `devices`, `codes`, `sessions`, `routes`, all keyed by device with
-`ON DELETE CASCADE`. The Komoot owner cache is `$DATA_DIR/profiles.json`. Run a single instance.
+`ON DELETE CASCADE`. Run a single instance.
 
 ## Config (env)
-`DATA_DIR`, `PORT`, optional `API_TOKEN`, `KOMOOT_EMAIL`, `KOMOOT_PASSWORD`, `CLIENT_IP_HEADER`. See `.env.example`.
+`DATA_DIR`, `PORT`, `PUBLIC_URL`, `CLIENT_IP_HEADER`, all optional. `make server-run` works without a `.env`. See `.env.example`.
 
 ## Local
 `make server-test` from the repo root, or `cd server && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/pytest -q`.

@@ -1,35 +1,29 @@
-import base64
 import glob
 import json
 import os
 import sqlite3
 import time
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 import main
 import qrhex
 import store as store_mod
-from komoot import KomootClient, KomootError, parse_ts
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 GPXS = sorted(glob.glob(os.path.join(ROOT, "tools", "testdata", "*.gpx")))
 SYN = os.path.join(ROOT, "tools", "testdata", "synthetic_40km.gpx")
-KOMOOT06 = SYN
-AUTH = {"Authorization": "Bearer secret"}
+AUTH = {"Authorization": "Bearer " + "x" * 32}   # a token no device has
 ORIGIN = {"Origin": "https://testserver"}
 
 
 @pytest.fixture(autouse=True)
 def env(monkeypatch, tmp_path):
-    monkeypatch.setenv("API_TOKEN", "secret")
     monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
     monkeypatch.delenv("RAILWAY_ENVIRONMENT", raising=False)
     monkeypatch.delenv("CLIENT_IP_HEADER", raising=False)
     monkeypatch.delenv("PUBLIC_URL", raising=False)
-    main.app.state.service = None
     main.app.state.store = None
     main.app.state.limiter = None
 
@@ -167,8 +161,7 @@ def test_unknown_device_token_401():
 
 
 # ---- isolation
-def test_isolation_between_devices_and_owner(monkeypatch):
-    monkeypatch.setattr(main, "build_service", lambda: main.RouteService(client_for(FakeKomoot())))
+def test_isolation_between_devices():
     d1, c1 = paired_browser()
     d2, c2 = paired_browser()
     assert upload(c1, name="Secret home loop").status_code == 201
@@ -176,22 +169,13 @@ def test_isolation_between_devices_and_owner(monkeypatch):
     assert names == ["Secret home loop"]
     assert dev_routes(d2).json()["routes"] == []
     assert "Secret home loop" not in c2.get("/").text and "Secret home loop" in c1.get("/").text
-    owner = client().get("/v1/routes", headers=AUTH).json()
-    assert "code" not in owner and [r["name"] for r in owner["routes"]][0].startswith("Tour")
-    assert "Secret home loop" not in json.dumps(owner)
-    # a device token never reaches the Komoot routes
-    assert all(r["name"] != "Tour 222" for r in dev_routes(d1).json()["routes"])
     # a route id of device 1 cannot be deleted from device 2's session
     rid = dev_routes(d1).json()["routes"][0]["id"]
     assert c2.post("/routes/%s/delete" % rid, headers=ORIGIN, follow_redirects=False).status_code == 303
     assert len(dev_routes(d1).json()["routes"]) == 1
-    # without the owner token env nothing is served as owner
-    monkeypatch.delenv("API_TOKEN")
-    assert client().get("/v1/routes", headers=AUTH).status_code == 401
-    assert client().get("/v1/routes", headers={"Authorization": "Bearer "}).status_code == 401
 
 
-def test_owner_token_has_no_web_session():
+def test_unknown_token_has_no_web_session():
     assert client().post("/routes", content=gpx(), headers=dict(ORIGIN, **AUTH)).status_code == 401
     assert client().post("/routes", content=gpx(), headers=dict(ORIGIN, Cookie="eu_session=secret")).status_code == 401
 
@@ -256,7 +240,7 @@ def test_pages_states_and_upload_message():
     t = c.get("/?connected=1").text
     assert "Connected" in t and "Choose GPX file" in t and "Delete everything" in t
     t = c.get("/?uploaded=1").text
-    assert "within 5 minutes" in t and "Keep your phone nearby" in t and "Komoot" not in t and "disabled" not in t
+    assert "within 5 minutes" in t and "Keep your phone nearby" in t  and "disabled" not in t
     bad = TestClient(main.app)
     bad.cookies.set("eu_session", "garbage")
     assert "Pairing code" in bad.get("/").text
@@ -409,110 +393,6 @@ def test_no_raw_gpx_stored(tmp_path):
             assert b"<trkpt" not in open(os.path.join(root, f), "rb").read()
 
 
-# ---- Komoot client with mocked HTTP
-def basic(user, pw):
-    return "Basic " + base64.b64encode(("%s:%s" % (user, pw)).encode()).decode()
-
-
-class FakeKomoot:
-    def __init__(self):
-        self.calls = []
-        self.changed = {"111": "2026-12-01T10:00:00.000+00:00", "222": "2026-12-05T08:30:00.000Z",
-                        "333": "2026-11-20T08:30:00.000Z"}
-
-    def __call__(self, req):
-        self.calls.append(req.url.path)
-        p = req.url.path
-        if p == "/v006/account/email/me@x.com/":
-            assert req.headers["authorization"] == basic("me@x.com", "pw")
-            return httpx.Response(200, json={"username": "42", "password": "tok", "user": {"displayname": "Me"}})
-        assert req.headers["authorization"] == basic("42", "tok")
-        if p == "/v007/users/42/tours/":
-            assert req.url.params["type"] == "tour_planned"
-            tours = [{"id": int(i), "name": "Tour " + i, "type": "tour_planned", "distance": 1, "changed_at": c}
-                     for i, c in self.changed.items()]
-            return httpx.Response(200, json={"_embedded": {"tours": tours}, "_links": {}})
-        if p.startswith("/v007/tours/") and p.endswith(".gpx"):
-            return httpx.Response(200, content=gpx())
-        return httpx.Response(404)
-
-
-def client_for(fake):
-    http = httpx.Client(transport=httpx.MockTransport(fake))
-    return KomootClient("me@x.com", "pw", client=http)
-
-
-def test_parse_ts():
-    assert parse_ts("2026-12-05T08:30:00.000Z") == 1796459400
-    assert parse_ts("2026-12-05T10:30:00.123+02:00") == 1796459400
-    assert parse_ts(None) == 0 and parse_ts("garbage") == 0
-
-
-def test_client_list_and_download():
-    fake = FakeKomoot()
-    k = client_for(fake)
-    tours = k.list_planned(2)
-    assert [t["id"] for t in tours] == ["222", "111"]  # newest changed first
-    assert k.download_gpx("222").startswith(b"<?xml") or b"<gpx" in k.download_gpx("222")
-
-
-def test_client_errors_do_not_leak_credentials():
-    def bad(req):
-        return httpx.Response(401, json={"error": "x"})
-    k = KomootClient("me@x.com", "pw-secret", client=httpx.Client(transport=httpx.MockTransport(bad)))
-    with pytest.raises(KomootError) as e:
-        k.login()
-    assert "pw-secret" not in str(e.value) and "me@x.com" not in str(e.value)
-    with pytest.raises(KomootError):
-        KomootClient("", "").login()
-
-
-def test_service_caches_by_changed_at(tmp_path):
-    fake = FakeKomoot()
-    now = [1000.0]
-    svc = main.RouteService(client_for(fake), str(tmp_path), refresh_s=300, clock=lambda: now[0])
-    main.app.state.service = svc
-    c = TestClient(main.app)
-    r = c.get("/v1/routes?limit=2", headers=AUTH)
-    assert r.status_code == 200
-    j = r.json()
-    assert j["v"] == 1 and [x["id"] for x in j["routes"]] == ["222", "111"]
-    assert j["routes"][0]["name"] == "Tour 222" and j["routes"][0]["changed"] == 1796459400
-    assert len(r.content) < 6000
-    n = len(fake.calls)
-    c.get("/v1/routes?limit=2", headers=AUTH)
-    assert len(fake.calls) == n                      # within 5 min: no Komoot traffic
-    now[0] += 301
-    c.get("/v1/routes?limit=2", headers=AUTH)
-    gpx_calls = [p for p in fake.calls if p.endswith(".gpx")]
-    assert len(gpx_calls) == 2                       # list re-fetched, GPX not (unchanged)
-    fake.changed["222"] = "2026-12-06T09:00:00.000Z"
-    now[0] += 301
-    r = c.get("/v1/routes?limit=2", headers=AUTH)
-    assert len([p for p in fake.calls if p.endswith(".gpx")]) == 3  # only the changed tour recomputed
-    assert r.json()["routes"][0]["changed"] == 1796547600
-    assert os.path.exists(tmp_path / "profiles.json")
-    # restart: file cache is loaded, no GPX downloads needed
-    fake2 = FakeKomoot()
-    fake2.changed["222"] = "2026-12-06T09:00:00.000Z"
-    svc2 = main.RouteService(client_for(fake2), str(tmp_path), clock=lambda: 1.0)
-    assert len(svc2.routes(2)) == 2
-    assert not [p for p in fake2.calls if p.endswith(".gpx")]
-
-
-def test_routes_without_credentials():
-    main.app.state.service = main.RouteService(None)
-    assert TestClient(main.app).get("/v1/routes", headers=AUTH).status_code == 503
-
-
-def test_komoot_down_gives_502():
-    def down(req):
-        return httpx.Response(500)
-    k = KomootClient("a@b.c", "p", client=httpx.Client(transport=httpx.MockTransport(down)))
-    main.app.state.service = main.RouteService(k)
-    assert TestClient(main.app).get("/v1/routes", headers=AUTH).status_code == 502
-
-
 # --- route track ("t") ---
 import gpxprofile as gp
 
@@ -550,7 +430,7 @@ def test_track_delta_out_of_range():
 
 
 def test_make_route_has_track_and_response_fits():
-    r = main.make_route("1", "N" * 60, KOMOOT06, 1)
+    r = main.make_route("1", "N" * 60, SYN, 1)
     assert gp.decode_track(r["t"])[0] == pytest.approx((52.0, 13.0), abs=0.2)
     routes = [dict(r, id=str(i), changed=i) for i in range(5)]
     assert len(main.fit_routes(routes, 5)) == 5
@@ -605,13 +485,6 @@ def test_paired_flag_and_qr_dropped(monkeypatch):
     c, _ = pair(dev_routes(d).json()["code"])
     c.post("/delete-all", headers=ORIGIN)
     assert dev_routes(d).json()["paired"] is False
-
-
-def test_owner_reply_only_adds_paired(monkeypatch):
-    monkeypatch.setenv("PUBLIC_URL", "https://example.org")
-    monkeypatch.setattr(main, "build_service", lambda: main.RouteService(client_for(FakeKomoot())))
-    j = client().get("/v1/routes", headers=AUTH).json()
-    assert set(j) == {"v", "routes", "paired"} and j["paired"] is True
 
 
 def test_qr_levels_and_sizes():

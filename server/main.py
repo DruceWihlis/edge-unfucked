@@ -1,17 +1,12 @@
-"""Edge Unfucked route server: pairing, GPX upload and route profiles for the Edge data field.
-
-Owner path: API_TOKEN gets the Komoot routes of the env account. Everyone else: device tokens with their own uploads."""
-import hmac
+"""Edge Unfucked route server: pairing, GPX upload and route profiles for the Edge data field."""
 import io
 import ipaddress
 import json
-import logging
 import os
 import secrets
 import threading
 import time
 import unicodedata
-import xml.etree.ElementTree as ET
 from collections import defaultdict, deque
 from urllib.parse import parse_qs, urlparse
 
@@ -23,12 +18,9 @@ import gpxprofile
 import qrhex
 import store as store_mod
 import web
-from komoot import KomootClient, KomootError
 
-log = logging.getLogger("edge-unfucked")
 MAX_BODY = 5 * 1024 * 1024
 MAX_RESPONSE = 4500        # bytes; Background.exit limit on the Edge is ~8 KB incl. serialization overhead
-REFRESH_S = 60             # Komoot list refreshed at most once a minute (the Edge asks every 5 min)
 MAX_ROUTES = 20
 
 
@@ -51,92 +43,7 @@ def fit_routes(routes, limit, cap=MAX_RESPONSE, extra=None):
     return routes
 
 
-class RouteService:
-    def __init__(self, komoot, data_dir=None, refresh_s=REFRESH_S, clock=time.time):
-        self.komoot, self.refresh_s, self.clock = komoot, refresh_s, clock
-        self.cache = {}        # (tour id, changed_at) -> route
-        self.listing = []      # last known list of tours (newest first)
-        self.listed_at = 0.0
-        self.lock = threading.Lock()
-        self.path = os.path.join(data_dir, "profiles.json") if data_dir else None
-        if self.path and os.path.exists(self.path):
-            try:
-                with open(self.path) as f:
-                    for r in json.load(f):
-                        if "t" in r:  # entries cached before the track existed are rebuilt
-                            self.cache[(r["id"], r["changed"])] = r
-            except (OSError, ValueError, KeyError):
-                log.warning("ignoring unreadable cache file")
-
-    def _save(self):
-        if not self.path:
-            return
-        try:
-            os.makedirs(os.path.dirname(self.path), exist_ok=True)
-            tmp = self.path + ".tmp"
-            with open(tmp, "w") as f:
-                json.dump(sorted(self.cache.values(), key=lambda r: r["changed"], reverse=True)[:MAX_ROUTES], f)
-            os.replace(tmp, self.path)
-        except OSError:
-            log.warning("cannot write cache file")
-
-    def routes(self, limit):
-        if self.komoot is None:
-            raise HTTPException(503, "Komoot credentials not configured")
-        with self.lock:
-            if self.clock() - self.listed_at >= self.refresh_s or len(self.listing) < limit:
-                self._refresh(max(limit, 1))
-            out = []
-            for t in self.listing[:limit]:
-                r = self.cache.get((t["id"], t["changed_at"]))
-                if r:
-                    out.append(r)
-            return fit_routes(out, limit)
-
-    def _refresh(self, limit):
-        try:
-            tours = self.komoot.list_planned(limit)
-        except KomootError as e:
-            if not self.listing:
-                raise HTTPException(502, "Komoot: %s" % e)
-            log.warning("Komoot list failed (%s), serving stale data", e)
-            self.listed_at = self.clock() - self.refresh_s + 60  # retry in a minute
-            return
-        self.listing, self.listed_at = tours, self.clock()
-        changed = False
-        for t in tours:
-            key = (t["id"], t["changed_at"])
-            if key in self.cache:
-                continue
-            try:
-                self.cache[key] = make_route(t["id"], t["name"], io.BytesIO(self.komoot.download_gpx(t["id"])),
-                                             t["changed_at"])
-                changed = True
-            except (KomootError, ValueError, ET.ParseError) as e:
-                log.warning("tour %s skipped: %s", t["id"], e)
-        live = {(t["id"], t["changed_at"]) for t in tours}
-        for k in [k for k in self.cache if k not in live and len(self.cache) > MAX_ROUTES]:
-            del self.cache[k]
-        if changed:
-            self._save()
-
-
-def build_service():
-    email, pw = os.environ.get("KOMOOT_EMAIL"), os.environ.get("KOMOOT_PASSWORD")
-    komoot = KomootClient(email, pw) if email and pw else None
-    return RouteService(komoot, os.environ.get("DATA_DIR") or None)
-
-
 app = FastAPI(title="Edge Unfucked route server", docs_url=None, redoc_url=None, openapi_url=None)
-app.state.service = None
-
-
-def get_service():
-    if app.state.service is None:
-        app.state.service = build_service()
-    return app.state.service
-
-
 PARSE_SEM = threading.BoundedSemaphore(2)   # at most 2 GPX parses at a time (CPU heavy)
 app.state.store = None
 app.state.limiter = None
@@ -194,11 +101,6 @@ def client_ip(request):
 def bearer(request):
     h = request.headers.get("authorization", "")
     return h[7:] if h[:7].lower() == "bearer " else ""
-
-
-def is_owner(token):
-    owner = os.environ.get("API_TOKEN", "")
-    return bool(owner and token and hmac.compare_digest(token.encode(), owner.encode()))
 
 
 def unauthorized():
@@ -291,12 +193,8 @@ def create_device(request: Request):
 
 @app.get("/v1/routes")
 def routes(request: Request, limit: int = Query(8, ge=1, le=MAX_ROUTES)):
-    token = bearer(request)
-    if is_owner(token):  # owner: Komoot account from the environment, as before, no code, always "paired"
-        items = fit_routes(get_service().routes(limit), limit, extra={"paired": True})
-        return Response(dumps({"v": 1, "routes": items, "paired": True}), media_type="application/json")
     st = get_store()
-    dev = st.device_by_token(token)
+    dev = st.device_by_token(bearer(request))
     if dev is None:
         raise unauthorized()
     return device_reply(dev, st.routes(dev, limit), limit)
