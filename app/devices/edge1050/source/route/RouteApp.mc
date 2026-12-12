@@ -20,7 +20,7 @@ class RouteApp extends Application.AppBase {
         scheduleFetch();
     }
 
-    // Network fetch: first event soon after start, then every 5 min while not paired / 15 min once paired. Off without a
+    // Network fetch: first event soon after start, then every 5 min (platform minimum). Off without a
     // server config, after the 1 h window that follows Skip, and in demo builds (they never touch the network).
     (:nodemo)
     function scheduleFetch() as Void {
@@ -30,10 +30,11 @@ class RouteApp extends Application.AppBase {
             return;
         }
         var last = Background.getLastTemporalEventTime();
-        if (last == null || now.subtract(last).value() >= SetupLogic.PAIRING_S) {
+        if (last == null || now.subtract(last).value() >= SetupLogic.FETCH_S) {
             Background.registerForTemporalEvent(now); // due: runs as soon as allowed
         } else {
-            Background.registerForTemporalEvent(new Time.Duration(SetupLogic.intervalS(SetupLogic.storedPaired())));
+            // the first allowed moment; the reply then switches to the periodic event
+            Background.registerForTemporalEvent(last.add(new Time.Duration(SetupLogic.FETCH_S)));
         }
     }
 
@@ -94,17 +95,17 @@ class RouteApp extends Application.AppBase {
             Storage.setValue("routes", keep);
             Storage.setValue("net", {"at" => now, "n" => keep.size()});
             Storage.setValue("su", {"c" => data["code"], "s" => data["site"], "q" => data["qr"], "p" => data["paired"]});
-            Background.registerForTemporalEvent(new Time.Duration(SetupLogic.intervalS(data["paired"] == true)));
+            Background.registerForTemporalEvent(new Time.Duration(SetupLogic.FETCH_S));
         } else if ("neterr".equals(data["t"])) {
             Storage.setValue("net", {"at" => now, "c" => data["c"], "ph" => data["ph"]});
-            Background.registerForTemporalEvent(new Time.Duration(SetupLogic.PAIRING_S));
+            Background.registerForTemporalEvent(new Time.Duration(SetupLogic.FETCH_S));
         } else if ("auth".equals(data["t"])) {
             Storage.deleteValue("dev");
             Storage.deleteValue("su");
             Storage.deleteValue("routes");
             Storage.setValue("net", {"at" => now, "c" => 401});
             // not Time.now(): a Moment less than 5 min after the last event throws
-            Background.registerForTemporalEvent(new Time.Duration(SetupLogic.PAIRING_S));
+            Background.registerForTemporalEvent(new Time.Duration(SetupLogic.FETCH_S));
         } else {
             return;
         }

@@ -28,7 +28,7 @@ from komoot import KomootClient, KomootError
 log = logging.getLogger("edge-unfucked")
 MAX_BODY = 5 * 1024 * 1024
 MAX_RESPONSE = 4500        # bytes; Background.exit limit on the Edge is ~8 KB incl. serialization overhead
-REFRESH_S = 300            # Komoot list refreshed at most every 5 min
+REFRESH_S = 60             # Komoot list refreshed at most once a minute (the Edge asks every 5 min)
 MAX_ROUTES = 20
 
 

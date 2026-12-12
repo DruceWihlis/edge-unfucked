@@ -256,7 +256,7 @@ def test_pages_states_and_upload_message():
     t = c.get("/?connected=1").text
     assert "Connected" in t and "Choose GPX file" in t and "Delete everything" in t
     t = c.get("/?uploaded=1").text
-    assert "within 15 minutes" in t and "Keep your phone nearby" in t and "Komoot" not in t and "disabled" not in t
+    assert "within 5 minutes" in t and "Keep your phone nearby" in t and "Komoot" not in t and "disabled" not in t
     bad = TestClient(main.app)
     bad.cookies.set("eu_session", "garbage")
     assert "Pairing code" in bad.get("/").text

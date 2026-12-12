@@ -23,7 +23,8 @@ want the elevation profile:
 
 1. Open the Route page on your Edge and scan the QR code. No account, no password.
 2. Upload the GPX of your route.
-3. Start the same route on your Edge. The profile shows up within about 15 minutes.
+3. Start the same route on your Edge. The profile usually shows up within 5 minutes, with your phone nearby.
+   (Garmin lets apps check for new data only once every 5 minutes. We would love it to be instant too.)
 
 Don't care? Tap **Skip**. Everything else works without it.
 

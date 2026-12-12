@@ -5,8 +5,7 @@ import Toybox.Lang;
 // they run in the foreground and in the background service and are unit tested.
 (:background)
 module SetupLogic {
-    const FETCH_S = 900;      // paired: fetch every 15 min
-    const PAIRING_S = 300;    // not paired yet: every 5 min (the platform minimum), so a new pairing shows up quickly
+    const FETCH_S = 300;      // fetch every 5 min: the shortest interval Connect IQ allows for background events
     const WINDOW_S = 3600;    // after Skip the server is still contacted for this long (a pairing in progress)
 
     const TAP_NONE = 0;
@@ -40,10 +39,6 @@ module SetupLogic {
             return true;
         }
         return now >= skipAt && now - skipAt < WINDOW_S;
-    }
-
-    function intervalS(paired as Boolean) as Number {
-        return paired ? FETCH_S : PAIRING_S;
     }
 
     // 401 on a stored device token: forget it and register again. Never for the owner token (nothing to re-register).

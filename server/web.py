@@ -111,7 +111,8 @@ def routes_page(nonce, routes, connected=False, uploaded=False):
     if connected:
         top = '<p class="ok">Connected. If your Edge still shows the QR code, just tap Skip.</p>'
     if uploaded:
-        top = ('<div class="note"><p>Your route will show up on your Edge within 15 minutes. Keep your phone nearby.</p>'
+        top = ('<div class="note"><p>Your route will usually show up on your Edge within 5 minutes. Keep your phone nearby.</p>'
+               '<p><small>Garmin lets apps check for new data only once every 5 minutes.</small></p>'
                '<p>Start the same route on your Edge.</p></div>')
     items = "".join(
         '<li><div><strong>%s</strong><small>%.1f km &middot; %d m up</small></div>'

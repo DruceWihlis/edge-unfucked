@@ -16,7 +16,7 @@ RESAMPLE_M = 20.0
 SMOOTH_M = 100.0
 HYSTERESIS_M = 3.0
 # Empirical calibration: DEM-based GPX ascent after smoothing/hysteresis is ~8% below Komoot's figure on the real
-# route (803 m vs 900 m after filtering). Applied to the cumulative ascent. See docs/findings.md (Spec 03).
+# route (803 m vs 900 m after filtering). Applied to the cumulative ascent.
 ASCENT_SCALE = 1.09
 ELEV_POINTS = 120       # elevation shape for the profile graphic: ELEV_POINTS intervals -> +1 samples
 TRACK_POINTS = 49       # coarse route polyline for course matching on the device: TRACK_POINTS points by distance

@@ -197,8 +197,7 @@ function testFetchWindow(logger as Test.Logger) as Boolean {
     Test.assertMessage(SetupLogic.fetchAllowed(true, false, true, t, t + 90000), "paired: always");
     Test.assertMessage(SetupLogic.fetchAllowed(true, true, false, t, t + 90000), "owner: always");
     Test.assertMessage(!SetupLogic.fetchAllowed(false, false, false, null, t), "no server: never");
-    Test.assertEqualMessage(SetupLogic.intervalS(false), 300, "5 min while not paired");
-    Test.assertEqualMessage(SetupLogic.intervalS(true), 900, "15 min once paired");
+    Test.assertEqualMessage(SetupLogic.FETCH_S, 300, "5 min: less throws InvalidBackgroundTimeException");
     // the model, after the reopen the window is open again
     var m = new SetupModel(true, false);
     m.persist = false;
