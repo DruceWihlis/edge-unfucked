@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the Route field's server config (Monkey C source) from ~/.garmin/edge-unfucked-server.json
-(the old name edge-pretty-server.json is still read as a fallback).
+"""Generate the Route field's server config (Monkey C source) from ~/.garmin/edge-unfucked-server.json.
 
 File format: {"url": "https://host", "token": "<API_TOKEN>"}. Missing/invalid file -> empty url = feature off.
 A config with a token is an owner build: the Edge uses that token and never shows the setup screen.
@@ -52,8 +51,7 @@ def main():
     if len(sys.argv) > 2:
         cfgs = [sys.argv[2]]
     else:
-        cfgs = [os.path.expanduser("~/.garmin/edge-unfucked-server.json"),
-                os.path.expanduser("~/.garmin/edge-pretty-server.json")]
+        cfgs = [os.path.expanduser("~/.garmin/edge-unfucked-server.json")]
     url, token = "", ""
     for cfg in cfgs:
         url, token = load(cfg)

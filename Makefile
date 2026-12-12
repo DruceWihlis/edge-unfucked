@@ -32,7 +32,7 @@ DEMO_GPX := tools/testdata/demo.gpx
 ROUTE_RES := gen/route/strings/route_profile.xml
 DEMO_RES  := gen/route/strings/demo_scenario.xml
 SERVER_SRC := gen/route/source/ServerConfig.mc
-# Server config (outside the repo): default ~/.garmin/edge-unfucked-server.json (old edge-pretty-server.json as fallback):
+# Server config (outside the repo): default ~/.garmin/edge-unfucked-server.json:
 # an owner build (URL + token, the Edge never shows the setup screen). SERVER_URL=https://host instead gives a public
 # build: that URL, no token, the personal config is not read; the Edge pairs itself (QR + code on the setup screen).
 SERVER_CFG ?=
