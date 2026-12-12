@@ -2,19 +2,30 @@
 
 **Your bike computer costs as much as a bike. Its UI looks like a 2014 printer menu.**
 
-Tiny numbers. Boxes inside boxes. Five design styles glued together, none of them good. Garmin builds great hardware and
-then ships *that* on it, year after year. We got tired of waiting, so we fixed it.
+Nine numbers, all shouting at the same volume. Red grid lines. A map, a climb, a power plan and a heart rate fighting for
+one screen. Garmin builds great hardware and then ships *that* on it, year after year. We got tired of waiting, so we
+fixed it.
+
+**What Garmin ships**
+
+| ![Garmin data page](docs/images/garmin-data.png) | ![Garmin map with ClimbPro](docs/images/garmin-climb.png) |
+|:---:|:---:|
+| What matters here? Good luck. | Everything, everywhere, all at once. |
+
+<sub>Edge 1050 screenshots: [road.cc review](https://road.cc/content/review/garmin-edge-1050-310155), cropped. © road.cc,
+not covered by this project's license.</sub>
+
+**What you get**
+
+| ![Route](docs/images/route.png) | ![Heart](docs/images/heart.png) | ![Daylight](docs/images/daylight.png) |
+|:---:|:---:|:---:|
+| **Route:** distance, climbing and time left | **Heart:** zones and effort | **Daylight:** will you make it before dark? |
+
+<sub>Simulator screenshots, synthetic ride.</sub>
 
 Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
 
 > **0.1.0-alpha, Garmin Edge 1050 only.** Expect bugs. Don't make it your only navigation.
-
-| Route | Heart | Daylight |
-|:---:|:---:|:---:|
-| ![Route](docs/images/route.png) | ![Heart](docs/images/heart.png) | ![Daylight](docs/images/daylight.png) |
-| What's left: distance, climbing, time | Zones and effort | Will you make it before dark? |
-
-<sub>Simulator screenshots, synthetic ride.</sub>
 
 ## How to use it
 
@@ -66,6 +77,6 @@ Want it on your 840? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Code: [MIT](LICENSE). Fonts: Barlow, [SIL OFL](app/fonts-src/OFL.txt).
+Code: [MIT](LICENSE), except the Garmin screenshots by road.cc. Fonts: Barlow, [SIL OFL](app/fonts-src/OFL.txt).
 
 Not affiliated with or endorsed by Garmin. Garmin and Edge are trademarks of Garmin Ltd. or its subsidiaries.
