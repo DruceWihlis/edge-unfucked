@@ -1,0 +1,70 @@
+# Edge Unfucked
+
+**Your bike computer costs as much as a bike. Its UI looks like a 2014 printer menu.**
+
+Tiny numbers. Boxes inside boxes. Five design styles glued together, none of them good. Garmin builds great hardware and
+then ships *that* on it, year after year. We got tired of waiting, so we fixed it.
+
+Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
+
+> **0.1.0-alpha, Garmin Edge 1050 only.** Expect bugs. Don't make it your only navigation.
+
+| Route | Heart | Daylight |
+|:---:|:---:|:---:|
+| ![Route](docs/images/route.png) | ![Heart](docs/images/heart.png) | ![Daylight](docs/images/daylight.png) |
+| What's left: distance, climbing, time | Zones and effort | Will you make it before dark? |
+
+<sub>Simulator screenshots, synthetic ride.</sub>
+
+## How to use it
+
+Each screen is a full-page data field. Heart and Daylight just work. Route works too, but needs one extra step if you
+want the elevation profile:
+
+1. Open the Route page on your Edge and scan the QR code. No account, no password.
+2. Upload the GPX of your route.
+3. Start the same route on your Edge. The profile shows up within about 15 minutes.
+
+Don't care? Tap **Skip**. Everything else works without it.
+
+| On the Edge | On your phone |
+|:---:|:---:|
+| <img src="docs/images/setup.png" width="240" alt="QR code on the Edge"> | <img src="docs/images/site.png" width="240" alt="Pairing page"> |
+
+## Why is there a server?
+
+Your Edge knows the elevation profile of your route. Garmin just doesn't let apps read it. So we calculate it ourselves:
+
+```mermaid
+flowchart LR
+  GPX[Your GPX] -->|upload| S[Route server]
+  S -->|profile| P[Phone: Garmin Connect]
+  P -->|Bluetooth| E[Edge]
+```
+
+The server never stores the GPX file. It keeps the route name, a compact profile and a rough 49-point outline, so the Edge
+can recognise the route, and deletes them after 30 days or when you press the button. Every Edge sees only its own routes.
+
+## Other Edge models
+
+Not yet, but the code is ready for it: logic is shared, every model gets its own folder with screens and layout.
+
+```
+app/core/              shared logic
+app/pairing/           QR pairing
+app/devices/edge1050/  screens, fonts, layout
+server/                route server
+```
+
+Want it on your 840? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Docs
+
+[Development](docs/development.md) · [Design principles](docs/design-principles.md) ·
+[Garmin platform notes](docs/platform-notes.md) · [Server](server/README.md) · [Roadmap](docs/roadmap.md)
+
+## License
+
+Code: [MIT](LICENSE). Fonts: Barlow, [SIL OFL](app/fonts-src/OFL.txt).
+
+Not affiliated with or endorsed by Garmin. Garmin and Edge are trademarks of Garmin Ltd. or its subsidiaries.

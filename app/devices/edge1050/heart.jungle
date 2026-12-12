@@ -1,0 +1,6 @@
+# heart build (see Makefile). Shared code in app/core and source/common, this screen in source/heart.
+project.manifest = manifest-heart.xml
+base.sourcePath = ../../core;source/common;source/heart
+base.resourcePath = resources/common;resources/heart;../../../gen/route
+# Normal builds contain no demo code; demo builds drop the real-data variants (nodemo).
+base.excludeAnnotations = demo;sun

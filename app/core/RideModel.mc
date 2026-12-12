@@ -1,0 +1,298 @@
+import Toybox.Lang;
+
+// All ride state shared by the three screens. Fed once per second by EpField (real data) or DemoRide (demo builds)
+// through update(); the views only read. Integer maths where possible; the only allocations after construction
+// are in load*(), setPlace() and the sparkline compaction.
+class RideModel {
+    const SPARK_MAX = 120;
+    const SPARK_STRIDE0 = 10000;   // ms of riding per sparkline point at the start (doubles when the buffer is full)
+    const MAX_DT = 120000;         // ignore timer jumps longer than this (ms)
+
+    // ---- time
+    var timerMs as Number = 0;     // moving (timer) time
+    var elapsedMs as Number = 0;   // total time incl. stops
+    var nowHours as Float = 12.0;  // local time of day
+
+    // ---- course
+    var hasCourse as Boolean = false;           // a positive distanceToDestination was seen at least once
+    var approx as Boolean = false;              // off course: remaining distance / ascent are estimates
+    var remaining as Numeric or Null = null;    // m, null = no course
+    var done as Numeric = 0;                    // m ridden (odometer)
+    var speed as Float or Null = null;          // current speed, m/s, null = not known yet
+    var maxSpeed as Float or Null = null;       // m/s, null = not known yet
+    var ascentDone as Numeric = 0;              // m climbed so far
+    var ascentRemaining as Number or Null = null;
+    // Raw course inputs of the last sample (the route view matches the stored routes from them)
+    var dtdRaw as Numeric or Null = null;        // distanceToDestination as reported (0 = not on the course)
+    var offDist as Numeric or Null = null;       // offCourseDistance, m (null = no course)
+    var destName as String or Null = null;       // nameOfDestination
+    var posLat as Float or Null = null;          // rider position, degrees
+    var posLon as Float or Null = null;
+    // Position on the MATCHED route (set by the route view): metres along it; before the rider first reached the course
+    // it is 0 (preStart); off the course it stays at the last on-course value.
+    var routePos as Number = 0;
+    var preStart as Boolean = false;
+    var profile as RouteProfile = new RouteProfile();
+    var shape as RouteShape = new RouteShape();
+    private var _remainingLast as Numeric = 0;
+    private var _elapsedLast as Numeric = 0;
+
+    // ---- heart rate
+    var hr as Number or Null = null;
+    var hrMax as Number = 0;
+    var bounds as Array<Number> = Zones.loadBounds();
+    var zoneMs as Array<Number> = [0, 0, 0, 0, 0] as Array<Number>;
+    var surges as Number = 0;
+    var spark as Array<Number> = new [120] as Array<Number>;
+    var sparkN as Number = 0;
+    private var _hrSum as Float = 0.0;       // sum of hr * seconds
+    private var _hrMs as Number = 0;
+    private var _hardMs as Number = 0;
+    private var _surgeCounted as Boolean = false;
+    private var _stride as Number = SPARK_STRIDE0;
+    private var _accMs as Number = 0;
+    private var _accSum as Float = 0.0;
+    private var _lastTimer as Number = -1;
+
+    // ---- sun (local hours)
+    var sun as SunTimes = new SunTimes();
+
+    // ---- weather (Wx.read; null = not available yet)
+    var wTemp as Number or Null = null;   // deg C now
+    var wLo as Number or Null = null;     // today's low / high
+    var wHi as Number or Null = null;
+    var wRain as Number or Null = null;   // % chance, highest in the next 3 h
+    var wKind as Number = -1;             // Wx.SUN .. Wx.SNOW, -1 = none
+
+    // Forget the ride (demo loop restart). Keeps profile, zones and sun.
+    function reset() as Void {
+        timerMs = 0;
+        elapsedMs = 0;
+        hasCourse = false;
+        approx = false;
+        remaining = null;
+        done = 0;
+        speed = null;
+        maxSpeed = null;
+        ascentDone = 0;
+        ascentRemaining = null;
+        _remainingLast = 0;
+        _elapsedLast = 0;
+        dtdRaw = null;
+        routePos = 0;
+        preStart = false;
+        hr = null;
+        hrMax = 0;
+        for (var i = 0; i < 5; i++) {
+            zoneMs[i] = 0;
+        }
+        surges = 0;
+        sparkN = 0;
+        _hrSum = 0.0;
+        _hrMs = 0;
+        _hardMs = 0;
+        _surgeCounted = false;
+        _stride = SPARK_STRIDE0;
+        _accMs = 0;
+        _accSum = 0.0;
+        _lastTimer = -1;
+    }
+
+    function loadRoute(profileText as String or Null, elevationText as String or Null) as Void {
+        profile.load(profileText);
+        shape.load(elevationText, profile.length());
+        routePos = 0;
+        preStart = false;
+        ascentRemaining = null;
+    }
+
+    // The route view reports where the rider is on the matched route (metres along it) and whether he has not reached
+    // it yet (preStart: the whole route is still ahead, shown as an estimate).
+    function setRoutePos(pos as Number, pre as Boolean) as Void {
+        routePos = pos;
+        preStart = pre;
+        if (pre && profile.hasProfile()) {
+            remaining = profile.length();
+        }
+        updateAscentRemaining();
+    }
+
+    // Distance to go at the last sample on the course (dtd > 0), 0 = never on it.
+    function lastDtd() as Numeric {
+        return _remainingLast;
+    }
+
+    // The course ended / was cleared: forget everything about it.
+    function clearCourse() as Void {
+        hasCourse = false;
+        approx = false;
+        remaining = null;
+        _remainingLast = 0;
+        _elapsedLast = 0;
+        routePos = 0;
+        preStart = false;
+        updateAscentRemaining();
+    }
+
+    function setPlace(lat as Float, lon as Float, year as Number, month as Number, day as Number, tzHours as Float) as Void {
+        sun.compute(lat, lon, year, month, day, tzHours);
+    }
+
+    // One sample. dtd == null: no course or off course (the API cannot tell them apart).
+    function update(timer as Number, elapsed as Number, distance as Numeric, ascent as Numeric,
+                    dtd as Numeric or Null, hrNow as Number or Null, now as Float) as Void {
+        var dt = (_lastTimer >= 0) ? timer - _lastTimer : 0;
+        _lastTimer = timer;
+        timerMs = timer;
+        elapsedMs = elapsed;
+        nowHours = now;
+        hr = hrNow;
+        dtdRaw = dtd;
+        if (hrNow != null && hrNow > 0 && dt > 0 && dt <= MAX_DT) {
+            addHr(hrNow, dt);
+        }
+        updateCourse(distance, ascent, dtd);
+    }
+
+    private function addHr(h as Number, dt as Number) as Void {
+        var z = Zones.zoneOf(h, bounds);
+        zoneMs[z] += dt;
+        _hrSum += h * (dt / 1000.0);
+        _hrMs += dt;
+        if (h > hrMax) {
+            hrMax = h;
+        }
+        if (z >= 3) {
+            _hardMs += dt;
+            if (!_surgeCounted && _hardMs >= Zones.SURGE_MS) {
+                surges++;
+                _surgeCounted = true;
+            }
+        } else {
+            _hardMs = 0;
+            _surgeCounted = false;
+        }
+        _accMs += dt;
+        _accSum += h * (dt / 1000.0);
+        if (_accMs >= _stride) {
+            if (sparkN >= SPARK_MAX) {
+                for (var i = 0; i < SPARK_MAX / 2; i++) {
+                    spark[i] = (spark[2 * i] + spark[2 * i + 1] + 1) / 2;
+                }
+                sparkN = SPARK_MAX / 2;
+                _stride *= 2;
+            }
+            spark[sparkN] = (_accSum / (_accMs / 1000.0) + 0.5).toNumber();
+            sparkN++;
+            _accMs = 0;
+            _accSum = 0.0;
+        }
+    }
+
+    function hrAvg() as Number {
+        return (_hrMs > 0) ? (_hrSum / (_hrMs / 1000.0) + 0.5).toNumber() : 0;
+    }
+
+    private function updateCourse(distance as Numeric, ascent as Numeric, dtd as Numeric or Null) as Void {
+        done = distance;
+        ascentDone = ascent;
+        if (dtd != null && dtd <= 0) {
+            dtd = null;   // the Edge reports 0 m to go whenever the rider is not on the course (start, navigating to
+                          // it, off it): no on-course value, same as null
+        }
+        if (dtd != null) {
+            hasCourse = true;
+            approx = false;
+            remaining = dtd;
+            _remainingLast = dtd;
+            _elapsedLast = done;
+        } else if (hasCourse) {
+            approx = true; // off course: extrapolate from the last on-course state
+            remaining = estimateRemaining(_remainingLast, _elapsedLast, done);
+        } else {
+            approx = false;
+            remaining = null;
+        }
+        updateAscentRemaining();
+    }
+
+    // Recompute remaining ascent right after a profile change (no wait for the next sample).
+    function refreshAscent() as Void {
+        updateAscentRemaining();
+    }
+
+    private function updateAscentRemaining() as Void {
+        ascentRemaining = null;
+        if (profile.hasProfile()) {
+            // only a profile the route view matched to the course is loaded; position = routePos on that route
+            if (profile.length() > 0 && (remaining != null || preStart)) {
+                var left = profile.length() - routePos;
+                ascentRemaining = profile.remainingAscent((left < 0) ? 0 : left);
+            }
+        } else if (profile.plannedAscent() > 0) {
+            var left = profile.plannedAscent() - ascentDone;
+            ascentRemaining = (left > 0) ? left.toNumber() : 0;
+        }
+    }
+
+    // True when a profile of the matched course is loaded.
+    function profileUsable() as Boolean {
+        return profile.hasProfile();
+    }
+
+    // Fraction of the route ridden, 0..1: position on the matched route (not the odometer); without a profile
+    // the odometer share of (ridden + remaining).
+    function routeFraction() as Float {
+        if (profile.hasProfile() && profile.length() > 0) {
+            var f = routePos.toFloat() / profile.length().toFloat();
+            return (f < 0.0) ? 0.0 : ((f > 1.0) ? 1.0 : f);
+        }
+        var rem = remaining;
+        if (rem == null) {
+            return 0.0;
+        }
+        var total = done + rem;
+        if (total <= 0) {
+            return 0.0;
+        }
+        var g = done.toFloat() / total.toFloat();
+        return (g < 0.0) ? 0.0 : ((g > 1.0) ? 1.0 : g);
+    }
+
+    // Remaining distance / ascent are estimates: off the course or the course not reached yet.
+    function estimate() as Boolean {
+        return approx || preStart;
+    }
+
+    // Average speed incl. stops, m/s; null until there is meaningful movement.
+    function avgSpeedAll() as Float or Null {
+        if (elapsedMs < 60000 || done < 100) {
+            return null;
+        }
+        return done.toFloat() / (elapsedMs / 1000.0);
+    }
+
+    // Average speed while riding (timer time), m/s.
+    function avgSpeedMoving() as Float {
+        return (timerMs > 0) ? done.toFloat() / (timerMs / 1000.0) : 0.0;
+    }
+
+    // "~1h 26m left" until the estimated finish (incl. stops, matches the finish time); null = unknown / absurdly far.
+    function timeLeftText() as String or Null {
+        var eta = finishEta();
+        if (eta == null || eta - nowHours >= 100.0) {
+            return null;
+        }
+        return "~" + Fmt.durTxtMin(Fmt.minutes(eta) - Fmt.minutes(nowHours)) + " left";   // = shown finish - shown clock
+    }
+
+    // Finish time (local hours, may exceed 24): now + remaining / average speed incl. stops. null = unknown.
+    function finishEta() as Float or Null {
+        var rem = remaining;
+        var v = avgSpeedAll();
+        if (rem == null || v == null || v <= 0.0 || preStart) {
+            return null;
+        }
+        return nowHours + rem.toFloat() / v / 3600.0;
+    }
+}

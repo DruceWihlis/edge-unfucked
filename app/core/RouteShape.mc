@@ -1,0 +1,115 @@
+import Toybox.Lang;
+
+// Elevation shape of the route for the profile graphic: "e1;<count>;<data>", 2 chars per sample
+// (hi*64+lo of round(elevation)+200 m), samples evenly spaced along the route. Made by tools/gpx2profile.py.
+// load() precomputes everything the drawing needs once: pixel Y per sample for a PROFILE_H high graphic and the
+// grade colour per interval (smoothed, short runs merged).
+class RouteShape {
+    const PROFILE_W = 480;
+    const PROFILE_H = 210;
+
+    var count as Number = 0;                 // number of samples (intervals = count - 1)
+    var ele as Array<Number> = [] as Array<Number>;  // elevation per sample, m
+    var xs as Array<Number> = [] as Array<Number>;
+    var ys as Array<Number> = [] as Array<Number>;
+    var cols as Array<Number> = [] as Array<Number>; // grade colour index 0..5 per interval
+
+    function hasShape() as Boolean {
+        return count > 1;
+    }
+
+    function load(text as String or Null, lengthM as Number) as Boolean {
+        count = 0;
+        ele = [] as Array<Number>;
+        xs = [] as Array<Number>;
+        ys = [] as Array<Number>;
+        cols = [] as Array<Number>;
+        if (text == null || lengthM <= 0) {
+            return false;
+        }
+        var parts = splitString(text, ";");
+        if (parts.size() != 3 || !parts[0].equals("e1")) {
+            return false;
+        }
+        var n = parts[1].toNumber();
+        if (n == null || n < 3) {
+            return false;
+        }
+        var chars = parts[2].toCharArray();
+        if (chars.size() != 2 * n) {
+            return false;
+        }
+        var el = new [n] as Array<Number>;
+        var lo = 99999;
+        var hi = -99999;
+        for (var i = 0; i < n; i++) {
+            var a = decode(chars[2 * i]);
+            var b = decode(chars[2 * i + 1]);
+            if (a < 0 || b < 0) {
+                return false;
+            }
+            el[i] = a * 64 + b - 200;
+            lo = (el[i] < lo) ? el[i] : lo;
+            hi = (el[i] > hi) ? el[i] : hi;
+        }
+        var segs = n - 1;
+        lo -= 15;
+        hi += 15;
+        xs = new [n] as Array<Number>;
+        ys = new [n] as Array<Number>;
+        for (var i = 0; i < n; i++) {
+            xs[i] = i * PROFILE_W / segs;
+            ys[i] = PROFILE_H - (el[i] - lo) * PROFILE_H / (hi - lo);
+        }
+        cols = gradeColors(el, segs, lengthM / segs);
+        ele = el;
+        count = n;
+        return true;
+    }
+
+    private function decode(c as Char) as Number {
+        return RouteTrack.b64(c);
+    }
+
+    // Grade colour index per interval: grade over 3 samples of the +-2 sample moving average, thresholds
+    // 2/4/6/8/11 %, runs shorter than 3 intervals merged into the previous run (3 passes).
+    private function gradeColors(ele as Array<Number>, segs as Number, stepM as Number) as Array<Number> {
+        var sm = new [segs + 1] as Array<Float>;
+        for (var i = 0; i <= segs; i++) {
+            var sum = 0;
+            var k = 0;
+            for (var d = -2; d <= 2; d++) {
+                var j = i + d;
+                if (j >= 0 && j <= segs) {
+                    sum += ele[j];
+                    k++;
+                }
+            }
+            sm[i] = sum.toFloat() / k;
+        }
+        var out = new [segs] as Array<Number>;
+        for (var i = 0; i < segs; i++) {
+            var a = (i > 1) ? i - 1 : 0;
+            var b = (i + 2 < segs) ? i + 2 : segs;
+            var g = (sm[b] - sm[a]) / ((b - a) * stepM) * 100.0;
+            out[i] = (g < 2.0) ? 0 : ((g < 4.0) ? 1 : ((g < 6.0) ? 2 : ((g < 8.0) ? 3 : ((g < 11.0) ? 4 : 5))));
+        }
+        for (var pass = 0; pass < 3; pass++) {
+            var i = 0;
+            while (i < segs) {
+                var j = i;
+                while (j < segs && out[j] == out[i]) {
+                    j++;
+                }
+                if (j - i < 3) {
+                    var c = (i > 0) ? out[i - 1] : ((j < segs) ? out[j] : out[i]);
+                    for (var k = i; k < j; k++) {
+                        out[k] = c;
+                    }
+                }
+                i = j;
+            }
+        }
+        return out;
+    }
+}

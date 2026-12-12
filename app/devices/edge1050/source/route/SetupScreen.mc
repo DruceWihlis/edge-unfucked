@@ -1,0 +1,100 @@
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.Math;
+import Toybox.System;
+
+// Full-screen setup / pairing screen of the Route field (480x800, everything inside the safe area):
+// caption, one line why, QR (black on white, quiet zone 4 modules, integer module size, as large as fits), the pairing
+// code in big digits, the site address and one full-width SKIP button. Before the first server reply it shows a spinner
+// and "Keep your phone nearby", after a network error "Open Garmin Connect on your phone". Logic: SetupLogic / SetupModel.
+module SetupScreen {
+    // Tap areas [x, y, w, h] in screen pixels: the Skip button with the hint under it, and the "tap to add profile" hint.
+    const SKIP_RECT = [24, 630, 432, 130] as Array<Number>;
+    const HINT_RECT = [24, 140, 432, 100] as Array<Number>;
+    const BTN_Y = 636;
+    const BTN_H = 76;
+    const QR_TOP = 116;
+    const QR_MAX = 340;     // largest QR square incl. quiet zone
+    const CODE_BASE = 546;
+    const SITE_BASE = 598;
+
+    function draw(dc as Dc, m as SetupModel, fLbl as Graphics.FontType, fSub as Graphics.FontType,
+                  fCode as Graphics.FontType, fBtn as Graphics.FontType) as Void {
+        var st = m.state();
+        var rows = null;
+        var qr = m.qr;
+        if (st == 2 && qr != null) {
+            rows = qr;
+        }
+        Gfx.text(dc, 240, 56, fLbl, "ELEVATION PROFILE", Gfx.DIST, Graphics.TEXT_JUSTIFY_CENTER);
+        var line = (st == 2 && rows == null) ? "Enter this code on the site" : "Scan to add it to your routes";
+        Gfx.text(dc, 240, 94, fLbl, line, Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+        if (st == 2) {
+            var code = m.code as String;
+            var site = m.site;
+            if (rows != null) {
+                drawQr(dc, rows as Dictionary);
+                Gfx.text(dc, 240, CODE_BASE, fCode, code, Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+                if (site != null) {
+                    Gfx.text(dc, 240, SITE_BASE, fLbl, site, Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+                }
+            } else {   // no QR (no public address configured on the server): the code takes its place
+                Gfx.text(dc, 240, 300, fCode, code, Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+                if (site != null) {
+                    Gfx.text(dc, 240, 356, fLbl, site, Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+                }
+            }
+        } else {
+            drawWait(dc, fLbl, st == 1);
+        }
+        dc.setColor(0x262626, Gfx.BG);
+        dc.fillRoundedRectangle(24, BTN_Y, 432, BTN_H, 16);
+        Gfx.text(dc, 240, BTN_Y + BTN_H / 2 + 14, fBtn, "SKIP", Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, 240, BTN_Y + BTN_H + 34, fLbl, "Everything else works without it", Gfx.SUBTLE,
+                 Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    // Black modules on a white square, centred in the QR area; the quiet zone (4 modules) is part of the white square.
+    function drawQr(dc as Dc, q as Dictionary) as Void {
+        var n = q["n"] as Number;
+        var rows = q["rows"] as Array<String>;
+        var cell = QR_MAX / (n + 8);
+        var side = cell * (n + 8);
+        var x0 = 240 - side / 2;
+        var y0 = QR_TOP + (QR_MAX - side) / 2;
+        dc.setColor(Gfx.FG, Gfx.BG);
+        dc.fillRectangle(x0, y0, side, side);
+        dc.setColor(Gfx.BG, Gfx.FG);
+        for (var r = 0; r < n; r++) {
+            var c = 0;
+            while (c < n) {
+                if (!QrCode.dark(rows, n, r, c)) {
+                    c++;
+                    continue;
+                }
+                var e = c + 1;
+                while (e < n && QrCode.dark(rows, n, r, e)) {
+                    e++;
+                }
+                dc.fillRectangle(x0 + (c + 4) * cell, y0 + (r + 4) * cell, (e - c) * cell, cell);
+                c = e;
+            }
+        }
+    }
+
+    // Spinner (ring of 8 dots, the bright one advances once per second) or, after an error, a still ring.
+    function drawWait(dc as Dc, fLbl as Graphics.FontType, err as Boolean) as Void {
+        var cx = 240;
+        var cy = 330;
+        var phase = (System.getTimer() / 1000) % 8;
+        var tail = [Gfx.FG, 0xb0b0b0, 0x7a7a7a, 0x4f4f4f] as Array<Number>;
+        for (var i = 0; i < 8; i++) {
+            var a = i * Math.PI / 4.0 - Math.PI / 2.0;
+            var back = (phase - i + 8) % 8;
+            dc.setColor(err ? 0x333333 : ((back < 4) ? tail[back] : 0x333333), Gfx.BG);
+            dc.fillCircle(cx + (44 * Math.cos(a)).toNumber(), cy + (44 * Math.sin(a)).toNumber(), 9);
+        }
+        Gfx.text(dc, 240, 414, fLbl, err ? "Open Garmin Connect on your phone" : "Keep your phone nearby",
+                 Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+}

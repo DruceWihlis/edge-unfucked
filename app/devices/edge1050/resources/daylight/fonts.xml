@@ -1,0 +1,11 @@
+<resources>
+    <fonts>
+        <font id="l23" filename="../fonts/l23.fnt" antialias="true"/>
+        <font id="s22" filename="../fonts/s22.fnt" antialias="true"/>
+        <font id="n36" filename="../fonts/n36.fnt" antialias="true"/>
+        <font id="n120" filename="../fonts/n120.fnt" antialias="true"/>
+        <font id="n84" filename="../fonts/n84.fnt" antialias="true"/>
+        <font id="n96" filename="../fonts/n96.fnt" antialias="true"/>
+        <font id="t52" filename="../fonts/t52.fnt" antialias="true"/>
+    </fonts>
+</resources>

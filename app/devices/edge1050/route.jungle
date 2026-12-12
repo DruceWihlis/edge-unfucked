@@ -1,0 +1,6 @@
+# route build (see Makefile). Shared code in app/core, app/pairing and source/common, this screen in source/route.
+project.manifest = manifest-route.xml
+base.sourcePath = ../../core;../../pairing;source/common;source/route;../../../gen/route/source
+base.resourcePath = resources/common;resources/route;../../../gen/route
+# Normal builds contain no demo code; demo builds drop the real-data variants (nodemo).
+base.excludeAnnotations = demo;nosun

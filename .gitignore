@@ -1,0 +1,15 @@
+bin/
+*.prg
+*.iq
+*.der
+*.pem
+.env
+gen/
+__pycache__/
+
+# Personal ride/route data (location privacy)
+data/
+release/
+
+# Local working notes
+docs/next-steps.md

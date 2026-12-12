@@ -1,0 +1,6 @@
+# daylight build (see Makefile). Shared code in app/core and source/common, this screen in source/daylight.
+project.manifest = manifest-daylight.xml
+base.sourcePath = ../../core;source/common;source/daylight
+base.resourcePath = resources/common;resources/daylight;../../../gen/route
+# Normal builds contain no demo code; demo builds drop the real-data variants (nodemo).
+base.excludeAnnotations = demo;nosun
