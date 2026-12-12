@@ -32,13 +32,11 @@ DEMO_GPX := tools/testdata/demo.gpx
 ROUTE_RES := gen/route/strings/route_profile.xml
 DEMO_RES  := gen/route/strings/demo_scenario.xml
 SERVER_SRC := gen/route/source/ServerConfig.mc
-# Server config (outside the repo): default ~/.garmin/edge-unfucked-server.json:
-# an owner build (URL + token, the Edge never shows the setup screen). SERVER_URL=https://host instead gives a public
-# build: that URL, no token, the personal config is not read; the Edge pairs itself (QR + code on the setup screen).
-SERVER_CFG ?=
-SERVER_URL ?=
+# Route server baked into the builds; the Edge pairs itself (QR + code on the setup screen). Override with
+# SERVER_URL=https://host, or SERVER_URL= (empty) to build with the network feature off.
+SERVER_URL ?= https://edge-unfucked.up.railway.app
 RELEASE_DIR := release
-# Demo scenario (only used by demo builds): loop | route:0.47 | route:0.08 (early ride) | off | noroute | small:0.45
+# Demo scenario (only used by demo builds): loop | setup | setup-wait | setup-error | setup-phone | route:0.47 | route:0.08 (early ride) | off | noroute | small:0.45
 DEMO ?= loop
 
 .PHONY: all check release route-resource fonts test test-py test-mc clean build-all demo-all sideload-all sideload-demo-all \
@@ -52,7 +50,7 @@ check:
 # Generated resources, always regenerated (cheap) so a changed/removed GPX is never stale. $(1) = GPX to bake (may be empty).
 define RESOURCES
 @mkdir -p gen/route/strings
-@python3 tools/gen_server_config.py $(SERVER_SRC) $(if $(strip $(SERVER_URL)),--url "$(SERVER_URL)",$(SERVER_CFG))
+@python3 tools/gen_server_config.py $(SERVER_SRC) "$(strip $(SERVER_URL))"
 @printf '<resources>\n    <string id="DemoScenario">$(DEMO)</string>\n</resources>\n' > $(DEMO_RES)
 @if [ -z "$(strip $(1))" ]; then \
     printf '<resources>\n    <string id="RouteProfile">none</string>\n    <string id="RouteElevation">none</string>\n</resources>\n' > $(ROUTE_RES); \
@@ -102,10 +100,10 @@ sideload-demo-all: demo-all
 	gio copy $(DEMO_heart) "$(DEVICE_APPS)/"
 	gio copy $(DEMO_daylight) "$(DEVICE_APPS)/"
 
-# ---- release: public builds for the Connect IQ Store / sharing. SERVER_URL is required; the personal config, data/ and
-# GPX= are ignored (no owner token, no baked route, no demo code). tools/release_check.py verifies the result.
+# ---- release: public builds for the Connect IQ Store / sharing. SERVER_URL must be https; data/ and GPX= are ignored
+# (no baked route, no demo code). tools/release_check.py verifies the result.
 release: check
-	@test -n "$(strip $(SERVER_URL))" || { echo "make release needs SERVER_URL=https://host"; exit 1; }
+	@test -n "$(strip $(SERVER_URL))" || { echo "make release needs a non-empty SERVER_URL=https://host"; exit 1; }
 	@case "$(SERVER_URL)" in https://*) ;; *) echo "SERVER_URL must start with https://"; exit 1;; esac
 	$(call RESOURCES,)
 	@mkdir -p $(RELEASE_DIR)
@@ -116,6 +114,9 @@ release: check
 test: test-py test-mc
 test-py:
 	python3 tools/test_gpx2profile.py
+# Tests and demo builds never talk to the server: they get an empty URL whatever SERVER_URL says.
+test-mc: override SERVER_URL :=
+$(addprefix demo-,$(SCREENS)) sideload-demo-all: override SERVER_URL :=
 test-mc: check
 	$(call RESOURCES,$(GPX))
 	@mkdir -p bin
@@ -132,4 +133,4 @@ server-venv:
 server-test: server-venv
 	cd server && .venv/bin/pytest -q
 server-run: server-venv
-	cd server && set -a && . ./.env && set +a && .venv/bin/uvicorn main:app --host 127.0.0.1 --port $${PORT:-8000}
+	cd server && if [ -f .env ]; then set -a && . ./.env && set +a; fi && .venv/bin/uvicorn main:app --host 127.0.0.1 --port $${PORT:-8000}

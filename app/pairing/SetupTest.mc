@@ -100,18 +100,17 @@ function testQrParseBad(logger as Test.Logger) as Boolean {
 
 (:test)
 function testSetupShowsWhen(logger as Test.Logger) as Boolean {
-    // (urlSet, owner, paired, skipped, timerSeen, forced)
-    Test.assertMessage(SetupLogic.showSetup(true, false, false, false, false, false), "public build, fresh: shows");
-    Test.assertMessage(!SetupLogic.showSetup(false, false, false, false, false, false), "no server: never");
-    Test.assertMessage(!SetupLogic.showSetup(true, true, false, false, false, false), "owner token: never");
-    Test.assertMessage(!SetupLogic.showSetup(true, false, true, false, false, false), "paired: closed");
-    Test.assertMessage(!SetupLogic.showSetup(true, false, false, true, false, false), "skipped: closed");
-    Test.assertMessage(!SetupLogic.showSetup(true, false, false, false, true, false), "timer started: not shown");
-    Test.assertMessage(SetupLogic.showSetup(true, false, false, false, true, true), "asked for with the hint: shows mid-ride");
-    Test.assertMessage(!SetupLogic.showSetup(true, false, true, false, true, true), "paired beats forced");
-    Test.assertMessage(!SetupLogic.showSetup(true, false, false, true, true, true), "skipped beats forced");
+    // (urlSet, paired, skipped, timerSeen, forced)
+    Test.assertMessage(SetupLogic.showSetup(true, false, false, false, false), "fresh: shows");
+    Test.assertMessage(!SetupLogic.showSetup(false, false, false, false, false), "no server: never");
+    Test.assertMessage(!SetupLogic.showSetup(true, true, false, false, false), "paired: closed");
+    Test.assertMessage(!SetupLogic.showSetup(true, false, true, false, false), "skipped: closed");
+    Test.assertMessage(!SetupLogic.showSetup(true, false, false, true, false), "timer started: not shown");
+    Test.assertMessage(SetupLogic.showSetup(true, false, false, true, true), "asked for with the hint: shows mid-ride");
+    Test.assertMessage(!SetupLogic.showSetup(true, true, false, true, true), "paired beats forced");
+    Test.assertMessage(!SetupLogic.showSetup(true, false, true, true, true), "skipped beats forced");
     // the model: nothing shows before the first compute() (timerSeen unknown)
-    var m = new SetupModel(true, false);
+    var m = new SetupModel(true);
     Test.assertMessage(!m.show(), "not ready: hidden");
     m.ready = true;
     Test.assertMessage(m.show(), "ready, public, unpaired: shown");
@@ -122,7 +121,7 @@ function testSetupShowsWhen(logger as Test.Logger) as Boolean {
 
 (:test)
 function testSetupStates(logger as Test.Logger) as Boolean {
-    var m = new SetupModel(true, false);
+    var m = new SetupModel(true);
     m.persist = false;
     Test.assertEqualMessage(m.state(), 0, "waiting for the first reply");
     m.netErr = true;
@@ -144,7 +143,7 @@ function testSetupStates(logger as Test.Logger) as Boolean {
 
 (:test)
 function testPairedClosesSetup(logger as Test.Logger) as Boolean {
-    var m = new SetupModel(true, false);
+    var m = new SetupModel(true);
     m.persist = false;
     m.ready = true;
     m.apply("HX7K2P", "example.org", SetupFx.QR_M, false);
@@ -159,26 +158,26 @@ function testPairedClosesSetup(logger as Test.Logger) as Boolean {
 (:test)
 function testSkipPersistence(logger as Test.Logger) as Boolean {
     SetupFx.clean();
-    var m = new SetupModel(true, false);
+    var m = new SetupModel(true);
     m.ready = true;
     m.load();
     Test.assertMessage(!m.skipped() && m.show(), "fresh start shows");
     m.skip(5000);
     Test.assertMessage(m.skipped() && !m.show(), "skip hides it");
-    var again = new SetupModel(true, false);   // a restart
+    var again = new SetupModel(true);   // a restart
     again.ready = true;
     again.load();
     Test.assertMessage(again.skipped() && again.skipAt == 5000 && !again.show(), "skip survives a restart");
     again.reopen();
     Test.assertMessage(again.forced && !again.skipped() && again.show(), "the hint opens it again");
-    var third = new SetupModel(true, false);
+    var third = new SetupModel(true);
     third.load();
     Test.assertMessage(!third.skipped(), "reopen removed the stored skip");
     again.skip(6000);
     Test.assertMessage(!again.forced, "skip clears forced");
     // stored server reply is read back too
     Application.Storage.setValue("su", {"c" => "HX7K2P", "s" => "example.org", "q" => SetupFx.QR_L, "p" => 0});
-    var s = new SetupModel(true, false);
+    var s = new SetupModel(true);
     s.load();
     Test.assertMessage(s.state() == 2 && s.qr != null && s.site != null, "stored reply is shown after a restart");
     SetupFx.clean();
@@ -188,18 +187,17 @@ function testSkipPersistence(logger as Test.Logger) as Boolean {
 (:test)
 function testFetchWindow(logger as Test.Logger) as Boolean {
     var t = 100000;
-    Test.assertMessage(SetupLogic.fetchAllowed(true, false, false, null, t), "not skipped: fetching");
-    Test.assertMessage(SetupLogic.fetchAllowed(true, false, false, t, t), "skipped just now: still fetching");
-    Test.assertMessage(SetupLogic.fetchAllowed(true, false, false, t, t + 3599), "59 min 59 s after Skip");
-    Test.assertMessage(!SetupLogic.fetchAllowed(true, false, false, t, t + 3600), "1 h after Skip: stop");
-    Test.assertMessage(!SetupLogic.fetchAllowed(true, false, false, t, t + 90000), "long after Skip: stop");
-    Test.assertMessage(!SetupLogic.fetchAllowed(true, false, false, t + 10, t), "clock went back: stop");
-    Test.assertMessage(SetupLogic.fetchAllowed(true, false, true, t, t + 90000), "paired: always");
-    Test.assertMessage(SetupLogic.fetchAllowed(true, true, false, t, t + 90000), "owner: always");
-    Test.assertMessage(!SetupLogic.fetchAllowed(false, false, false, null, t), "no server: never");
+    Test.assertMessage(SetupLogic.fetchAllowed(true, false, null, t), "not skipped: fetching");
+    Test.assertMessage(SetupLogic.fetchAllowed(true, false, t, t), "skipped just now: still fetching");
+    Test.assertMessage(SetupLogic.fetchAllowed(true, false, t, t + 3599), "59 min 59 s after Skip");
+    Test.assertMessage(!SetupLogic.fetchAllowed(true, false, t, t + 3600), "1 h after Skip: stop");
+    Test.assertMessage(!SetupLogic.fetchAllowed(true, false, t, t + 90000), "long after Skip: stop");
+    Test.assertMessage(!SetupLogic.fetchAllowed(true, false, t + 10, t), "clock went back: stop");
+    Test.assertMessage(SetupLogic.fetchAllowed(true, true, t, t + 90000), "paired: always");
+    Test.assertMessage(!SetupLogic.fetchAllowed(false, false, null, t), "no server: never");
     Test.assertEqualMessage(SetupLogic.FETCH_S, 300, "5 min: less throws InvalidBackgroundTimeException");
     // the model, after the reopen the window is open again
-    var m = new SetupModel(true, false);
+    var m = new SetupModel(true);
     m.persist = false;
     m.skip(t);
     Test.assertMessage(m.fetchAllowed(t + 100) && !m.fetchAllowed(t + 3600), "model: window");
@@ -211,7 +209,7 @@ function testFetchWindow(logger as Test.Logger) as Boolean {
 (:test)
 function testReRegister(logger as Test.Logger) as Boolean {
     Test.assertMessage(SetupLogic.reRegister(401, true), "401 with a stored device token");
-    Test.assertMessage(!SetupLogic.reRegister(401, false), "401 with the owner token or a new one: no loop");
+    Test.assertMessage(!SetupLogic.reRegister(401, false), "401 with a new token: no loop");
     Test.assertMessage(!SetupLogic.reRegister(200, true), "200");
     Test.assertMessage(!SetupLogic.reRegister(-104, true), "no phone");
     Test.assertMessage(!SetupLogic.reRegister(429, true), "rate limited");
@@ -249,22 +247,21 @@ function testTapAreas(logger as Test.Logger) as Boolean {
 (:test)
 function testHintKinds(logger as Test.Logger) as Boolean {
     var none = SetupLogic.HINT_NONE;
-    // (urlSet, owner, paired, skipped, noProfile, showing)
-    Test.assertEqualMessage(SetupLogic.hint(true, false, false, true, false, false), SetupLogic.HINT_ADD, "skipped: add profile");
-    Test.assertEqualMessage(SetupLogic.hint(true, false, false, false, true, false), SetupLogic.HINT_ADD, "route without profile");
-    Test.assertEqualMessage(SetupLogic.hint(true, false, false, false, false, false), none, "nothing to say yet");
-    Test.assertEqualMessage(SetupLogic.hint(true, false, true, false, true, false), SetupLogic.HINT_UPLOAD, "paired, route without profile");
-    Test.assertEqualMessage(SetupLogic.hint(true, false, true, true, false, false), none, "paired, all fine");
-    Test.assertEqualMessage(SetupLogic.hint(true, true, false, true, true, false), none, "owner: never");
-    Test.assertEqualMessage(SetupLogic.hint(false, false, false, true, true, false), none, "no server: never");
-    Test.assertEqualMessage(SetupLogic.hint(true, false, false, true, true, true), none, "not while the setup screen shows");
-    Test.assertMessage(SetupLogic.expectsRoutes(true, true, false) && SetupLogic.expectsRoutes(true, false, true), "routes expected");
-    Test.assertMessage(!SetupLogic.expectsRoutes(true, false, false) && !SetupLogic.expectsRoutes(false, true, true), "none expected");
+    // (urlSet, paired, skipped, noProfile, showing)
+    Test.assertEqualMessage(SetupLogic.hint(true, false, true, false, false), SetupLogic.HINT_ADD, "skipped: add profile");
+    Test.assertEqualMessage(SetupLogic.hint(true, false, false, true, false), SetupLogic.HINT_ADD, "route without profile");
+    Test.assertEqualMessage(SetupLogic.hint(true, false, false, false, false), none, "nothing to say yet");
+    Test.assertEqualMessage(SetupLogic.hint(true, true, false, true, false), SetupLogic.HINT_UPLOAD, "paired, route without profile");
+    Test.assertEqualMessage(SetupLogic.hint(true, true, true, false, false), none, "paired, all fine");
+    Test.assertEqualMessage(SetupLogic.hint(false, false, true, true, false), none, "no server: never");
+    Test.assertEqualMessage(SetupLogic.hint(true, false, true, true, true), none, "not while the setup screen shows");
+    Test.assertMessage(SetupLogic.expectsRoutes(true, true), "routes expected");
+    Test.assertMessage(!SetupLogic.expectsRoutes(true, false) && !SetupLogic.expectsRoutes(false, true), "none expected");
     return true;
 }
 
-// The delegate declines taps that are not ours (Garmin's page controls keep working). Owner / no-server test builds
-// never show the setup screen, so any tap is declined.
+// The delegate declines taps that are not ours (Garmin's page controls keep working). The no-server test build
+// never shows the setup screen, so any tap is declined.
 (:test, :typecheck(false))
 function testDelegateDeclinesForeignTaps(logger as Test.Logger) as Boolean {
     var d = new RouteInputDelegate(new RouteView());
@@ -321,5 +318,65 @@ function testLargestReplyStorage(logger as Test.Logger) as Boolean {
     Application.Storage.deleteValue("routes");
     SetupFx.clean();
     Test.assertMessage(ok, "the largest reply fits in Storage");
+    return true;
+}
+
+(:test)
+function testFetchScheduleNextAllowed(logger as Test.Logger) as Boolean {
+    Test.assertEqualMessage(FetchSchedule.nextAllowed(null, 1000), 1000, "never fetched: now");
+    Test.assertEqualMessage(FetchSchedule.nextAllowed(900, 1000), 1200, "100 s after the last event: last + 300");
+    Test.assertEqualMessage(FetchSchedule.nextAllowed(700, 1000), 1000, "exactly 300 s: now");
+    Test.assertEqualMessage(FetchSchedule.nextAllowed(100, 1000), 1000, "long ago: now");
+    Test.assertMessage(FetchSchedule.nextAllowed(990, 1000) >= 990 + 300, "never earlier than last + 300");
+    return true;
+}
+
+(:test)
+function testFetchScheduleReady(logger as Test.Logger) as Boolean {
+    Test.assertMessage(!FetchSchedule.ready(0, 0), "no phone, just started");
+    Test.assertMessage(!FetchSchedule.ready(9, 9), "phone for 9 s: not yet");
+    Test.assertMessage(FetchSchedule.ready(10, 10), "phone for 10 s");
+    Test.assertMessage(!FetchSchedule.ready(0, 59), "no phone flag for 59 s");
+    Test.assertMessage(FetchSchedule.ready(0, 60), "no phone flag for 60 s: try anyway");
+    return true;
+}
+
+(:test)
+function testFetchScheduleAction(logger as Test.Logger) as Boolean {
+    var none = FetchSchedule.ACT_NONE;
+    var reg = FetchSchedule.ACT_REGISTER;
+    var del = FetchSchedule.ACT_DELETE;
+    // (wanted, pending, ready, byPhone, connected)
+    Test.assertEqualMessage(FetchSchedule.action(true, false, true, true, true), reg, "phone ready: register");
+    Test.assertEqualMessage(FetchSchedule.action(true, false, false, true, true), none, "phone not stable yet: wait");
+    Test.assertEqualMessage(FetchSchedule.action(true, false, false, true, false), none, "no phone: wait");
+    Test.assertEqualMessage(FetchSchedule.action(true, true, true, true, true), none, "pending and phone there");
+    Test.assertEqualMessage(FetchSchedule.action(true, true, false, true, false), del, "pending, phone gone: delete");
+    Test.assertEqualMessage(FetchSchedule.action(true, true, true, false, false), none, "registered anyway: keep");
+    Test.assertEqualMessage(FetchSchedule.action(false, true, true, true, true), del, "not wanted (skip window over): delete");
+    Test.assertEqualMessage(FetchSchedule.action(false, false, true, true, true), none, "not wanted, nothing pending");
+    return true;
+}
+
+(:test)
+function testWaitStateAndTexts(logger as Test.Logger) as Boolean {
+    Test.assertEqualMessage(SetupLogic.waitState(true, false, true), 2, "code beats everything");
+    Test.assertEqualMessage(SetupLogic.waitState(false, false, false), 3, "no phone");
+    Test.assertEqualMessage(SetupLogic.waitState(false, false, true), 3, "no phone, failed before");
+    Test.assertEqualMessage(SetupLogic.waitState(false, true, false), 0, "connected, waiting");
+    Test.assertEqualMessage(SetupLogic.waitState(false, true, true), 1, "connected, failed");
+    Test.assertEqualMessage(FetchSchedule.countdown(272), "4:32", "countdown");
+    Test.assertEqualMessage(FetchSchedule.countdown(300), "5:00", "full gap");
+    Test.assertEqualMessage(FetchSchedule.countdown(9), "0:09", "seconds padded");
+    Test.assertEqualMessage(FetchSchedule.countdown(-3), "0:00", "never negative");
+    Test.assertEqualMessage(FetchSchedule.line(1234, "fetch-fail", -104, false), "EU t=1234 fetch-fail code=-104 phone=0", "log line");
+    Test.assertEqualMessage(FetchSchedule.line(5, "phone", null, true), "EU t=5 phone code=- phone=1", "log line, no code");
+    var m = new SetupModel(true);
+    m.persist = false;
+    m.netErr = true;
+    m.phone = false;
+    Test.assertEqualMessage(m.state(), 3, "model: phone first");
+    m.phone = true;
+    Test.assertEqualMessage(m.state(), 1, "model: failed");
     return true;
 }

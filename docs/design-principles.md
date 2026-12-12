@@ -85,7 +85,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 25. **OFF ROUTE pill** sits 24 px from the top and the right edge (same gap as `SAFE_R`; the pause frame is within
     that 24 px safe margin) and may overlap the profile.
 
-## Setup screen (public builds, before the ride)
+## Setup screen (before the ride)
 29. **Nobody is forced.** The setup screen has one full-width SKIP button (at least 72 px high, with the grey line
     "Everything else works without it") that works in every state, and it appears only before the activity timer has
     ever run and while not paired and not skipped. Skip is remembered across restarts. The way back is a quiet grey
@@ -94,12 +94,16 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 30. **Looks like the product.** Black, Barlow, the accent cyan for the caption, white main text, one grey for the rest;
     everything inside the safe area (rule 11). Order: caption, one line why, QR, code in big digits, site address, button.
 31. **QR for scanning, code as a backup.** Black modules on a white square with a quiet zone of 4 modules and an integer
-    pixel size per module, as large as fits. Before the first reply: the same layout with the spinner and "Keep your
-    phone nearby"; after a network error "Open Garmin Connect on your phone".
+    pixel size per module, as large as fits. Before a code exists the same layout shows one of three states (rows at
+    y 414 / 448 / 482, same fonts): phone not connected = still ring, "Connect your phone" + "Bluetooth on, Garmin
+    Connect open"; connected and waiting = spinner + "Getting your code"; failed = still ring, "Couldn't reach the
+    server", "Next try in 4:32" (live countdown to the next allowed fetch) and a small grey "Error -104" with the real
+    code. Skip works in every state.
 32. **Only our own taps.** Handle only taps on the Skip button and on the hint (return true); everything else returns
     false so Garmin's page controls keep working.
 33. **Never log secrets or places.** No device token, pairing code, position or course name in any log line of a normal
-    build.
+    build. Normal builds print one line per state change and per fetch result: `EU t=<epoch> <event> code=<HTTP/CIQ
+    code or -> phone=<0|1>`.
 
 ## Daylight screen
 26. **Chronological timeline.** Arc at the top (centre 240,250, outer R 198, 24 px), countdown inside, then four rows in

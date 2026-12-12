@@ -43,6 +43,14 @@ API 6.0.0.
   limited to roughly 8 KB including serialization overhead (keep replies under about 4.5 KB).
 - The temporal event can be registered as a `Moment` (run as soon as allowed) or a `Duration`; periodic registration
   must be renewed from the foreground, so it continues only while the field runs.
+- `System.getDeviceSettings().phoneConnected` (`@since 1.1.0`, so fine on API 6.0.0; checked in the SDK 9.3.0 docs) is
+  readable from a data field without any permission. It is a Bluetooth link flag, not proof that Garmin Connect is
+  open. Shortly after boot it is false and the first temporal event would fail with `-104`, wasting 5 minutes. The
+  Route field therefore registers its event only after the flag has been true for 10 s (checked once per second from
+  `compute()`), deletes a pending event when the phone goes away, and registers again at `last event + 300 s` (a
+  `Moment` earlier than that throws). If the flag never turns true (e.g. it is wrong although the phone is connected),
+  it tries anyway after 60 s, so nobody gets stuck. `Background.getTemporalEventRegisteredTime()` tells whether an
+  event is pending. The rules are `app/pairing/FetchSchedule.mc`.
 - Marking the AppBase `(:background)` produces "not available in all scopes" warnings for foreground code; mark the
   foreground methods `(:typecheck(false))`. Never call view code from the service delegate.
 - A background service can read `Application.Storage` and make several web requests in one run (POST, then GET).

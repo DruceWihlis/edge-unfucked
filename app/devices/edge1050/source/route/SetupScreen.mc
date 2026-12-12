@@ -2,11 +2,13 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.System;
+import Toybox.Time;
 
 // Full-screen setup / pairing screen of the Route field (480x800, everything inside the safe area):
 // caption, one line why, QR (black on white, quiet zone 4 modules, integer module size, as large as fits), the pairing
 // code in big digits, the site address and one full-width SKIP button. Before the first server reply it shows a spinner
-// and "Keep your phone nearby", after a network error "Open Garmin Connect on your phone". Logic: SetupLogic / SetupModel.
+// and "Getting your code"; without a phone link "Connect your phone", after a failed fetch "Couldn't reach the server"
+// with a live countdown and the error code. Logic: SetupLogic / SetupModel.
 module SetupScreen {
     // Tap areas [x, y, w, h] in screen pixels: the Skip button with the hint under it, and the "tap to add profile" hint.
     const SKIP_RECT = [24, 630, 432, 130] as Array<Number>;
@@ -45,7 +47,7 @@ module SetupScreen {
                 }
             }
         } else {
-            drawWait(dc, fLbl, st == 1);
+            drawWait(dc, fLbl, m);
         }
         dc.setColor(0x262626, Gfx.BG);
         dc.fillRoundedRectangle(24, BTN_Y, 432, BTN_H, 16);
@@ -82,8 +84,10 @@ module SetupScreen {
         }
     }
 
-    // Spinner (ring of 8 dots, the bright one advances once per second) or, after an error, a still ring.
-    function drawWait(dc as Dc, fLbl as Graphics.FontType, err as Boolean) as Void {
+    // Before a code exists. 0 waiting: spinner (ring of 8 dots, the bright one advances once per second) + "Getting your
+    // code"; 1 server not reached, 3 phone not connected: a still ring and the reason. Rows at 414 / 448 / 482.
+    function drawWait(dc as Dc, fLbl as Graphics.FontType, m as SetupModel) as Void {
+        var st = m.state();
         var cx = 240;
         var cy = 330;
         var phase = (System.getTimer() / 1000) % 8;
@@ -91,10 +95,25 @@ module SetupScreen {
         for (var i = 0; i < 8; i++) {
             var a = i * Math.PI / 4.0 - Math.PI / 2.0;
             var back = (phase - i + 8) % 8;
-            dc.setColor(err ? 0x333333 : ((back < 4) ? tail[back] : 0x333333), Gfx.BG);
+            dc.setColor((st != 0) ? 0x333333 : ((back < 4) ? tail[back] : 0x333333), Gfx.BG);
             dc.fillCircle(cx + (44 * Math.cos(a)).toNumber(), cy + (44 * Math.sin(a)).toNumber(), 9);
         }
-        Gfx.text(dc, 240, 414, fLbl, err ? "Open Garmin Connect on your phone" : "Keep your phone nearby",
-                 Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+        var l1 = "Getting your code";
+        var l2 = null;
+        if (st == 3) {
+            l1 = "Connect your phone";
+            l2 = "Bluetooth on, Garmin Connect open";
+        } else if (st == 1) {
+            l1 = "Couldn't reach the server";
+            l2 = "Next try in " + FetchSchedule.countdown(m.nextAt - Time.now().value());
+        }
+        Gfx.text(dc, 240, 414, fLbl, l1, Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+        if (l2 != null) {
+            Gfx.text(dc, 240, 448, fLbl, l2, Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+        }
+        var ec = m.errCode;
+        if (st == 1 && ec != null) {
+            Gfx.text(dc, 240, 482, fLbl, "Error " + ec.format("%d"), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+        }
     }
 }

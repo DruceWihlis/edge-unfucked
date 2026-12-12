@@ -9,7 +9,7 @@ import Toybox.System;
 // Scenario string (resource DemoScenario): "loop" | "route:<f>" | "off" | "noroute[:<f>]" | "small:<f>" | "loading" | "toroute" | "wide:1" | "wide:2"
 // "loading": course selected, the Edge is not ready (0 m to go, off 0, name "--") -> spinner "LOADING ROUTE".
 // "toroute": rider 1.1 km from the course start, route matched provisionally by name -> "1.1 KM TO ROUTE".
-// "setup" | "setup-wait" | "setup-error": the pairing screen (fake code, example.org); "skipped": setup refused, no course.
+// "setup" | "setup-wait" | "setup-error" | "setup-phone": the pairing screen (fake code, example.org); "skipped": setup refused, no course.
 // <f> in 0..1 = fixed fraction of the ride (screenshots). Fixed scenarios replay the ride in 30 s steps up to that
 // point so zone times, surges and the sparkline are filled exactly like on a real ride.
 // "loop" (default) runs at 500 m/s (~1 km per 2 s) and restarts at the end.

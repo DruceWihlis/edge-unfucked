@@ -20,42 +20,93 @@ class RouteApp extends Application.AppBase {
         scheduleFetch();
     }
 
-    // Network fetch: first event soon after start, then every 5 min (platform minimum). Off without a
-    // server config, after the 1 h window that follows Skip, and in demo builds (they never touch the network).
+    // Network fetch scheduling. Off without a server config, after the 1 h window that follows Skip, and in demo builds
+    // (they never touch the network). An event is registered only once the phone has been connected for
+    // FetchSchedule.PHONE_STABLE_S (a request without a Bluetooth link fails with -104 and the next event is 5 min
+    // away); if phoneConnected never turns true, after GIVE_UP_S it is tried anyway. A pending event is deleted when the
+    // phone is gone. Called by the view once per second; FetchSchedule holds the (tested) rules.
+    (:nodemo) private var _phoneMs as Number or Null = null;   // since when phoneConnected has been true
+    (:nodemo) private var _waitMs as Number or Null = null;    // since when a fetch is wanted without an event pending
+    (:nodemo) private var _byPhone as Boolean = true;          // the pending event was registered because the phone was ready
+    (:nodemo) private var _lastPhone as Boolean or Null = null;
+
     (:nodemo)
     function scheduleFetch() as Void {
-        var now = Time.now();
-        if (!fetchAllowed(now.value())) {
-            Background.deleteTemporalEvent();
-            return;
-        }
-        var last = Background.getLastTemporalEventTime();
-        if (last == null || now.subtract(last).value() >= SetupLogic.FETCH_S) {
-            Background.registerForTemporalEvent(now); // due: runs as soon as allowed
-        } else {
-            // the first allowed moment; the reply then switches to the periodic event
-            Background.registerForTemporalEvent(last.add(new Time.Duration(SetupLogic.FETCH_S)));
-        }
+        syncSchedule();
     }
 
     (:demo)
     function scheduleFetch() as Void {}
 
     private function fetchAllowed(now as Number) as Boolean {
-        return SetupLogic.fetchAllowed(ServerConfig.URL.length() > 0, ServerConfig.TOKEN.length() > 0,
-                                       SetupLogic.storedPaired(), SetupLogic.storedSkip(), now);
+        return SetupLogic.fetchAllowed(ServerConfig.URL.length() > 0, SetupLogic.storedPaired(), SetupLogic.storedSkip(), now);
     }
 
-    // Called each minute by the view: once the window after Skip is over, stop contacting the server.
+    // The next moment (epoch s) a fetch can happen: never earlier than the last event + 5 min.
+    (:nodemo)
+    function nextTryAt() as Number {
+        var last = Background.getLastTemporalEventTime();
+        return FetchSchedule.nextAllowed((last == null) ? null : last.value(), Time.now().value());
+    }
+
+    (:demo)
+    function nextTryAt() as Number {
+        return 0;
+    }
+
     (:nodemo)
     function syncSchedule() as Void {
-        if (!fetchAllowed(Time.now().value())) {
+        var ms = System.getTimer();
+        var now = Time.now().value();
+        var ph = System.getDeviceSettings().phoneConnected;
+        if (ph) {
+            if (_phoneMs == null) {
+                _phoneMs = ms;
+            }
+        } else {
+            _phoneMs = null;
+        }
+        if (_lastPhone == null || _lastPhone != ph) {
+            _lastPhone = ph;
+            System.println(FetchSchedule.line(now, "phone", null, ph));
+        }
+        var pending = Background.getTemporalEventRegisteredTime() != null;
+        var wanted = fetchAllowed(now);
+        if (wanted && !pending) {
+            if (_waitMs == null) {
+                _waitMs = ms;
+            }
+        } else {
+            _waitMs = null;
+        }
+        var pm = _phoneMs;
+        var wm = _waitMs;
+        var conS = (pm == null) ? 0 : (ms - pm) / 1000;
+        var act = FetchSchedule.action(wanted, pending, FetchSchedule.ready(conS, (wm == null) ? 0 : (ms - wm) / 1000),
+                                       _byPhone, ph);
+        if (act == FetchSchedule.ACT_REGISTER) {
+            var last = Background.getLastTemporalEventTime();
+            var at = FetchSchedule.nextAllowed((last == null) ? null : last.value(), now);
+            Background.registerForTemporalEvent(new Time.Moment(at));
+            _byPhone = conS >= FetchSchedule.PHONE_STABLE_S;
+            System.println(FetchSchedule.line(now, _byPhone ? "register" : "register-anyway", at - now, ph));
+        } else if (act == FetchSchedule.ACT_DELETE) {
             Background.deleteTemporalEvent();
+            System.println(FetchSchedule.line(now, "delete", null, ph));
         }
     }
 
     (:demo)
     function syncSchedule() as Void {}
+
+    // A reply arrived: the next (periodic) event counts as registered with a working phone.
+    (:nodemo)
+    function byPhone() as Void {
+        _byPhone = true;
+    }
+
+    (:demo)
+    function byPhone() as Void {}
 
     (:typecheck(false))
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
@@ -95,17 +146,21 @@ class RouteApp extends Application.AppBase {
             Storage.setValue("routes", keep);
             Storage.setValue("net", {"at" => now, "n" => keep.size()});
             Storage.setValue("su", {"c" => data["code"], "s" => data["site"], "q" => data["qr"], "p" => data["paired"]});
-            Background.registerForTemporalEvent(new Time.Duration(SetupLogic.FETCH_S));
+            Background.registerForTemporalEvent(new Time.Duration(SetupLogic.FETCH_S));   // periodic from now on
+            byPhone();
+            System.println(FetchSchedule.line(now, "fetch-ok", 200, System.getDeviceSettings().phoneConnected));
         } else if ("neterr".equals(data["t"])) {
+            // no event is registered here: syncSchedule() does it once the phone is ready, never before last + 5 min
             Storage.setValue("net", {"at" => now, "c" => data["c"], "ph" => data["ph"]});
-            Background.registerForTemporalEvent(new Time.Duration(SetupLogic.FETCH_S));
+            var ec = data["c"];
+            System.println(FetchSchedule.line(now, "fetch-fail", (ec instanceof Number) ? ec : null,
+                                              System.getDeviceSettings().phoneConnected));
         } else if ("auth".equals(data["t"])) {
             Storage.deleteValue("dev");
             Storage.deleteValue("su");
             Storage.deleteValue("routes");
             Storage.setValue("net", {"at" => now, "c" => 401});
-            // not Time.now(): a Moment less than 5 min after the last event throws
-            Background.registerForTemporalEvent(new Time.Duration(SetupLogic.FETCH_S));
+            System.println(FetchSchedule.line(now, "fetch-auth", 401, System.getDeviceSettings().phoneConnected));
         } else {
             return;
         }
@@ -134,30 +189,24 @@ class RouteServiceDelegate extends System.ServiceDelegate {
     }
 
     private var _tok as String = "";            // token used for the routes request
-    private var _stored as Boolean = false;     // it is a stored device token (not the owner token)
+    private var _stored as Boolean = false;     // it is a stored device token (not a new one)
     private var _fresh as Boolean = false;      // it was registered in this very run
 
-    // Owner build: GET /v1/routes with the owner token. Public build: with the stored device token; without one first
-    // POST /v1/devices, then (same run) GET /v1/routes with the new token. The parsed reply goes to the foreground
+    // GET /v1/routes with the stored device token; without one first POST /v1/devices, then (same run) GET /v1/routes with the new token. The parsed reply goes to the foreground
     // unchanged (not copied here: background memory is 32 KB).
     function onTemporalEvent() as Void {
-        if (!SetupLogic.fetchAllowed(ServerConfig.URL.length() > 0, ServerConfig.TOKEN.length() > 0,
-                                     SetupLogic.storedPaired(), SetupLogic.storedSkip(), Time.now().value())) {
+        if (!SetupLogic.fetchAllowed(ServerConfig.URL.length() > 0, SetupLogic.storedPaired(), SetupLogic.storedSkip(), Time.now().value())) {
             Background.exit({"t" => "idle"});
             return;
         }
-        _tok = ServerConfig.TOKEN;
-        if (_tok.length() == 0) {
-            var d = Application.Storage.getValue("dev");
-            if (d instanceof String && d.length() > 0) {
-                _tok = d;
-                _stored = true;
-            } else {
-                register();
-                return;
-            }
+        var d = Application.Storage.getValue("dev");
+        if (d instanceof String && d.length() > 0) {
+            _tok = d;
+            _stored = true;
+            fetchRoutes();
+        } else {
+            register();
         }
-        fetchRoutes();
     }
 
     private function register() as Void {
@@ -168,6 +217,7 @@ class RouteServiceDelegate extends System.ServiceDelegate {
     }
 
     function onRegistered(code as Number, data as Dictionary or String or Null) as Void {
+        System.println(FetchSchedule.line(Time.now().value(), "bg-register", code, System.getDeviceSettings().phoneConnected));
         if ((code == 200 || code == 201) && data instanceof Dictionary && data["token"] instanceof String
                 && (data["token"] as String).length() > 0) {
             _tok = data["token"] as String;
@@ -188,6 +238,7 @@ class RouteServiceDelegate extends System.ServiceDelegate {
     }
 
     function onRoutes(code as Number, data as Dictionary or String or Null) as Void {
+        System.println(FetchSchedule.line(Time.now().value(), "bg-routes", code, System.getDeviceSettings().phoneConnected));
         if (code == 200 && data instanceof Dictionary) {
             if (_fresh) {
                 data["dev"] = _tok;   // the foreground stores the new device token
@@ -202,6 +253,7 @@ class RouteServiceDelegate extends System.ServiceDelegate {
 
     // ph: did the Edge itself see the phone at that moment (1/0)? Tells "no BLE link" from "link but no proxy".
     private function fail(code as Number) as Void {
+        System.println(FetchSchedule.line(Time.now().value(), "bg-fail", code, System.getDeviceSettings().phoneConnected));
         var d = {"t" => "neterr", "c" => code, "ph" => System.getDeviceSettings().phoneConnected ? 1 : 0};
         if (_fresh) {
             d["dev"] = _tok;   // registered, only the fetch failed: keep the token

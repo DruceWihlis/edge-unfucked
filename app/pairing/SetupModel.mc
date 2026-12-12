@@ -6,7 +6,6 @@ import Toybox.Lang;
 // reply), `skip` (epoch seconds of the Skip). The token and the code are never logged.
 class SetupModel {
     var urlSet as Boolean = false;
-    var owner as Boolean = false;
     var paired as Boolean = false;
     var skipAt as Number or Null = null;
     var timerSeen as Boolean = false;   // the activity timer has run in this activity
@@ -16,11 +15,13 @@ class SetupModel {
     var site as String or Null = null;
     var qr as Dictionary or Null = null;   // QrCode.parse result
     var netErr as Boolean = false;         // the last fetch failed and there is no reply yet
+    var errCode as Number or Null = null;  // its HTTP / Connect IQ code (-104 = no phone link)
+    var phone as Boolean = true;           // System.getDeviceSettings().phoneConnected, updated each second
+    var nextAt as Number = 0;              // epoch s of the next allowed fetch (countdown on the error screen)
     var persist as Boolean = true;         // false in demo builds: nothing is read from or written to Storage
 
-    function initialize(hasUrl as Boolean, isOwner as Boolean) {
+    function initialize(hasUrl as Boolean) {
         urlSet = hasUrl;
-        owner = isOwner;
     }
 
     function load() as Void {
@@ -44,6 +45,8 @@ class SetupModel {
             net = null;
         }
         netErr = (net instanceof Dictionary) && net["c"] != null;
+        var ec = (net instanceof Dictionary) ? net["c"] : null;
+        errCode = (ec instanceof Number) ? ec : null;
         if (su instanceof Dictionary) {
             apply(su["c"], su["s"], su["q"], su["p"]);
         }
@@ -65,15 +68,12 @@ class SetupModel {
     }
 
     function show() as Boolean {
-        return ready && SetupLogic.showSetup(urlSet, owner, paired, skipped(), timerSeen, forced);
+        return ready && SetupLogic.showSetup(urlSet, paired, skipped(), timerSeen, forced);
     }
 
-    // 0 = waiting for the first reply, 1 = network error, 2 = code ready
+    // 0 = waiting for the first reply, 1 = server not reached, 2 = code ready, 3 = phone not connected
     function state() as Number {
-        if (code != null) {
-            return 2;
-        }
-        return netErr ? 1 : 0;
+        return SetupLogic.waitState(code != null, phone, netErr);
     }
 
     function skip(now as Number) as Void {
@@ -100,10 +100,10 @@ class SetupModel {
     }
 
     function fetchAllowed(now as Number) as Boolean {
-        return SetupLogic.fetchAllowed(urlSet, owner, paired, skipAt, now);
+        return SetupLogic.fetchAllowed(urlSet, paired, skipAt, now);
     }
 
     function hint(noProfile as Boolean) as Number {
-        return SetupLogic.hint(urlSet, owner, paired, skipped(), noProfile, show());
+        return SetupLogic.hint(urlSet, paired, skipped(), noProfile, show());
     }
 }

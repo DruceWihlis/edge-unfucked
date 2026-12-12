@@ -38,13 +38,14 @@ class RouteView extends EpField {
     private var _fBtn as Graphics.FontType = Graphics.FONT_XTINY;    // 40: SKIP
     private var _setupFonts as Boolean = false;
     private var _ticks as Number = 0;
+    (:nodemo) private var _lastSetupState as Number = -1;
     private const MATCH_EVERY_MS = 5000;
     private const IDLE_DROP_MS = 10000;
     private const NOPROFILE_MS = 30000;
 
     function initialize() {
         EpField.initialize();
-        _su = new SetupModel(ServerConfig.URL.length() > 0, ServerConfig.TOKEN.length() > 0);
+        _su = new SetupModel(ServerConfig.URL.length() > 0);
         _su.load();
         demoSetup();
     }
@@ -67,13 +68,15 @@ class RouteView extends EpField {
         _su.code = null;
         _su.qr = null;
         _su.urlSet = true;
-        _su.owner = false;
         _su.ready = true;
         _su.timerSeen = true;
         _su.forced = false;
-        if (s.equals("setup") || s.equals("setup-wait") || s.equals("setup-error")) {
+        if (s.equals("setup") || s.equals("setup-wait") || s.equals("setup-error") || s.equals("setup-phone")) {
             _su.forced = true;
             _su.netErr = s.equals("setup-error");
+            _su.errCode = s.equals("setup-error") ? -104 : null;
+            _su.phone = !s.equals("setup-phone");
+            _su.nextAt = Time.now().value() + 272;
         } else if (s.equals("skipped")) {
             _su.skipAt = 1;
         } else {
@@ -104,6 +107,21 @@ class RouteView extends EpField {
         return true;
     }
 
+    // Phone link and next allowed fetch for the setup screen; one log line per change of the screen state.
+    (:nodemo)
+    private function liveSetup() as Void {
+        _su.phone = System.getDeviceSettings().phoneConnected;
+        _su.nextAt = (Application.getApp() as RouteApp).nextTryAt();
+        var st = _su.state();
+        if (st != _lastSetupState) {
+            _lastSetupState = st;
+            System.println(FetchSchedule.line(Time.now().value(), "screen" + st.format("%d"), _su.errCode, _su.phone));
+        }
+    }
+
+    (:demo)
+    private function liveSetup() as Void {}
+
     // After Skip: the window of 1 h keeps running (nothing to do now). After the hint: contact the server again.
     private function syncFetch(reopened as Boolean) as Void {
         var app = Application.getApp() as RouteApp;
@@ -123,9 +141,8 @@ class RouteView extends EpField {
         }
         _su.ready = true;
         _ticks++;
-        if (_ticks % 60 == 0) {
-            syncFetch(false);
-        }
+        syncFetch(false);      // once per second: the phone link decides when an event is registered
+        liveSetup();
         var dtd = _m.dtdRaw;
         var onCourse = (dtd != null && dtd > 0);
         _active = onCourse || _m.offDist != null;
@@ -148,7 +165,7 @@ class RouteView extends EpField {
         }
         var os = _onSince;
         _noProf = _cur == null && os != null && now - os >= NOPROFILE_MS
-            && (_anyTrack || !SetupLogic.expectsRoutes(_su.urlSet, _su.owner, _su.paired));
+            && (_anyTrack || !SetupLogic.expectsRoutes(_su.urlSet, _su.paired));
         // place on the matched route: on the course = length - distance to go; off it = frozen at the last on-course
         // value; never on it yet = before the start
         var pos = 0;
@@ -395,7 +412,7 @@ class RouteView extends EpField {
             }
             drawDone(dc, txt);
         } else if (_active && _noProf) {
-            // on the course, tracks stored, no route matches: the course is not in the Komoot list
+            // on the course, tracks stored, no route matches: the course has no uploaded route
             Gfx.text(dc, 240, 100, _fLbl, "NO PROFILE FOR THIS ROUTE", Gfx.DIM, Graphics.TEXT_JUSTIFY_CENTER);
             drawBar(dc, _m.routeFraction());
             drawHint(dc, 190);

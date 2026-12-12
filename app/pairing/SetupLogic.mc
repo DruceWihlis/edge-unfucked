@@ -16,51 +16,57 @@ module SetupLogic {
     const HINT_ADD = 1;       // "TAP TO ADD PROFILE": opens the setup screen
     const HINT_UPLOAD = 2;    // "Upload this route at <site>": already paired, nothing to tap
 
-    // Public (device pairing) mode: a server is configured and there is no owner token baked in.
-    function pairingMode(urlSet as Boolean, owner as Boolean) as Boolean {
-        return urlSet && !owner;
-    }
-
     // Full-screen setup screen: only in pairing mode, before pairing, not skipped, and only before the activity timer
     // ever started (`forced` = the rider asked for it with the hint, even mid-ride).
-    function showSetup(urlSet as Boolean, owner as Boolean, paired as Boolean, skipped as Boolean,
+    function showSetup(urlSet as Boolean, paired as Boolean, skipped as Boolean,
                        timerSeen as Boolean, forced as Boolean) as Boolean {
-        return pairingMode(urlSet, owner) && !paired && !skipped && (forced || !timerSeen);
+        return urlSet && !paired && !skipped && (forced || !timerSeen);
     }
 
-    // May the background contact the server now? Owner builds always; pairing mode: always while not skipped or once
-    // paired; after Skip only for WINDOW_S (skipAt = epoch seconds of the Skip).
-    function fetchAllowed(urlSet as Boolean, owner as Boolean, paired as Boolean, skipAt as Number or Null,
+    // May the background contact the server now? Always while not skipped or once paired; after Skip only for WINDOW_S (skipAt = epoch seconds of the Skip).
+    function fetchAllowed(urlSet as Boolean, paired as Boolean, skipAt as Number or Null,
                           now as Number) as Boolean {
         if (!urlSet) {
             return false;
         }
-        if (owner || paired || skipAt == null) {
+        if (paired || skipAt == null) {
             return true;
         }
         return now >= skipAt && now - skipAt < WINDOW_S;
     }
 
-    // 401 on a stored device token: forget it and register again. Never for the owner token (nothing to re-register).
+    // 401 on a stored device token: forget it and register again.
     function reRegister(httpCode as Number, usedStoredDevice as Boolean) as Boolean {
         return httpCode == 401 && usedStoredDevice;
     }
 
-    // Can the server ever deliver routes for this device? (Owner builds, or a paired device.)
-    function expectsRoutes(urlSet as Boolean, owner as Boolean, paired as Boolean) as Boolean {
-        return urlSet && (owner || paired);
+    // Can the server ever deliver routes for this device? (A paired device.)
+    function expectsRoutes(urlSet as Boolean, paired as Boolean) as Boolean {
+        return urlSet && paired;
     }
 
     // The quiet line in the empty profile area. `noProfile` = a course is active and has no profile.
-    function hint(urlSet as Boolean, owner as Boolean, paired as Boolean, skipped as Boolean, noProfile as Boolean,
+    function hint(urlSet as Boolean, paired as Boolean, skipped as Boolean, noProfile as Boolean,
                   showing as Boolean) as Number {
-        if (!pairingMode(urlSet, owner) || showing) {
+        if (!urlSet || showing) {
             return HINT_NONE;
         }
         if (paired) {
             return noProfile ? HINT_UPLOAD : HINT_NONE;
         }
         return (skipped || noProfile) ? HINT_ADD : HINT_NONE;
+    }
+
+    // What the setup screen shows before a code exists: 2 = code, 3 = phone not connected, 1 = the last fetch failed
+    // (and the phone is connected), 0 = waiting for the first reply.
+    function waitState(hasCode as Boolean, phone as Boolean, netErr as Boolean) as Number {
+        if (hasCode) {
+            return 2;
+        }
+        if (!phone) {
+            return 3;
+        }
+        return netErr ? 1 : 0;
     }
 
     // A stored flag: true, or 1 (JSON booleans may arrive as either).
