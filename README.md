@@ -1,6 +1,6 @@
 # Edge Unfucked
 
-**Your bike computer costs as much as a bike. Its UI looks like a 2014 printer menu.**
+**Your $800 bike computer has the UI of a 2014 printer menu.**
 
 Nine numbers, all shouting at the same volume. Red grid lines. A map, a climb, a power plan and a heart rate fighting for
 one screen. Garmin builds great hardware and then ships *that* on it, year after year. We got tired of waiting, so we
@@ -25,7 +25,7 @@ not covered by this project's license.</sub>
 
 Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
 
-> **0.2.0, Garmin Edge 1050 only.** Don't make it your only navigation.
+> **0.2.1, Garmin Edge 1050 only.** Don't make it your only navigation.
 
 ## Install
 
