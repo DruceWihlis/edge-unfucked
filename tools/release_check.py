@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a release build: expected https server URL, no baked route, no demo code. Prints only OK / what is wrong.
+"""Check a release build: expected https server URL, no baked route, no demo code, no local paths. Prints only OK / what is wrong.
 
 Usage: release_check.py <ServerConfig.mc> <route_profile.xml> <prg>...
 """
@@ -22,6 +22,8 @@ def main(argv):
         data = open(p, "rb").read()
         if b"DemoRide" in data or b"DemoSetup" in data:
             problems.append("%s contains demo code" % p.rsplit("/", 1)[-1])
+        if b"/home/" in data or b"/Users/" in data:
+            problems.append("%s contains local file paths (build with -r)" % p.rsplit("/", 1)[-1])
     if problems:
         print("release check FAILED: " + "; ".join(problems), file=sys.stderr)
         return 1

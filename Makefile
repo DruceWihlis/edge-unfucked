@@ -39,7 +39,7 @@ RELEASE_DIR := release
 # Demo scenario (only used by demo builds): loop | setup | setup-wait | setup-error | setup-phone | waiting | waiting-phone | skipped | noprofile | route:0.47 | route:0.08 (early ride) | off | noroute | small:0.45
 DEMO ?= loop
 
-.PHONY: all check release route-resource fonts test test-py test-mc clean build-all demo-all sideload-all sideload-demo-all \
+.PHONY: all check release store route-resource fonts test test-py test-mc clean build-all demo-all sideload-all sideload-demo-all \
         $(SCREENS) $(addprefix demo-,$(SCREENS)) $(addprefix sideload-,$(SCREENS)) $(addprefix sim-demo-,$(SCREENS))
 all: build-all
 
@@ -107,8 +107,12 @@ release: check
 	@case "$(SERVER_URL)" in https://*) ;; *) echo "SERVER_URL must start with https://"; exit 1;; esac
 	$(call RESOURCES,)
 	@mkdir -p $(RELEASE_DIR)
-	$(foreach s,$(SCREENS),$(MONKEYC) -f $(DEVDIR)/$(s).jungle -d $(DEVICE) -o $(RELEASE_DIR)/$(notdir $(PRG_$(s))) -y $(DEV_KEY) -w -l 2 &&) true
+	$(foreach s,$(SCREENS),$(MONKEYC) -f $(DEVDIR)/$(s).jungle -d $(DEVICE) -o $(RELEASE_DIR)/$(notdir $(PRG_$(s))) -y $(DEV_KEY) -r -w -l 2 &&) true
 	python3 tools/release_check.py $(SERVER_SRC) $(ROUTE_RES) $(RELEASE_DIR)/EdgeUnfucked-*.prg
+
+# Connect IQ Store packages (.iq), from the same checked sources as `release`.
+store: release
+	$(foreach s,$(SCREENS),$(MONKEYC) -e -r -f $(DEVDIR)/$(s).jungle -o $(RELEASE_DIR)/$(notdir $(PRG_$(s):.prg=.iq)) -y $(DEV_KEY) -w -l 2 &&) true
 
 # ---- tests: Python (gpx2profile) + Monkey C unit tests on the simulator (headless under Xvfb if no DISPLAY)
 test: test-py test-mc

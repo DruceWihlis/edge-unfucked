@@ -1,0 +1,21 @@
+# Publishes locally built and signed files: branch release-<tag> holds the .prg files and NOTES.md.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release-${{ github.ref_name }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          pre=""
+          case "$TAG" in *-*) pre="--prerelease" ;; esac
+          gh release create "$TAG" ./*.prg SHA256SUMS --title "Edge Unfucked ${TAG#v}" --notes-file NOTES.md --verify-tag $pre

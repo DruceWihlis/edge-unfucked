@@ -27,6 +27,15 @@ Big numbers. Black background. Colour only when it means something. Readable at 
 
 > **0.1.0-alpha, Garmin Edge 1050 only.** Expect bugs. Don't make it your only navigation.
 
+## Install
+
+1. Download the three `.prg` files from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases).
+2. Connect your Edge 1050 to a computer by USB and copy them to `Internal Storage/Garmin/Apps`.
+3. Unplug it. On the Edge, add a data page with **one field** and pick **Edge Unducked: Route**, **Heart Rate** or
+   **Daylight** from the Connect IQ fields.
+
+Yes, *Unducked*. App stores have feelings. Connect IQ Store version: coming.
+
 ## How to use it
 
 Each screen is a full-page data field. Heart and Daylight just work. Route works too, but needs one extra step if you

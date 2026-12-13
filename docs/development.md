@@ -45,3 +45,8 @@ Connect IQ has no remaining-ascent data, so the field computes it from the route
 ## Public build
 `make release SERVER_URL=https://host` builds the three fields into `release/` (`SERVER_URL` must be https; `GPX=` is
 ignored) without a baked route or demo code, and checks that with `tools/release_check.py`.
+Publishing a release: push the files from `release/*.prg` and a `NOTES.md` as a branch named `release-<tag>`, then push
+the tag. `.github/workflows/release.yml` creates the GitHub release from that branch. The signing key never leaves the
+developer's machine.
+
+`make store` does the same and adds the `.iq` packages for the Connect IQ Store, where the apps are called "Edge Unducked".
