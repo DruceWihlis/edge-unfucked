@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 
 // Weather icons for the bottom status row (pixels: device-specific, the weather logic lives in Wx).
 module WxIcons {
@@ -53,5 +54,29 @@ module WxIcons {
         dc.setColor(RAIN_C, Gfx.BG);
         dc.fillCircle(x + 12, y + 16, 6);
         dc.fillPolygon([[x + 12, y + 3], [x + 6, y + 15], [x + 18, y + 15]] as Array<Graphics.Point2D>);
+    }
+
+    // Wind arrow centred on (cx, cy): filled notched arrow pointing `deg` clockwise from up (about 24 x 27 px), or
+    // a small ring when the direction is not known (deg < 0).
+    function wind(dc as Dc, cx as Number, cy as Number, deg as Number, color as Number) as Void {
+        dc.setColor(color, Gfx.BG);
+        if (deg < 0) {
+            dc.setPenWidth(3);
+            dc.drawCircle(cx, cy, 7);
+            dc.setPenWidth(1);
+            return;
+        }
+        var a = deg * Math.PI / 180.0;
+        var s = Math.sin(a);
+        var c = Math.cos(a);
+        var q = [[0, -15], [11, 12], [0, 6], [-11, 12]] as Array<Array<Number>>;
+        var pt = [] as Array<Graphics.Point2D>;
+        for (var i = 0; i < q.size(); i++) {
+            pt.add([cx + Math.round(q[i][0] * c - q[i][1] * s).toNumber(),
+                    cy + Math.round(q[i][0] * s + q[i][1] * c).toNumber()] as Graphics.Point2D);
+        }
+        // concave: two convex halves split along the axis
+        dc.fillPolygon([pt[0], pt[1], pt[2]] as Array<Graphics.Point2D>);
+        dc.fillPolygon([pt[0], pt[2], pt[3]] as Array<Graphics.Point2D>);
     }
 }

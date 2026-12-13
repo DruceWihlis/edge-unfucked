@@ -108,3 +108,24 @@ function testTrackDemoRoute(logger as Test.Logger) as Boolean {
     Test.assertMessage(n[0] < 5.0 && near(n[1], 20000.0, 700.0), "nearest " + n[0] + " " + n[1]);
     return true;
 }
+
+(:test)
+function testStartOfLoop(logger as Test.Logger) as Boolean {
+    // loop of 4400 m: east, north, west, back to 0.001 deg (~80 m) west of the start
+    var loop = RouteTrack.decode("t1;5;430000,-20000;" + TK.enc(0) + TK.enc(100) + TK.enc(100) + TK.enc(0)
+                                 + TK.enc(0) + TK.enc(-100) + TK.enc(-100) + TK.enc(-10)) as Array<Array<Float> >;
+    Test.assertMessage(RouteMatch.startOfLoop(loop, 4400, 43.0, -2.0, 958.0, 0.0), "at the start, small dtd");
+    Test.assertMessage(RouteMatch.startOfLoop(loop, 4400, 43.0, -2.0, 958.0, 300.0), "a little odometer");
+    Test.assertMessage(!RouteMatch.startOfLoop(loop, 4400, 43.0, -2.0, 958.0, 2200.0), "rode half: really at the finish");
+    Test.assertMessage(!RouteMatch.startOfLoop(loop, 4400, 43.0, -2.0, 4300.0, 0.0), "dtd = whole route: a real start");
+    Test.assertMessage(!RouteMatch.startOfLoop(loop, 4400, 43.0, -2.0, 2300.0, 0.0), "dtd over half");
+    Test.assertMessage(!RouteMatch.startOfLoop(loop, 4400, 43.0, -2.0, 0.0, 0.0), "dtd 0");
+    Test.assertMessage(!RouteMatch.startOfLoop(loop, 4400, 43.0, -1.95, 958.0, 0.0), "mid-route position");
+    Test.assertMessage(!RouteMatch.startOfLoop(loop, 4400, null, null, 958.0, 0.0), "no position");
+    Test.assertMessage(!RouteMatch.startOfLoop(null, 4400, 43.0, -2.0, 958.0, 0.0), "no track");
+    Test.assertMessage(!RouteMatch.startOfLoop(loop, 4400, 43.0, -2.0, null, 0.0), "no dtd");
+    // one-way track (19000 m) at its finish
+    Test.assertMessage(!RouteMatch.startOfLoop(TK.lShape(), 19000, 43.1, -1.9, 958.0, 0.0), "one-way finish");
+    Test.assertMessage(!RouteMatch.startOfLoop(TK.lShape(), 19000, 43.0, -2.0, 18900.0, 0.0), "one-way start");
+    return true;
+}

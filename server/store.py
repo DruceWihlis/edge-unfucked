@@ -18,6 +18,9 @@ ROUTE_TTL = 30 * 24 * 3600
 DEVICE_TTL = 90 * 24 * 3600
 MAX_ROUTES_PER_DEVICE = 20
 MAX_DEVICES = 10000
+ROUTE_EXTRA = ("hi", "lo")      # nullable route columns, added to existing databases at start
+CODE_EXTRA = ("used",)          # nullable code column: epoch s of the pairing that used the code (kept until it expires)
+PAIR_OK, PAIR_SAME, PAIR_USED, PAIR_NONE = "ok", "same", "used", "none"   # results of Store.pair
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS devices(id INTEGER PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE,
@@ -52,11 +55,22 @@ class Store:
         with self._db() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript(SCHEMA)
+            self._migrate(db)
         try:
             os.chmod(self.path, 0o600)
         except OSError:
             pass
         self.cleanup()
+
+    @staticmethod
+    def _migrate(db):
+        """Additive and idempotent: columns added after the first release (routes.hi / lo: exact highest / lowest point,
+        whole metres; codes.used: when the code was used; NULL for rows stored before). No row is changed or dropped."""
+        for table, cols in (("routes", ROUTE_EXTRA), ("codes", CODE_EXTRA)):
+            have = {r["name"] for r in db.execute("PRAGMA table_info(%s)" % table)}
+            for col in cols:
+                if col not in have:
+                    db.execute("ALTER TABLE %s ADD COLUMN %s INTEGER" % (table, col))
 
     @contextmanager
     def _db(self):
@@ -135,29 +149,41 @@ class Store:
                                    "SELECT 1 FROM routes WHERE device_id=? LIMIT 1", (device_id, self.now(), device_id)).fetchone())
 
     def current_code(self, device_id):
-        """The device's valid code (stable between calls); a new one when none is left."""
+        """The device's valid unused code (stable between calls); a new one when none is left."""
         n = self.now()
         with self._tx() as db:
-            row = db.execute("SELECT code FROM codes WHERE device_id=? AND expires>? ORDER BY expires DESC LIMIT 1",
+            row = db.execute("SELECT code FROM codes WHERE device_id=? AND expires>? AND used IS NULL "
+                             "ORDER BY expires DESC LIMIT 1",
                              (device_id, n)).fetchone()
             return row["code"] if row else self._new_code(db, device_id)
 
-    def pair(self, code):
-        """Consume a code (single use) and open a browser session. Returns the cookie value or None."""
+    def device_codes(self, device_id):
+        """Codes of the device that are still remembered (valid or used, not expired): the routes page hides its "switch
+        Edge" note for them. Only handed to a browser that has a session for this device."""
+        with self._db() as db:
+            return [r["code"] for r in db.execute("SELECT code FROM codes WHERE device_id=? AND expires>?",
+                                                  (device_id, self.now()))]
+
+    def pair(self, code, cookie=None):
+        """Use a code (single use) and open a browser session. Returns (status, cookie): PAIR_OK with the new cookie;
+        PAIR_SAME for a used code of the device this browser (cookie) already has a session for, PAIR_USED for any other
+        used code, PAIR_NONE for an unknown or expired one (no cookie). A used code is remembered until it expires."""
         code = (code or "").strip().upper()
         if len(code) != 6 or any(c not in CODE_ALPHABET for c in code):
-            return None
+            return PAIR_NONE, None
         n = self.now()
         with self._tx() as db:
-            row = db.execute("SELECT device_id FROM codes WHERE code=? AND expires>?", (code, n)).fetchone()
+            row = db.execute("SELECT device_id,used FROM codes WHERE code=? AND expires>?", (code, n)).fetchone()
+            mine = db.execute("SELECT device_id FROM sessions WHERE hash=? AND expires>?", (sha(cookie or ""), n)).fetchone()
             if not row:
-                return None
-            db.execute("DELETE FROM codes WHERE code=?", (code,))
-            cookie = secrets.token_urlsafe(32)
-            db.execute("INSERT INTO sessions(hash,device_id,expires) VALUES(?,?,?)",
-                       (sha(cookie), row["device_id"], n + SESSION_TTL))
+                return PAIR_NONE, None
+            if row["used"] is not None:
+                return (PAIR_SAME if mine and mine["device_id"] == row["device_id"] else PAIR_USED), None
+            db.execute("UPDATE codes SET used=? WHERE code=?", (n, code))
+            new = secrets.token_urlsafe(32)
+            db.execute("INSERT INTO sessions(hash,device_id,expires) VALUES(?,?,?)", (sha(new), row["device_id"], n + SESSION_TTL))
             db.execute("UPDATE devices SET last_seen=? WHERE id=?", (n, row["device_id"]))
-            return cookie
+            return PAIR_OK, new
 
     def session_device(self, cookie):
         if not cookie:
@@ -177,18 +203,19 @@ class Store:
         with self._tx() as db:
             if db.execute("SELECT COUNT(*) FROM routes WHERE device_id=?", (device_id,)).fetchone()[0] >= MAX_ROUTES_PER_DEVICE:
                 raise Full("route limit")
-            db.execute("INSERT INTO routes(id,device_id,name,len,asc,p,e,t,created) VALUES(?,?,?,?,?,?,?,?,?)",
+            db.execute("INSERT INTO routes(id,device_id,name,len,asc,p,e,t,created,hi,lo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                        (rid, device_id, route["name"], route["len"], route["asc"], route["p"], route["e"], route["t"],
-                        route["changed"]))
+                        route["changed"], route.get("hi"), route.get("lo")))
         return rid
 
     def routes(self, device_id, limit=MAX_ROUTES_PER_DEVICE):
         """Newest first, in the API shape used by the Edge."""
         with self._db() as db:
-            rows = db.execute("SELECT id,name,len,asc,p,e,t,created FROM routes WHERE device_id=? "
+            rows = db.execute("SELECT id,name,len,asc,p,e,t,created,hi,lo FROM routes WHERE device_id=? "
                               "ORDER BY created DESC, rowid DESC LIMIT ?", (device_id, limit)).fetchall()
-        return [{"id": r["id"], "name": r["name"], "len": r["len"], "asc": r["asc"], "p": r["p"], "e": r["e"],
-                 "t": r["t"], "changed": r["created"]} for r in rows]
+        return [dict({"id": r["id"], "name": r["name"], "len": r["len"], "asc": r["asc"], "p": r["p"], "e": r["e"],
+                      "t": r["t"], "changed": r["created"]}, **{c: r[c] for c in ROUTE_EXTRA if r[c] is not None})
+                for r in rows]
 
     def delete_route(self, device_id, rid):
         with self._db() as db:

@@ -6,23 +6,33 @@ import Toybox.Time;
 
 // Full-screen setup / pairing screen of the Route field (480x800, everything inside the safe area):
 // caption, one line why, QR (black on white, quiet zone 4 modules, integer module size, as large as fits), the pairing
-// code in big digits, the site address and SKIP (grey) and DONE (accent) buttons; without a code only a full-width SKIP. Before the first server reply it shows a spinner
+// code in big digits, the site address and Skip (grey) and Done (accent) buttons; without a code only a full-width Skip. Before the first server reply it shows a spinner
 // and "Getting your code"; without a phone link "Connect your phone", after a failed fetch "Couldn't reach the server"
 // with a live countdown and the error code. Logic: SetupLogic / SetupModel.
 module SetupScreen {
-    // Tap areas [x, y, w, h] in screen pixels: the Skip button with the hint under it, and the "tap to add profile" hint.
-    // SKIP alone is full width; with a code on screen SKIP (grey, left) and DONE (accent, right) share the row with a 24 px
+    // Tap areas [x, y, w, h] in screen pixels: the Skip button with the hint under it, and the profile area (checklist /
+    // "tap to add profile").
+    // Skip alone is full width; with a code on screen Skip (grey, left) and Done (accent, right) share the row with a 24 px
     // gap that belongs to neither tap area.
     const SKIP_FULL = [24, 630, 432, 130] as Array<Number>;
     const SKIP_L = [24, 630, 204, 130] as Array<Number>;
     const DONE_R = [252, 630, 204, 130] as Array<Number>;
-    const HINT_RECT = [24, 140, 432, 100] as Array<Number>;
+    const HINT_RECT = [24, 18, 432, 210] as Array<Number>;
     const BTN_Y = 636;
     const BTN_H = 76;
     const QR_TOP = 116;
     const QR_MAX = 340;     // largest QR square incl. quiet zone
     const CODE_BASE = 546;
     const SITE_BASE = 598;
+
+    // Tap areas of the buttons for SetupLogic.BTN_*: [Skip area or null, Done area or null].
+    function skipRect(layout as Number) as Array<Number> or Null {
+        return (layout == SetupLogic.BTN_SKIP) ? SKIP_FULL : ((layout == SetupLogic.BTN_BOTH) ? SKIP_L : null);
+    }
+
+    function doneRect(layout as Number) as Array<Number> or Null {
+        return (layout == SetupLogic.BTN_BOTH) ? DONE_R : null;
+    }
 
     function draw(dc as Dc, m as SetupModel, fLbl as Graphics.FontType, fSub as Graphics.FontType,
                   fCode as Graphics.FontType, fBtn as Graphics.FontType) as Void {
@@ -32,8 +42,8 @@ module SetupScreen {
         if (st == 2 && qr != null) {
             rows = qr;
         }
-        Gfx.text(dc, 240, 56, fLbl, "ELEVATION PROFILE", Gfx.DIST, Graphics.TEXT_JUSTIFY_CENTER);
-        var line = (st == 2 && rows == null) ? "Enter this code on the site" : "Scan to add it to your routes";
+        Gfx.text(dc, 240, 56, fLbl, "ELEVATION", Gfx.DIST, Graphics.TEXT_JUSTIFY_CENTER);
+        var line = SetupLogic.setupLine(st, rows != null);
         Gfx.text(dc, 240, 94, fLbl, line, Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
         if (st == 2) {
             var code = m.code as String;
@@ -53,20 +63,20 @@ module SetupScreen {
         } else {
             drawWait(dc, fLbl, m);
         }
+        var layout = SetupLogic.buttons(st);
+        var hint = SetupLogic.setupHint(st);
         dc.setColor(0x262626, Gfx.BG);
-        if (st == 2) {
+        if (layout == SetupLogic.BTN_BOTH) {
             dc.fillRoundedRectangle(24, BTN_Y, 204, BTN_H, 16);
-            Gfx.text(dc, 126, BTN_Y + BTN_H / 2 + 14, fBtn, "SKIP", Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, 126, BTN_Y + BTN_H / 2 + 14, fBtn, "Skip", Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
             dc.setColor(Gfx.DIST, Gfx.BG);
             dc.fillRoundedRectangle(252, BTN_Y, 204, BTN_H, 16);
-            Gfx.text(dc, 354, BTN_Y + BTN_H / 2 + 14, fBtn, "DONE", Gfx.BG, Graphics.TEXT_JUSTIFY_CENTER);
-            Gfx.text(dc, 240, BTN_Y + BTN_H + 34, fLbl, "Scanned it? Tap Done", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, 354, BTN_Y + BTN_H / 2 + 14, fBtn, "Done", Gfx.BG, Graphics.TEXT_JUSTIFY_CENTER);
         } else {
             dc.fillRoundedRectangle(24, BTN_Y, 432, BTN_H, 16);
-            Gfx.text(dc, 240, BTN_Y + BTN_H / 2 + 14, fBtn, "SKIP", Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
-            Gfx.text(dc, 240, BTN_Y + BTN_H + 34, fLbl, "Everything else works without it", Gfx.SUBTLE,
-                     Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, 240, BTN_Y + BTN_H / 2 + 14, fBtn, "Skip", Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
         }
+        Gfx.text(dc, 240, BTN_Y + BTN_H + 34, fLbl, hint, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Black modules on a white square, centred in the QR area; the quiet zone (4 modules) is part of the white square.

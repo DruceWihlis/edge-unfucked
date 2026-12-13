@@ -1,8 +1,9 @@
 import Toybox.Application;
 import Toybox.Lang;
+import Toybox.Time;
 
 // State of the setup / pairing flow in the foreground (Route field). Pure data + Storage; the drawing is in the device
-// folder. Storage keys: `dev` (device token, String), `su` ({"c" code, "s" site, "q" qr, "p" paired 0/1}, last server
+// folder. Storage keys: `dev` (device token, String), `su` ({"c" code, "s" site, "q" qr, "p" paired 0/1, "at" epoch s of the reply}, last server
 // reply), and three epoch-second times of what the rider did with the screen, the latest one wins and starts the 1 h
 // window: `skip` (SKIP), `done` (DONE) and `seen` (a code was on screen for 5 s, or the screen was reopened by a tap).
 // `skip` is what earlier versions stored. The token and the code are never logged.
@@ -14,19 +15,26 @@ class SetupModel {
     var seenAt as Number or Null = null;
     var timerSeen as Boolean = false;   // the activity timer has run in this activity
     var opened as Boolean = false;      // the full-screen setup is up (opened by itself once, or by a tap)
-    var byTap as Boolean = false;       // the rider opened it with the status line, even mid-ride
+    var byTap as Boolean = false;       // the rider opened it with a tap on the profile area, even mid-ride
+    var courseSkip as Boolean = false;  // a paired rider's Skip: no profile wanted for this course (memory only, no Storage)
+    var qrDoneAt as Number or Null = null;   // epoch s of Done on the paired QR screen (memory only: a countdown hint)
     var ready as Boolean = false;       // first tick() done: timerSeen is known
     var code as String or Null = null;
     var site as String or Null = null;
     var qr as Dictionary or Null = null;   // QrCode.parse result
     var netErr as Boolean = false;         // the last fetch failed and there is no reply yet
     var errCode as Number or Null = null;  // its HTTP / Connect IQ code (-104 = no phone link)
+    var failed as Boolean = false;         // the last fetch failed (also after an earlier reply: the checklist says so)
+    var nRoutes as Number = 0;             // routes stored (the route list comes from the server)
     var phone as Boolean = true;           // System.getDeviceSettings().phoneConnected, updated each second
     var sched as Boolean = false;          // a background event is really registered
     var nextAt as Number = 0;              // epoch s of the next allowed fetch (countdown)
     var persist as Boolean = true;         // false in demo builds: nothing is read from or written to Storage
     var codeSince as Number or Null = null;   // ms since a code has been on screen without a gap
     var lastDraw as Number = 0;
+    var at as Number or Null = null;       // epoch s of the last successful reply (su "at"); a code is shown only while fresh
+    var replied as Boolean = false;        // a reply arrived while this field was running
+    private var _loaded as Boolean = false;
 
     function initialize(hasUrl as Boolean) {
         urlSet = hasUrl;
@@ -52,11 +60,31 @@ class SetupModel {
             net = null;
         }
         netErr = (net instanceof Dictionary) && net["c"] != null;
+        failed = netErr;
+        var rs = null;
+        try {
+            rs = Application.Storage.getValue("routes");
+        } catch (e) {
+            rs = null;
+        }
+        nRoutes = (rs instanceof Array) ? rs.size() : 0;
         var ec = (net instanceof Dictionary) ? net["c"] : null;
         errCode = (ec instanceof Number) ? ec : null;
         if (su instanceof Dictionary) {
+            var a = su["at"];
+            a = (a instanceof Number) ? a : null;
+            replied = replied || (_loaded && a != at);
+            at = a;
             apply(su["c"], su["s"], su["q"], su["p"]);
+        } else {
+            at = null;
         }
+        _loaded = true;
+    }
+
+    // May the code (and its QR) be shown now? Demo builds (persist off) always.
+    function hasCode() as Boolean {
+        return code != null && (!persist || SetupLogic.codeFresh(at, Time.now().value(), replied && sched));
     }
 
     // New server data (strings may be null or of the wrong type: then they are ignored).
@@ -64,12 +92,14 @@ class SetupModel {
         code = (c instanceof String && c.length() > 0 && c.length() <= 12) ? c : null;
         site = (s instanceof String && s.length() > 0 && s.length() <= 60) ? s : null;
         qr = (q instanceof String) ? QrCode.parse(q) : null;
+        var was = paired;
         paired = SetupLogic.truthy(p);
         if (code != null || paired) {
             netErr = false;
         }
-        if (paired) {
-            opened = false;
+        if (paired && !was) {
+            opened = false;   // the pairing just worked: the screen is done. A paired rider's own tap is not closed by a fetch.
+            byTap = false;
         }
     }
 
@@ -102,12 +132,12 @@ class SetupModel {
     }
 
     function show() as Boolean {
-        return ready && urlSet && !paired && opened;
+        return ready && urlSet && opened;
     }
 
     // 0 = waiting for the first reply, 1 = server not reached, 2 = code ready, 3 = phone not connected
     function state() as Number {
-        return SetupLogic.waitState(code != null, phone, netErr);
+        return SetupLogic.waitState(hasCode(), phone, netErr || failed);
     }
 
     // Called each time the full-screen setup is drawn (ms = System.getTimer(), now = epoch s): a code on screen for
@@ -115,7 +145,7 @@ class SetupModel {
     function drawn(ms as Number, now as Number) as Void {
         codeSince = SetupLogic.seenSince(codeSince, lastDraw, ms, state() == 2);
         lastDraw = ms;
-        if (ack() == SetupLogic.ACK_NONE && SetupLogic.seenEnough(codeSince, ms)) {
+        if (!paired && ack() == SetupLogic.ACK_NONE && SetupLogic.seenEnough(codeSince, ms)) {
             mark("seen", now);
         }
     }
@@ -141,32 +171,68 @@ class SetupModel {
         }
     }
 
+    // Skip. Paired: "no profile for this course, leave me alone": memory only (nothing stored, fetching goes on).
     function skip(now as Number) as Void {
         opened = false;
         byTap = false;
-        mark("skip", now);
+        if (paired) {
+            courseSkip = true;
+        } else {
+            mark("skip", now);
+        }
     }
 
     // DONE: "I scanned it, continue in the background". Does not claim success.
+    // A paired rider's Done only closes the screen (the acknowledgements belong to pairing) and starts the countdown hint.
     function done(now as Number) as Void {
         opened = false;
         byTap = false;
-        mark("done", now);
+        courseSkip = false;
+        if (paired) {
+            qrDoneAt = now;
+        } else {
+            mark("done", now);
+        }
     }
 
-    // The rider tapped the status line: show the setup screen again (also mid-ride); this restarts the 1 h window.
+    // A route got matched: a paired rider's QR screen steps aside (a matched profile is never hidden).
+    function matched() as Void {
+        courseSkip = false;
+        if (paired && opened) {
+            opened = false;
+            byTap = false;
+        }
+    }
+
+    // The course ended: a paired Skip was for that course only.
+    function courseEnded() as Void {
+        courseSkip = false;
+    }
+
+    // Epoch s of the latest Done (the pairing screen's or the paired QR screen's) or null.
+    function lastDone() as Number or Null {
+        var a = doneAt;
+        var b = qrDoneAt;
+        return (a == null) ? b : ((b == null) ? a : ((a > b) ? a : b));
+    }
+
+    // The rider tapped the profile area (checklist / add profile): show the setup screen again (also mid-ride); this restarts the 1 h window.
     function reopen(now as Number) as Void {
         opened = true;
         byTap = true;
+        courseSkip = false;
         codeSince = null;
-        mark("seen", now);
+        if (!paired) {
+            mark("seen", now);   // paired: no acknowledgement, the window and the fetching are not ours to touch
+        }
     }
 
     function fetchAllowed(now as Number) as Boolean {
         return SetupLogic.fetchAllowed(urlSet, paired, winAt(), now);
     }
 
-    function status(noProfile as Boolean, now as Number) as Number {
-        return SetupLogic.status(urlSet, paired, ack(), winAt(), now, noProfile, show());
+    // What the profile area shows while no route is matched (Steps.VIEW_*).
+    function view(active as Boolean, onLong as Boolean, anyTrack as Boolean, now as Number) as Number {
+        return Steps.view(show(), urlSet, paired, ack(), SetupLogic.windowOpen(winAt(), now), active, onLong, anyTrack, courseSkip);
     }
 }

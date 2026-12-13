@@ -7,9 +7,11 @@ files, and the Edge fetches compact route profiles. The profile code is `gpxprof
 - `GET /health` -> `ok`
 - `POST /v1/devices` -> `{"v":1,"token","code"}`. The token is random and only its SHA-256 is stored.
 - `GET /v1/routes?limit=8` with `Authorization: Bearer <device token>` ->
-  `{"v":1,"routes":[{"id","name","len","asc","p","e","t","changed"}],"code":"ABC234"}`. `code` is a currently valid
-  pairing code (stable until used or expired after 24 h, then a new one). Whole reply <= 4500 bytes (oldest routes
+  `{"v":1,"routes":[{"id","name","len","asc","p","e","t","changed","hi","lo"}],"code":"ABC234"}`. `code` is a currently valid
+  unused pairing code (stable until used or expired after 24 h, then a new one; a used code is never handed out again). The `qr` (of `<PUBLIC_URL>/#<code>`) is sent also when `paired` (the rider taps the checklist to upload the next route). Whole reply <= 4500 bytes incl. the QR (oldest routes
   dropped). Unknown token -> 401.
+- `hi` / `lo` are the exact highest and lowest elevation of the route in whole metres, taken from the GPX elevations
+  before resampling (the 121-sample shape `e` cuts sharp peaks). Both are left out for routes stored before they existed.
 - `t` is the coarse track `t1;<n>;<lat0>,<lon0>;<data>` (see `gpxprofile.encode_track`).
 
 ## Web
@@ -17,6 +19,19 @@ files, and the Edge fetches compact route profiles. The profile code is `gpxprof
 `POST /routes/{id}/delete`, `POST /delete-all`, `POST /logout`. Session cookie: random, hashed in the DB, HttpOnly, Secure
 (except on localhost), SameSite=Strict, 30 days. State-changing requests must carry a same-site `Origin`. CSP with nonces,
 `Cache-Control: no-store`. Upload needs JavaScript (fetch); everything else works without.
+
+## Pairing codes
+Single use, valid for 24 h. A used code is not deleted but marked (`codes.used`) and remembered until its original expiry, so
+`POST /pair` can tell "used" from "unknown or expired" (same read-only work, same rate limits):
+- valid code: opens a browser session (also for a browser that is connected to that Edge already; its old session ends);
+- used code, browser has a live session for the same Edge: 303 to `/`, nothing changes;
+- used code otherwise: 400 "This code has already been used, so your Edge is connected ..." (the Edge keeps fetching by itself);
+- unknown or expired code: 400 "That code is not valid or has expired ...".
+
+Someone who guesses a code (31^6, 10 tries a minute per IP) learns only that a code was used in the last 24 h, never whose.
+The routes page is given the codes of its own device (valid and used) by `GET /`, only for a browser with a session, so its
+script can hide the "switch Edge" note for them. The `#CODE` fragment itself never leaves the browser.
+The Edge shows a cached code only while the last reply is at most 6 minutes old (see `docs/design-principles.md`, rule 29).
 
 ## Limits
 GPX max 5 MB (enforced while streaming), 20 routes per device, routes deleted after 30 days, devices unseen for 90 days
@@ -27,7 +42,8 @@ header, otherwise the TCP peer.
 
 ## Storage
 SQLite at `$DATA_DIR/app.db` (WAL; default `./data`): `devices`, `codes`, `sessions`, `routes`, all keyed by device with
-`ON DELETE CASCADE`. Run a single instance.
+`ON DELETE CASCADE`. Columns added later (`routes.hi`, `routes.lo`, `codes.used`, nullable) are added to an existing database at
+start, idempotently; no row is touched. Run a single instance.
 
 ## Config (env)
 `DATA_DIR`, `PORT`, `PUBLIC_URL`, `CLIENT_IP_HEADER`, all optional. `make server-run` works without a `.env`. See `.env.example`.

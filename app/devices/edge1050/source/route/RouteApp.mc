@@ -155,12 +155,13 @@ class RouteApp extends Application.AppBase {
                 var r = list[i];
                 if (r instanceof Dictionary && r["p"] instanceof String && r["len"] instanceof Number) {
                     keep.add({"id" => r["id"], "name" => r["name"], "len" => r["len"], "p" => r["p"],
-                              "e" => r["e"], "t" => r["t"], "changed" => r["changed"]});
+                              "e" => r["e"], "t" => r["t"], "changed" => r["changed"],
+                              "hi" => r["hi"], "lo" => r["lo"]});
                 }
             }
             Storage.setValue("routes", keep);
             Storage.setValue("net", {"at" => now, "n" => keep.size()});
-            Storage.setValue("su", {"c" => data["code"], "s" => data["site"], "q" => data["qr"], "p" => data["paired"]});
+            Storage.setValue("su", {"c" => data["code"], "s" => data["site"], "q" => data["qr"], "p" => data["paired"], "at" => now});
             Background.registerForTemporalEvent(new Time.Duration(SetupLogic.FETCH_S));   // periodic from now on
             byPhone();
             System.println(FetchSchedule.line(now, "fetch-ok", 200, System.getDeviceSettings().phoneConnected));

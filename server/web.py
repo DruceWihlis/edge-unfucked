@@ -1,4 +1,5 @@
 """Server-rendered pages (no framework, no external assets). All user text goes through esc()."""
+import json
 from html import escape as esc
 
 CSS = """
@@ -41,13 +42,16 @@ footer{margin-top:3rem;font-size:.9rem;color:#6d7882}
 #msg{min-height:1.4rem;color:#8a96a0;margin:0}
 """
 
+USED_MSG = ("This code has already been used, so your Edge is connected. It updates by itself within 5 minutes. "
+            "To manage routes, open this site in the browser you used before.")
+
 JS_CODE = """
 const $=id=>document.getElementById(id);
 function frag(){
   const H=location.hash.slice(1).toUpperCase();
   if(!H)return;
   history.replaceState(null,'',location.pathname+location.search);
-  if(/^[2-9A-HJKMNP-Z]{6}$/.test(H)){
+  if(/^[2-9A-HJKMNP-Z]{6}$/.test(H)&&!OWN.includes(H)){
     $('edge').hidden=false;$('edgecode').textContent=H;
     if($('code')){$('code').value=H;$('code').hidden=$('ask').hidden=true}   // the box above already shows the code
     if($('code2'))$('code2').value=H;
@@ -103,10 +107,10 @@ def pair_page(nonce, error=""):
             "<h2>Why is this needed?</h2>"
             "<p>Garmin doesn't give apps the elevation profile of your route. Upload the same route here and we'll send the "
             "profile to your Edge. No account needed.</p>" + FOOT)
-    return page(nonce, body, script=JS_CODE)
+    return page(nonce, body, script="const OWN=[];" + JS_CODE)
 
 
-def routes_page(nonce, routes, connected=False, uploaded=False):
+def routes_page(nonce, routes, connected=False, uploaded=False, own=()):
     top = ""
     if connected:
         top = '<p class="ok">Connected. If your Edge still shows the QR code, just tap Done.</p>'
@@ -131,7 +135,7 @@ def routes_page(nonce, routes, connected=False, uploaded=False):
             'Yes, delete everything</button></form>'
             '<form method="post" action="/logout"><p></p><button class="alt" type="submit">Disconnect this browser</button>'
             '</form></details>' + FOOT)
-    return page(nonce, body, script=JS_CODE + JS_UPLOAD)
+    return page(nonce, body, script="const OWN=%s;" % json.dumps(sorted(own)) + JS_CODE + JS_UPLOAD)
 
 
 def privacy_page(nonce):

@@ -249,7 +249,7 @@ def build(pts, step=DEFAULT_STEP, max_len=DEFAULT_MAX_LEN, scale=ASCENT_SCALE):
             tpts.append(p)
     track = encode_track(track_shape(tpts, tdist))
     return profile, {"track": track, "length_m": total, "ascent_m": cum[-1], "step": step, "string_len": len(profile),
-                     "elevation": elevation}
+                     "elevation": elevation, "hi": int(round(max(ele))), "lo": int(round(min(ele)))}
 
 
 def track_shape(pts, dist, n=TRACK_POINTS):

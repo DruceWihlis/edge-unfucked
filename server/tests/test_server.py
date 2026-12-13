@@ -122,7 +122,7 @@ def test_code_is_single_use_and_replaced():
     c1, r1 = pair(d["code"])
     assert r1.status_code == 303
     c2, r2 = pair(d["code"])
-    assert r2.status_code == 400 and "not valid" in r2.text
+    assert r2.status_code == 400 and "already been used" in r2.text
     new = dev_routes(d).json()["code"]
     assert new != d["code"] and len(new) == 6          # used -> a new one
     assert pair(new)[1].status_code == 303
@@ -470,12 +470,12 @@ def test_site_and_qr_while_unpaired(monkeypatch):
     assert r.json()["qr"] == d["qr"]
 
 
-def test_paired_flag_and_qr_dropped(monkeypatch):
+def test_paired_flag_and_qr_kept(monkeypatch):
     monkeypatch.setenv("PUBLIC_URL", "https://example.org")
     d = new_device()
     c, _ = pair(d["code"])
     j = dev_routes(d).json()
-    assert j["paired"] is True and "qr" not in j and j["site"] == "example.org" and len(j["code"]) == 6
+    assert j["paired"] is True and j["qr"] and j["site"] == "example.org" and len(j["code"]) == 6
     c.post("/logout", headers=ORIGIN)
     assert dev_routes(d).json()["paired"] is False and "qr" in dev_routes(d).json()
     c, _ = pair(dev_routes(d).json()["code"])
@@ -543,3 +543,190 @@ def test_page_copy_and_fragment_script():
     assert "Connected. If your Edge still shows the QR code, just tap Done." in t and "Switch to this Edge" in t
     assert "Start the same route on your Edge." in c.get("/?uploaded=1").text
     assert "1050" not in client().get("/privacy").text
+
+
+# --- highest / lowest point ("hi" / "lo") ---
+OLD_SCHEMA = store_mod.SCHEMA      # hi / lo are not part of it: added by the migration only
+
+
+def _spike_gpx(peak=406.0):
+    pts = "".join('<trkpt lat="%.5f" lon="13.0"><ele>%s</ele></trkpt>' % (52 + 0.0005 * i, peak if i == 150 else 100 + i % 7)
+                  for i in range(300))
+    return ('<gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>%s</trkseg></trk></gpx>' % pts).encode()
+
+
+def test_make_route_hi_lo_exact_not_cut_by_the_shape():
+    import io
+    r = main.make_route("1", "spike", io.BytesIO(_spike_gpx()), 1)
+    assert (r["hi"], r["lo"]) == (406, 100)
+    assert max(gp.decode_elevation(r["e"])) < 406            # the 121-sample shape smooths the peak away
+
+
+def test_reply_has_hi_lo_and_leaves_them_out_for_old_routes():
+    d, c = paired_browser()
+    upload(c, _spike_gpx(), name="new")
+    st = main.get_store()
+    dev = st.device_by_token(d["token"])
+    old = dict(main.make_route("", "old", SYN, 1))
+    del old["hi"], old["lo"]
+    st.add_route(dev, old)
+    by = {x["name"]: x for x in dev_routes(d).json()["routes"]}
+    assert by["new"]["hi"] == 406 and by["new"]["lo"] == 100
+    assert "hi" not in by["old"] and "lo" not in by["old"]
+
+
+def test_old_database_is_migrated_and_keeps_every_row(tmp_path):
+    folder = tmp_path / "old"
+    folder.mkdir()
+    db = sqlite3.connect(str(folder / "app.db"))
+    db.executescript(OLD_SCHEMA)
+    db.execute("INSERT INTO devices(id,token_hash,created,last_seen) VALUES(1,'h',1,%d)" % time.time())
+    for i in range(3):
+        db.execute("INSERT INTO routes VALUES('r%d',1,'n%d',1000,50,'p','e','t',%d)" % (i, i, int(time.time()) - i))
+    db.commit()
+    assert "hi" not in [r[1] for r in db.execute("PRAGMA table_info(routes)")]
+    db.close()
+    for _ in range(2):                                        # second start: idempotent
+        st = store_mod.Store(str(folder))
+        rows = st.routes(1)
+        assert [r["id"] for r in rows] == ["r0", "r1", "r2"]
+        assert all("hi" not in r and "lo" not in r and r["asc"] == 50 for r in rows)
+    st.add_route(1, dict(main.make_route("", "x", SYN, int(time.time()) + 5)))
+    assert st.routes(1)[0]["hi"] > st.routes(1)[0]["lo"]
+    assert len(st.routes(1)) == 4
+
+
+# --- used codes are remembered until they expire
+USED = "This code has already been used, so your Edge is connected."
+
+
+def sessions():
+    con = sqlite3.connect(os.path.join(os.environ["DATA_DIR"], "app.db"))
+    return con.execute("select count(*) from sessions").fetchone()[0]
+
+
+def test_used_code_from_the_connected_browser_redirects_home():
+    d, c = paired_browser()
+    n = sessions()
+    r = c.post("/pair", data={"code": d["code"]}, headers=ORIGIN, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/" and "set-cookie" not in r.headers
+    assert sessions() == n and "Your routes" not in r.text
+
+
+def test_used_code_from_another_browser_says_so_and_pairs_nothing():
+    d, c = paired_browser()
+    other, r = pair(d["code"])
+    assert r.status_code == 400 and "already been used" in r.text and "set-cookie" not in r.headers
+    assert "It updates by itself within 5 minutes." in r.text and "the browser you used before" in r.text
+    assert sessions() == 1 and "eu_session" not in other.cookies
+    d2, c2 = paired_browser()                      # a browser of another Edge is "another browser" too
+    r = c2.post("/pair", data={"code": d["code"]}, headers=ORIGIN, follow_redirects=False)
+    assert r.status_code == 400 and "already been used" in r.text
+    assert c2.get("/").text.count("Your routes") == 0 and sessions() == 2
+
+
+def test_unknown_and_expired_codes_keep_the_old_text():
+    d, c = paired_browser()
+    now = [time.time()]
+    main.get_store().clock = lambda: now[0]
+    for code in ("ZZZZZZ", "abc", "A" * 7):
+        r = c.post("/pair", data={"code": code}, headers=ORIGIN, follow_redirects=False)
+        assert r.status_code == 400 and "not valid or has expired" in r.text and "already been used" not in r.text
+    now[0] += store_mod.CODE_TTL + 5               # the used code is forgotten with its expiry
+    r = c.post("/pair", data={"code": d["code"]}, headers=ORIGIN, follow_redirects=False)
+    assert r.status_code == 400 and "not valid or has expired" in r.text
+
+
+def test_valid_code_of_the_connected_device_still_opens_a_new_session():
+    d, c = paired_browser()
+    new = dev_routes(d).json()["code"]
+    assert new != d["code"]
+    r = c.post("/pair", data={"code": new}, headers=ORIGIN, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/?connected=1" and "eu_session" in r.headers["set-cookie"]
+    assert sessions() == 1                         # the old session of this browser is dropped
+    assert dev_routes(d).json()["code"] not in (d["code"], new)
+
+
+def test_used_codes_are_never_handed_out_and_never_pair_again():
+    d = new_device()
+    st = main.get_store()
+    dev = st.device_by_token(d["token"])
+    seen = set()
+    for _ in range(3):
+        code = st.current_code(dev)
+        assert code not in seen and st.current_code(dev) == code
+        status, cookie = st.pair(code)
+        assert status == store_mod.PAIR_OK and cookie
+        assert st.pair(code) == (store_mod.PAIR_USED, None) and st.pair(code, cookie) == (store_mod.PAIR_SAME, None)
+        seen.add(code)
+    assert st.pair("ZZZZZZ") == (store_mod.PAIR_NONE, None)
+
+
+def test_used_answers_use_the_pair_rate_limit():
+    d, c = paired_browser()
+    codes = [r.status_code for r in (c.post("/pair", data={"code": d["code"]}, headers=ORIGIN, follow_redirects=False)
+                                     for _ in range(12))]
+    assert codes[:9] == [303] * 9 and 429 in codes[9:]
+
+
+def test_routes_page_knows_the_codes_of_its_own_device_only():
+    d, c = paired_browser()
+    cur = dev_routes(d).json()["code"]
+    t = c.get("/").text
+    assert ("const OWN=%s;" % json.dumps(sorted([d["code"], cur]))) in t       # used and valid, only for the owner
+    other, c2 = paired_browser()
+    t2 = c2.get("/").text
+    assert d["code"] not in t2 and cur not in t2 and other["code"] in t2
+    anon = client().get("/").text
+    assert "const OWN=[];" in anon and d["code"] not in anon
+    assert "!OWN.includes(H)" in t and "location.hash" in t and "replaceState" in t   # the fragment stays in the browser
+
+
+def test_old_database_without_the_used_column_is_migrated(tmp_path):
+    folder = tmp_path / "old2"
+    folder.mkdir()
+    db = sqlite3.connect(str(folder / "app.db"))
+    db.executescript(OLD_SCHEMA)
+    n = int(time.time())
+    db.execute("INSERT INTO devices(id,token_hash,created,last_seen) VALUES(1,'h',1,%d)" % n)
+    db.execute("INSERT INTO codes VALUES('ABC234',1,%d)" % (n + 1000))
+    db.execute("INSERT INTO sessions VALUES('s',1,%d)" % (n + 1000))
+    db.commit()
+    assert "used" not in [r[1] for r in db.execute("PRAGMA table_info(codes)")]
+    db.close()
+    for _ in range(2):                                        # second start: idempotent
+        st = store_mod.Store(str(folder))
+        assert st.device_codes(1) == ["ABC234"] and st.current_code(1) == "ABC234"
+        assert st.is_paired(1)
+    assert st.pair("ABC234")[0] == store_mod.PAIR_OK
+    assert st.pair("ABC234")[0] == store_mod.PAIR_USED and st.current_code(1) != "ABC234"
+    cols = [r[1] for r in sqlite3.connect(str(folder / "app.db")).execute("PRAGMA table_info(codes)")]
+    assert cols.count("used") == 1
+
+
+def test_paired_edge_gets_a_fresh_code_and_qr_for_the_next_upload(monkeypatch):
+    # A paired rider taps the checklist: the QR is /#<current code> (unused). The browser already connected to this Edge
+    # lands on its upload page without the "switch Edge" note (the code is in OWN); another browser can still pair with it.
+    monkeypatch.setenv("PUBLIC_URL", "https://example.org")
+    d, c = paired_browser()
+    j = dev_routes(d).json()
+    assert j["paired"] is True and j["code"] != d["code"]
+    import segno
+    ref = segno.make("https://example.org/#" + j["code"], mode="byte", error="M", micro=False, boost_error=False)
+    assert decode_qr_rows(j["qr"]) == ["".join(str(int(b)) for b in row) for row in ref.matrix]
+    assert ("const OWN=%s;" % json.dumps(sorted([d["code"], j["code"]]))) in c.get("/").text
+    other, r = pair(j["code"])
+    assert r.status_code == 303 and r.headers["location"] == "/?connected=1"
+    assert dev_routes(d).json()["code"] != j["code"]                  # used: the Edge gets another one next time
+
+
+def test_reply_with_qr_still_fits_when_paired_with_many_routes(monkeypatch):
+    monkeypatch.setenv("PUBLIC_URL", "https://" + "w" * 40 + ".example.org")
+    d, c = paired_browser()
+    st = main.get_store()
+    dev = st.device_by_token(d["token"])
+    for i in range(8):
+        st.add_route(dev, main.make_route("", "N" * 60, SYN, 1000 + i))
+    r = dev_routes(d)
+    j = r.json()
+    assert j["paired"] is True and "qr" in j and len(r.content) <= main.MAX_RESPONSE and len(j["routes"]) >= 3, (len(r.content), len(j["routes"]))

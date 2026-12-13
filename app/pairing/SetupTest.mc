@@ -2,6 +2,7 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.Test;
+import Toybox.Time;
 import Toybox.WatchUi;
 
 // Unit tests of the pairing flow: QR parsing, when the setup screen shows, Skip persistence, the 1 h window after Skip,
@@ -15,7 +16,7 @@ module SetupFx {
     const SKIP = [24, 630, 432, 130] as Array<Number>;
     const SKIP_L = [24, 630, 204, 130] as Array<Number>;
     const DONE_R = [252, 630, 204, 130] as Array<Number>;
-    const HINT = [24, 140, 432, 100] as Array<Number>;
+    const HINT = [24, 18, 432, 210] as Array<Number>;
 
     function count(q as Dictionary) as Number {
         var n = q["n"] as Number;
@@ -27,6 +28,15 @@ module SetupFx {
             }
         }
         return k;
+    }
+
+    // A stored cache entry with a code; at = time of the reply (left out when null).
+    function stash(at as Number or Null) as Void {
+        if (at == null) {
+            Application.Storage.setValue("su", {"c" => "HX7K2P", "s" => "example.org", "q" => QR_L, "p" => 0});
+        } else {
+            Application.Storage.setValue("su", {"c" => "HX7K2P", "s" => "example.org", "q" => QR_L, "p" => 0, "at" => at});
+        }
     }
 
     function clean() as Void {
@@ -144,6 +154,7 @@ function testModelOpensOnce(logger as Test.Logger) as Boolean {
     Test.assertMessage(m.show(), "fresh start opens by itself");
     m.timerSeen = false;
     m.apply("HX7K2P", "example.org", SetupFx.QR_M, false);
+    m.at = Time.now().value();
     m.drawn(1000, 100);
     m.drawn(2000, 101);
     Test.assertMessage(m.ack() == SetupLogic.ACK_NONE, "2 s: not seen yet");
@@ -209,14 +220,19 @@ function testMigrationFromOldVersion(logger as Test.Logger) as Boolean {
     m.tick(false);
     Test.assertMessage(m.ack() == SetupLogic.ACK_SKIP && m.winAt() == 5000 && !m.show(), "old skip = skipped, stays closed");
     Test.assertMessage(SetupLogic.storedWindow() == 5000, "the background reads the same window");
-    Test.assertEqualMessage(m.status(false, 5100), SetupLogic.STATUS_ADD, "skipped: tap to add profile");
+    Test.assertEqualMessage(m.view(false, false, false, 5100), Steps.VIEW_ADD, "skipped, no course: tap to add profile");
     // old state without a skip, unpaired: a screen that was never answered still opens once
     SetupFx.clean();
     Application.Storage.setValue("su", {"c" => "HX7K2P", "s" => "example.org", "q" => SetupFx.QR_L, "p" => 0});
     var n = new SetupModel(true);
     n.load();
     n.tick(false);
-    Test.assertMessage(n.show() && n.state() == 2, "never answered: opens with the stored code");
+    Test.assertMessage(n.show() && n.state() == 0 && !n.hasCode(), "never answered: opens, old entry has no time: no code");
+    SetupFx.stash(Time.now().value() - 100);
+    n = new SetupModel(true);
+    n.load();
+    n.tick(false);
+    Test.assertMessage(n.show() && n.state() == 2, "never answered: opens with the stored fresh code");
     // old paired state
     Application.Storage.setValue("su", {"c" => null, "s" => "example.org", "q" => null, "p" => 1});
     var p = new SetupModel(true);
@@ -228,35 +244,173 @@ function testMigrationFromOldVersion(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function testStatusTable(logger as Test.Logger) as Boolean {
-    var none = SetupLogic.STATUS_NONE;
-    var add = SetupLogic.STATUS_ADD;
-    var wait = SetupLogic.STATUS_WAIT;
-    var up = SetupLogic.STATUS_UPLOAD;
-    var t = 10000;
-    var in = t + 100;       // inside the window
-    var out = t + 3600;     // window over
-    // (urlSet, paired, ack, winAt, now, noProfile, showing)
-    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_DONE, t, in, false, false), wait, "DONE, in window");
-    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_SEEN, t, in, false, false), wait, "seen only, in window");
-    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_DONE, t, in, true, false), wait, "DONE, in window, no profile");
-    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_DONE, t, out, false, false), add, "DONE, window over");
-    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_SEEN, t, out, false, false), add, "seen, window over");
-    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_SKIP, t, in, false, false), add, "skipped");
-    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_SKIP, t, out, false, false), add, "skipped, window over");
-    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_NONE, null, in, true, false), add, "never seen, course without profile");
-    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_NONE, null, in, false, false), none, "never seen, nothing to say");
-    Test.assertEqualMessage(SetupLogic.status(true, true, SetupLogic.ACK_DONE, t, in, true, false), up, "paired, course, no profile");
-    Test.assertEqualMessage(SetupLogic.status(true, true, SetupLogic.ACK_NONE, null, in, true, false), up, "paired, never acknowledged");
-    Test.assertEqualMessage(SetupLogic.status(true, true, SetupLogic.ACK_DONE, t, in, false, false), none, "paired, no course: nothing extra");
-    Test.assertEqualMessage(SetupLogic.status(false, false, SetupLogic.ACK_SKIP, t, in, true, false), none, "no server: never");
-    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_DONE, t, in, true, true), none, "not while the setup screen shows");
-    // texts of the waiting status: the countdown only while a fetch is really scheduled
-    Test.assertEqualMessage(SetupLogic.waitSub(true, true, 130), "Next check in 2:10 \u00b7 tap for QR", "scheduled");
-    Test.assertEqualMessage(SetupLogic.waitSub(false, true, 130), "Connect your phone \u00b7 tap for QR", "no phone");
-    Test.assertEqualMessage(SetupLogic.waitSub(true, false, 130), "Tap for QR", "nothing scheduled: no countdown");
-    Test.assertMessage(SetupLogic.expectsRoutes(true, true), "routes expected");
-    Test.assertMessage(!SetupLogic.expectsRoutes(true, false) && !SetupLogic.expectsRoutes(false, true), "none expected");
+function testViewTable(logger as Test.Logger) as Boolean {
+    var no = Steps.VIEW_NOROUTE;
+    var line = Steps.VIEW_MATCHLINE;
+    var np = Steps.VIEW_NOPROFILE;
+    var bar = Steps.VIEW_ADD_BAR;
+    var add = Steps.VIEW_ADD;
+    var st = Steps.VIEW_STEPS;
+    var none = SetupLogic.ACK_NONE;
+    var seen = SetupLogic.ACK_SEEN;
+    var done = SetupLogic.ACK_DONE;
+    var skip = SetupLogic.ACK_SKIP;
+    // (showing, urlSet, paired, ack, winOpen, active, onLong, anyTrack)
+    Test.assertEqualMessage(Steps.view(true, true, false, done, true, true, true, true, false), Steps.VIEW_SETUP, "setup screen up: unchanged");
+    Test.assertEqualMessage(Steps.view(true, false, false, none, false, false, false, false, false), Steps.VIEW_SETUP, "setup wins over all");
+    // 2. no server
+    Test.assertEqualMessage(Steps.view(false, false, false, none, false, false, false, false, false), no, "no server, no course");
+    Test.assertEqualMessage(Steps.view(false, false, false, none, false, true, false, false, false), line, "no server, course, first 30 s: one line");
+    Test.assertEqualMessage(Steps.view(false, false, false, none, false, true, true, false, false), np, "no server, 30 s on the course");
+    Test.assertEqualMessage(Steps.view(false, false, true, skip, false, true, true, true, false), np, "no server beats everything else");
+    // 3. on the course for 30 s, tracks stored, no match
+    Test.assertEqualMessage(Steps.view(false, true, true, done, true, true, true, true, false), np, "paired: no profile for this route");
+    Test.assertEqualMessage(Steps.view(false, true, false, skip, false, true, true, true, false), np, "unpaired but tracks stored");
+    Test.assertEqualMessage(Steps.view(false, true, true, done, true, true, true, false, false), st, "30 s but no tracks stored: checklist");
+    Test.assertEqualMessage(Steps.view(false, true, true, done, true, true, false, true, false), st, "tracks stored, not yet 30 s: checklist");
+    // 4. not paired and skipped / the window is over
+    Test.assertEqualMessage(Steps.view(false, true, false, skip, true, true, false, false, false), bar, "skipped, course: bar at once");
+    Test.assertEqualMessage(Steps.view(false, true, false, skip, true, false, false, false, false), add, "skipped, no course");
+    Test.assertEqualMessage(Steps.view(false, true, false, done, false, true, false, false, false), bar, "DONE, window over, course");
+    Test.assertEqualMessage(Steps.view(false, true, false, seen, false, false, false, false, false), add, "seen, window over, no course");
+    // 5. the checklist
+    Test.assertEqualMessage(Steps.view(false, true, false, none, false, true, false, false, false), st, "never seen, course");
+    Test.assertEqualMessage(Steps.view(false, true, false, none, false, false, false, false, false), st, "never seen, no course");
+    Test.assertEqualMessage(Steps.view(false, true, false, done, true, true, false, false, false), st, "DONE, window open, course");
+    Test.assertEqualMessage(Steps.view(false, true, false, seen, true, false, false, false, false), st, "seen, window open, no course");
+    Test.assertEqualMessage(Steps.view(false, true, true, done, true, true, false, false, false), st, "paired, course");
+    Test.assertEqualMessage(Steps.view(false, true, true, skip, false, true, false, false, false), st, "paired always wins over an earlier SKIP");
+    // 6. paired without a course
+    Test.assertEqualMessage(Steps.view(false, true, true, done, true, false, false, false, false), no, "paired, no course");
+    Test.assertEqualMessage(Steps.view(false, true, true, skip, false, false, false, false, false), no, "paired, skipped before, no course");
+    // taps: the profile area opens the setup screen only while unpaired (checklist) or inviting
+    Test.assertMessage(Steps.tappable(st, false) && Steps.tappable(st, true), "checklist: tappable, also when paired");
+    Test.assertMessage(Steps.tappable(np, true) && !Steps.tappable(np, false), "no profile: tappable when paired (the QR)");
+    Test.assertMessage(Steps.tappable(bar, false) && Steps.tappable(add, false), "add profile: tappable");
+    Test.assertMessage(!Steps.tappable(no, true) && !Steps.tappable(no, false) && !Steps.tappable(line, false) && !Steps.tappable(line, true), "text only");
+    Test.assertMessage(!Steps.tappable(Steps.VIEW_SETUP, false), "setup has its own buttons");
+    return true;
+}
+
+(:test)
+function testStepRows(logger as Test.Logger) as Boolean {
+    var ph = Steps.STEP_PHONE;
+    var pr = Steps.STEP_PAIR;
+    var rt = Steps.STEP_ROUTES;
+    var mt = Steps.STEP_MATCH;
+    // current step = first one not done; stored data is enough
+    Test.assertEqualMessage(Steps.current(false, false, 0), ph, "no phone");
+    Test.assertEqualMessage(Steps.current(true, false, 0), pr, "phone, not paired");
+    Test.assertEqualMessage(Steps.current(true, true, 0), rt, "paired, no routes");
+    Test.assertEqualMessage(Steps.current(true, true, 2), mt, "routes received");
+    Test.assertEqualMessage(Steps.current(false, true, 2), mt, "paired with routes: the phone may go away");
+    Test.assertEqualMessage(Steps.current(false, true, 0), ph, "paired, no routes, no phone: wait for it");
+    // row states
+    Test.assertEqualMessage(Steps.rowState(0, pr, true), Steps.ROW_DONE, "before the current one");
+    Test.assertEqualMessage(Steps.rowState(1, pr, true), Steps.ROW_CUR, "the current one");
+    Test.assertEqualMessage(Steps.rowState(3, pr, true), Steps.ROW_PENDING, "after it");
+    Test.assertEqualMessage(Steps.rowState(0, mt, false), Steps.ROW_OFF, "phone gone but stored data enough: grey, not done");
+    Test.assertEqualMessage(Steps.rowState(1, mt, false), Steps.ROW_DONE, "paired stays done");
+    Test.assertEqualMessage(Steps.stepName(ph) + Steps.stepName(pr) + Steps.stepName(rt) + Steps.stepName(mt), "phonepairroutesmatch", "log names");
+    // left texts: one fixed word per row in every state
+    Test.assertEqualMessage(Steps.rowName(ph) + "/" + Steps.rowName(pr) + "/" + Steps.rowName(rt) + "/" + Steps.rowName(mt),
+                            "Phone/Pairing/Elevation/Route", "fixed words");
+    return true;
+}
+
+(:test)
+function testStepMatchAndRight(logger as Test.Logger) as Boolean {
+    var c = new Steps.StepCtx();
+    // the one-line MATCH view without a server keeps its sentences
+    Test.assertEqualMessage(Steps.matchText(c), "Start the route on your Edge", "no course");
+    c.active = true;
+    Test.assertEqualMessage(Steps.matchText(c), "Waiting for GPS", "no position");
+    c.hasPos = true;
+    Test.assertEqualMessage(Steps.matchText(c), "Edge is loading the course", "Edge not ready");
+    c.ready = true;
+    c.away = true;
+    Test.assertEqualMessage(Steps.matchText(c), "No match yet, ride to the route", "away from the course");
+    c.away = false;
+    Test.assertEqualMessage(Steps.matchText(c), "Matching your route", "on the course");
+    c.hasPos = false;
+    Test.assertEqualMessage(Steps.matchText(c), "Waiting for GPS", "GPS comes before the rest");
+    c.hasPos = true;
+    var cur = Steps.ROW_CUR;
+    var ph = Steps.STEP_PHONE;
+    var pr = Steps.STEP_PAIR;
+    var rt = Steps.STEP_ROUTES;
+    var mt = Steps.STEP_MATCH;
+    // Phone
+    Test.assertEqualMessage(Steps.rightText(ph, cur, c, true, 130), "not connected", "phone, current");
+    Test.assertEqualMessage(Steps.rightText(ph, Steps.ROW_OFF, c, true, 130), "not connected", "phone, grey (stored data is enough)");
+    Test.assertEqualMessage(Steps.rightText(ph, Steps.ROW_DONE, c, true, 130), "", "phone, done: empty");
+    // Pairing
+    Test.assertEqualMessage(Steps.rightText(pr, cur, c, false, 130), "getting code", "no code yet");
+    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "getting code", "no code yet, scheduled");
+    c.code = true;
+    c.ack = SetupLogic.ACK_SEEN;
+    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "tap for QR", "code known");
+    Test.assertEqualMessage(Steps.rightText(pr, cur, c, false, 130), "tap for QR", "code known, nothing scheduled");
+    c.ack = SetupLogic.ACK_DONE;
+    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "2:10", "after Done: the countdown");
+    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 0), "checking", "after Done at 0");
+    Test.assertEqualMessage(Steps.rightText(pr, cur, c, false, 130), "tap for QR", "after Done, nothing scheduled");
+    c.code = false;
+    Test.assertEqualMessage(Steps.rightText(pr, cur, c, false, 130), "getting code", "after Done, no code, nothing scheduled");
+    c.code = true;
+    c.failed = true;
+    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "no server", "pairing, failed fetch");
+    c.failed = false;
+    Test.assertEqualMessage(Steps.rightText(pr, Steps.ROW_DONE, c, true, 130), "", "done row: empty");
+    Test.assertEqualMessage(Steps.rightText(pr, Steps.ROW_PENDING, c, true, 130), "", "pending row: empty");
+    // Elevation
+    c.ack = SetupLogic.ACK_NONE;
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 272), "tap for QR", "elevation: tap for QR, not the countdown");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c, false, 272), "tap for QR", "elevation, nothing scheduled");
+    c.waiting = true;
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 272), "4:32", "elevation after Done: countdown");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 0), "checking", "elevation after Done at 0");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c, false, 272), "tap for QR", "after Done, nothing scheduled");
+    c.failed = true;
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 272), "no server", "elevation, failed fetch beats waiting");
+    c.failed = false;
+    c.waiting = false;
+    Test.assertEqualMessage(Steps.rightText(rt, Steps.ROW_DONE, c, true, 272), "", "done row: empty");
+    // Route
+    Test.assertEqualMessage(Steps.rightText(mt, cur, c, true, 130), "checking", "matching");
+    c.ready = false;
+    Test.assertEqualMessage(Steps.rightText(mt, cur, c, true, 130), "loading", "Edge not ready");
+    c.hasPos = false;
+    Test.assertEqualMessage(Steps.rightText(mt, cur, c, true, 130), "waiting for GPS", "no GPS");
+    c.active = false;
+    Test.assertEqualMessage(Steps.rightText(mt, cur, c, true, 130), "not started", "no course");
+    Test.assertEqualMessage(Steps.rightText(mt, Steps.ROW_PENDING, c, true, 130), "", "pending: empty");
+    Test.assertEqualMessage(Steps.eta(true, 130), "2:10", "eta");
+    return true;
+}
+
+(:test)
+function testModelViewAfterDone(logger as Test.Logger) as Boolean {
+    SetupFx.clean();
+    var m = new SetupModel(true);
+    m.persist = false;
+    m.tick(false);
+    Test.assertEqualMessage(m.view(true, false, false, 100), Steps.VIEW_SETUP, "opened by itself: setup");
+    m.apply("HX7K2P", "example.org", SetupFx.QR_M, false);
+    m.done(100);
+    Test.assertMessage(!m.show(), "DONE closes the screen");
+    Test.assertEqualMessage(m.view(true, false, false, 101), Steps.VIEW_STEPS, "next frame: the checklist");
+    Test.assertEqualMessage(m.view(false, false, false, 101), Steps.VIEW_STEPS, "also without a course");
+    Test.assertEqualMessage(m.view(true, false, false, 100 + 3600), Steps.VIEW_ADD_BAR, "window over: add profile");
+    m.apply(null, "example.org", null, true);
+    Test.assertMessage(!m.show() && m.paired, "a fetch that says paired closes the setup screen");
+    Test.assertEqualMessage(m.view(true, false, false, 100 + 3600), Steps.VIEW_STEPS, "paired wins over a window that is over");
+    m.skip(200);
+    Test.assertEqualMessage(m.view(true, false, false, 300), Steps.VIEW_ADD_BAR, "paired Skip: this course is left alone");
+    m.courseEnded();
+    m.skipAt = 200;   // an old stored Skip (from before the pairing)
+    Test.assertEqualMessage(m.view(true, false, false, 300), Steps.VIEW_STEPS, "paired wins over an old SKIP");
+    Test.assertEqualMessage(m.view(false, false, false, 300), Steps.VIEW_NOROUTE, "paired, no course");
     return true;
 }
 
@@ -323,10 +477,8 @@ function testTapAreas(logger as Test.Logger) as Boolean {
     var sk = SetupLogic.TAP_SKIP;
     var dn = SetupLogic.TAP_DONE;
     var op = SetupLogic.TAP_OPEN;
-    var sn = SetupLogic.STATUS_NONE;
-    var sa = SetupLogic.STATUS_ADD;
-    var sw = SetupLogic.STATUS_WAIT;
-    var su = SetupLogic.STATUS_UPLOAD;
+    var sn = false;   // the profile area is not tappable
+    var sa = true;
     // no code: one full-width SKIP, no DONE
     Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 240, 700, SetupFx.SKIP, null, SetupFx.HINT), sk, "full-width button");
     Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 24, 630, SetupFx.SKIP, null, SetupFx.HINT), sk, "top-left corner is inside");
@@ -336,7 +488,7 @@ function testTapAreas(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 240, 629, SetupFx.SKIP, null, SetupFx.HINT), none, "above the area");
     Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 240, 760, SetupFx.SKIP, null, SetupFx.HINT), none, "below the area");
     Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 240, 300, SetupFx.SKIP, null, SetupFx.HINT), none, "QR: not ours");
-    Test.assertEqualMessage(SetupLogic.tapAction(true, sw, 240, 180, SetupFx.SKIP, null, SetupFx.HINT), none, "status area is dead while setup shows");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sa, 240, 180, SetupFx.SKIP, null, SetupFx.HINT), none, "status area is dead while setup shows");
     // a code: SKIP left, DONE right, a dead gap between them
     Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 100, 700, SetupFx.SKIP_L, SetupFx.DONE_R, SetupFx.HINT), sk, "SKIP");
     Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 380, 700, SetupFx.SKIP_L, SetupFx.DONE_R, SetupFx.HINT), dn, "DONE");
@@ -345,13 +497,15 @@ function testTapAreas(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 251, 700, SetupFx.SKIP_L, SetupFx.DONE_R, SetupFx.HINT), none, "gap");
     Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 252, 700, SetupFx.SKIP_L, SetupFx.DONE_R, SetupFx.HINT), dn, "first column of DONE");
     Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 456, 700, SetupFx.SKIP_L, SetupFx.DONE_R, SetupFx.HINT), none, "right of DONE");
-    // normal screen: only a tappable status line
+    // normal screen: only a tappable profile area
     Test.assertEqualMessage(SetupLogic.tapAction(false, sa, 240, 180, SetupFx.SKIP, null, SetupFx.HINT), op, "add profile opens setup");
-    Test.assertEqualMessage(SetupLogic.tapAction(false, sw, 240, 180, SetupFx.SKIP, null, SetupFx.HINT), op, "waiting opens setup");
+    Test.assertEqualMessage(SetupLogic.tapAction(false, sa, 240, 20, SetupFx.SKIP, null, SetupFx.HINT), op, "the whole profile area");
+    Test.assertEqualMessage(SetupLogic.tapAction(false, sa, 240, 227, SetupFx.SKIP, null, SetupFx.HINT), op, "down to y 227");
+    Test.assertEqualMessage(SetupLogic.tapAction(false, sa, 240, 228, SetupFx.SKIP, null, SetupFx.HINT), none, "below the area: Garmin's");
+    Test.assertEqualMessage(SetupLogic.tapAction(false, sa, 23, 100, SetupFx.SKIP, null, SetupFx.HINT), none, "left of the area");
     Test.assertEqualMessage(SetupLogic.tapAction(false, sa, 240, 400, SetupFx.SKIP, null, SetupFx.HINT), none, "elsewhere: Garmin's");
     Test.assertEqualMessage(SetupLogic.tapAction(false, sn, 240, 180, SetupFx.SKIP, null, SetupFx.HINT), none, "no status, no tap");
     Test.assertEqualMessage(SetupLogic.tapAction(false, sn, 240, 700, SetupFx.SKIP, null, SetupFx.HINT), none, "Skip area is dead when hidden");
-    Test.assertEqualMessage(SetupLogic.tapAction(false, su, 240, 180, SetupFx.SKIP, null, SetupFx.HINT), none, "the upload status is text only");
     return true;
 }
 
@@ -385,7 +539,8 @@ function testLargestReplyStorage(logger as Test.Logger) as Boolean {
             t += "ABCD";
         }
         list.add({"id" => "12345678" + i, "name" => "0123456789012345678901234567890123456789012345678901234567" + i,
-                  "len" => 46991, "p" => p, "e" => e, "t" => t});
+                  "len" => 46991, "p" => p, "e" => e, "t" => t, "hi" => 1035, "lo" => 4,
+                  "changed" => 1788000000});
     }
     var mem = System.getSystemStats().usedMemory - before;
     var b2 = System.getSystemStats().usedMemory;
@@ -394,7 +549,7 @@ function testLargestReplyStorage(logger as Test.Logger) as Boolean {
     var ok = true;
     try {
         Application.Storage.setValue("routes", list);
-        Application.Storage.setValue("su", {"c" => "HX7K2P", "s" => "example.org", "q" => SetupFx.QR_M, "p" => 0});
+        Application.Storage.setValue("su", {"c" => "HX7K2P", "s" => "example.org", "q" => SetupFx.QR_M, "p" => 1});
     } catch (ex) {
         ok = false;
     }
@@ -473,5 +628,237 @@ function testWaitStateAndTexts(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(m.state(), 3, "model: phone first");
     m.phone = true;
     Test.assertEqualMessage(m.state(), 1, "model: failed");
+    return true;
+}
+
+(:test)
+function testCodeFresh(logger as Test.Logger) as Boolean {
+    var t = 100000;
+    Test.assertMessage(SetupLogic.codeFresh(t - 5, t, false), "just replied");
+    Test.assertMessage(SetupLogic.codeFresh(t - 360, t, false), "360 s: still shown");
+    Test.assertMessage(!SetupLogic.codeFresh(t - 361, t, false), "361 s: unknown");
+    Test.assertMessage(!SetupLogic.codeFresh(null, t, false), "old entry without a time");
+    Test.assertMessage(!SetupLogic.codeFresh(null, t, true), "no time, even live");
+    Test.assertMessage(!SetupLogic.codeFresh(t + 1, t, false), "clock set backwards");
+    Test.assertMessage(!SetupLogic.codeFresh(t + 1, t, true), "clock set backwards, live");
+    Test.assertMessage(SetupLogic.codeFresh(t - 900, t, true), "reply in this run and fetches go on: kept");
+    Test.assertMessage(!SetupLogic.codeFresh(t - 900, t, false), "phone gone, no fetch: unknown");
+    return true;
+}
+
+(:test)
+function testModelLoadsCodeOnlyWhenFresh(logger as Test.Logger) as Boolean {
+    var now = Time.now().value();
+    var ats = [now - 10, now - 400, null, now + 600] as Array<Number or Null>;
+    for (var i = 0; i < ats.size(); i++) {
+        var want = (i == 0);
+        SetupFx.clean();
+        SetupFx.stash(ats[i]);
+        var m = new SetupModel(true);
+        m.load();
+        Test.assertEqualMessage(m.hasCode(), want, "fresh code, case " + i.format("%d"));
+        Test.assertEqualMessage(m.state(), want ? 2 : 0, "state, case " + i.format("%d"));
+        var c = new Steps.StepCtx();
+        c.code = m.hasCode();
+        Test.assertEqualMessage(Steps.rightText(Steps.STEP_PAIR, Steps.ROW_CUR, c, false, 0),
+                                want ? "tap for QR" : "getting code", "pairing right text, case " + i.format("%d"));
+    }
+    // stale code and a failed fetch: the setup screen says so; paired from the cache stays trusted
+    SetupFx.clean();
+    SetupFx.stash(now - 1000);
+    Application.Storage.setValue("net", {"at" => now - 20, "c" => -104});
+    var f = new SetupModel(true);
+    f.load();
+    Test.assertEqualMessage(f.state(), 1, "stale code after a failed fetch: Couldn't reach the server");
+    f.phone = false;
+    Test.assertEqualMessage(f.state(), 3, "no phone: Connect your phone");
+    Application.Storage.setValue("su", {"c" => null, "s" => "example.org", "q" => null, "p" => 1});
+    var p = new SetupModel(true);
+    p.load();
+    Test.assertMessage(p.paired, "paired without a time stays trusted");
+    // a code on screen goes stale: gone, and the tap areas and the seen count follow the state
+    SetupFx.clean();
+    SetupFx.stash(now - 359);
+    var g = new SetupModel(true);
+    g.load();
+    g.tick(false);
+    Test.assertMessage(g.state() == 2, "just inside the limit");
+    g.at = now - 361;
+    Test.assertMessage(g.state() == 0, "went stale on screen");
+    var two = g.state() == 2;
+    Test.assertEqualMessage(SetupLogic.tapAction(true, false, 300, 700, two ? SetupFx.SKIP_L : SetupFx.SKIP,
+                            two ? SetupFx.DONE_R : null, SetupFx.HINT), SetupLogic.TAP_SKIP, "the DONE area is gone with the code");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, false, 200, 700, SetupFx.SKIP, null, SetupFx.HINT), SetupLogic.TAP_SKIP,
+                            "full-width SKIP");
+    g.drawn(1000, 100);
+    g.drawn(7000, 106);
+    Test.assertMessage(g.ack() == SetupLogic.ACK_NONE, "a stale code is never counted as seen");
+    SetupFx.clean();
+    return true;
+}
+
+// What is missing for the course: the checklist ignores stored routes then. Pure table.
+(:test)
+function testMissingAndCurrentFor(logger as Test.Logger) as Boolean {
+    var c = new Steps.StepCtx();
+    c.url = true;
+    c.paired = true;
+    c.active = true;
+    c.hasPos = true;
+    c.ready = true;
+    c.away = true;
+    c.nRoutes = 1;
+    Test.assertMessage(Steps.missing(c), "everything true: the course's GPX is missing");
+    Test.assertEqualMessage(Steps.currentFor(c), Steps.STEP_ROUTES, "ROUTES, although a route is stored");
+    c.phone = false;
+    Test.assertEqualMessage(Steps.currentFor(c), Steps.STEP_PHONE, "an upload needs the phone");
+    c.phone = true;
+    var flags = ["url", "paired", "active", "hasPos", "ready", "away"] as Array<String>;
+    for (var i = 0; i < 6; i++) {
+        var d = new Steps.StepCtx();
+        d.url = i != 0;
+        d.paired = i != 1;
+        d.active = i != 2;
+        d.hasPos = i != 3;
+        d.ready = i != 4;
+        d.away = i != 5;
+        d.nRoutes = 1;
+        Test.assertMessage(!Steps.missing(d), "not missing without " + flags[i]);
+        Test.assertEqualMessage(Steps.currentFor(d), Steps.current(d.phone, d.paired, d.nRoutes), "as before without " + flags[i]);
+    }
+    c.away = false;
+    Test.assertEqualMessage(Steps.currentFor(c), Steps.STEP_MATCH, "on the course: MATCH");
+    return true;
+}
+
+// The setup screen: buttons, texts and tap areas, all pure.
+(:test)
+function testSetupLayout(logger as Test.Logger) as Boolean {
+    Test.assertEqualMessage(SetupLogic.buttons(2), SetupLogic.BTN_BOTH, "code: Skip + Done");
+    for (var st = 0; st < 4; st++) {
+        if (st != 2) {
+            Test.assertEqualMessage(SetupLogic.buttons(st), SetupLogic.BTN_SKIP, "no code: full-width Skip, state " + st.format("%d"));
+        }
+    }
+    Test.assertEqualMessage(SetupLogic.setupLine(2, true), "Scan and add your GPX", "QR");
+    Test.assertEqualMessage(SetupLogic.setupLine(2, false), "Enter this code on the site", "code without QR");
+    Test.assertEqualMessage(SetupLogic.setupLine(0, false), "Scan and add your GPX", "waiting");
+    Test.assertEqualMessage(SetupLogic.setupLine(3, false), "Scan and add your GPX", "no phone");
+    Test.assertEqualMessage(SetupLogic.setupHint(2), "Added the GPX? Tap Done", "code");
+    Test.assertEqualMessage(SetupLogic.setupHint(0), "Everything else works without it", "no code");
+    Test.assertMessage(SetupLogic.uploadWaiting(1000, 1000) && SetupLogic.uploadWaiting(1000, 1599), "10 min after Done");
+    Test.assertMessage(!SetupLogic.uploadWaiting(1000, 1600) && !SetupLogic.uploadWaiting(null, 1000) && !SetupLogic.uploadWaiting(1000, 999),
+                       "over / never / clock back");
+    Test.assertEqualMessage(SetupLogic.tapAction(false, true, 240, 100, null, null, SetupFx.HINT), SetupLogic.TAP_OPEN, "paired checklist opens it");
+    return true;
+}
+
+// A paired rider opens the screen with a tap: a fetch (every 5 min) does not close it, Done does and writes nothing,
+// a matched route and the unpaired -> paired transition close it.
+(:test)
+function testPairedModelFlow(logger as Test.Logger) as Boolean {
+    SetupFx.clean();
+    var m = new SetupModel(true);
+    m.persist = false;
+    m.tick(true);   // timer running: never opens by itself
+    m.apply("HX7K2P", "example.org", SetupFx.QR_M, true);
+    Test.assertMessage(m.paired && !m.show(), "paired: nothing opens by itself");
+    m.reopen(500);
+    Test.assertMessage(m.show() && m.byTap && m.ack() == SetupLogic.ACK_NONE && m.winAt() == null, "tap opens it, no acknowledgement");
+    m.apply("HX7K2P", "example.org", SetupFx.QR_M, true);   // a fetch arrives
+    Test.assertMessage(m.show(), "still open after a fetch reply");
+    m.tick(true);
+    Test.assertMessage(m.show(), "still open mid-ride");
+    m.drawn(1000, 100);
+    m.drawn(9000, 108);
+    Test.assertMessage(m.ack() == SetupLogic.ACK_NONE, "seen is not recorded for a paired rider");
+    Test.assertMessage(m.fetchAllowed(100000), "fetching is never stopped");
+    m.done(600);
+    Test.assertMessage(!m.show() && m.qrDoneAt == 600 && m.lastDone() == 600, "Done closes it and starts the countdown");
+    Test.assertMessage(m.skipAt == null && m.doneAt == null && m.seenAt == null && m.fetchAllowed(100000), "no skip / done / seen written");
+    m.apply("HX7K2P", "example.org", SetupFx.QR_M, true);
+    Test.assertMessage(!m.show(), "a fetch does not open it");
+    // a matched route closes it
+    m.reopen(700);
+    Test.assertMessage(m.show(), "reopened");
+    m.matched();
+    Test.assertMessage(!m.show(), "matched route: closed");
+    // unpaired -> paired closes it, a paired one does not close on later replies
+    var u = new SetupModel(true);
+    u.persist = false;
+    u.tick(false);
+    Test.assertMessage(u.show(), "unpaired: opens by itself");
+    u.apply("HX7K2P", "example.org", SetupFx.QR_M, false);
+    Test.assertMessage(u.show(), "unpaired reply: stays");
+    u.apply("HX7K2P", "example.org", SetupFx.QR_M, true);
+    Test.assertMessage(!u.show(), "the state changes to paired: closed");
+    u.reopen(800);
+    u.apply("HX7K2P", "example.org", SetupFx.QR_M, true);
+    Test.assertMessage(u.show(), "then it stays open");
+    u.matched();
+    var w = new SetupModel(true);
+    w.persist = false;
+    w.tick(true);
+    w.reopen(900);   // unpaired: unchanged, writes the seen acknowledgement
+    Test.assertMessage(w.show() && w.ack() == SetupLogic.ACK_SEEN && w.winAt() == 900, "unpaired reopen unchanged");
+    w.matched();
+    Test.assertMessage(w.show(), "unpaired: a match does not touch it");
+    w.done(950);
+    Test.assertMessage(w.ack() == SetupLogic.ACK_DONE && w.qrDoneAt == null, "unpaired Done unchanged");
+    SetupFx.clean();
+    return true;
+}
+
+// Paired Skip: memory only, the profile area leaves the rider alone until a tap, a match, Done or the end of the course.
+(:test)
+function testPairedSkipFlow(logger as Test.Logger) as Boolean {
+    SetupFx.clean();
+    var m = new SetupModel(true);
+    m.persist = false;
+    m.tick(true);
+    m.apply("HX7K2P", "example.org", SetupFx.QR_M, true);
+    Test.assertEqualMessage(m.view(true, true, true, 100), Steps.VIEW_NOPROFILE, "before: no profile for this route");
+    m.reopen(100);
+    m.skip(110);
+    Test.assertMessage(!m.show() && m.courseSkip, "paired Skip closes the screen and sets the flag");
+    Test.assertMessage(m.skipAt == null && m.doneAt == null && m.seenAt == null && m.ack() == SetupLogic.ACK_NONE, "nothing written");
+    Test.assertMessage(m.fetchAllowed(100000), "fetching goes on");
+    Test.assertEqualMessage(m.view(true, true, true, 111), Steps.VIEW_ADD_BAR, "course: bar + Tap to add elevation");
+    Test.assertEqualMessage(m.view(true, false, false, 111), Steps.VIEW_ADD_BAR, "also before 30 s / without tracks");
+    Test.assertEqualMessage(m.view(false, false, false, 111), Steps.VIEW_NOROUTE, "no course: No route");
+    m.apply("HX7K2P", "example.org", SetupFx.QR_M, true);   // a fetch reply
+    Test.assertEqualMessage(m.view(true, true, true, 112), Steps.VIEW_ADD_BAR, "still the bar after a reply");
+    Test.assertMessage(Steps.tappable(Steps.VIEW_ADD_BAR, true), "tappable");
+    m.reopen(120);
+    Test.assertMessage(m.show() && !m.courseSkip, "a tap opens the screen and clears the skip");
+    Test.assertEqualMessage(m.view(true, true, true, 121), Steps.VIEW_SETUP, "setup shows");
+    // Done clears it, a match clears it, the end of the course clears it
+    m.skip(130);
+    m.done(131);
+    Test.assertMessage(!m.courseSkip && !m.show(), "Done clears");
+    m.skip(140);
+    m.matched();
+    Test.assertMessage(!m.courseSkip, "a matched route clears");
+    Test.assertEqualMessage(m.view(true, true, true, 141), Steps.VIEW_NOPROFILE, "back to no profile");
+    m.skip(150);
+    m.courseEnded();
+    Test.assertMessage(!m.courseSkip, "the end of the course clears");
+    // unpaired Skip is unchanged: stored, no flag
+    var u = new SetupModel(true);
+    u.persist = false;
+    u.tick(true);
+    u.skip(200);
+    Test.assertMessage(!u.courseSkip && u.skipped(), "unpaired Skip: the old way");
+    // later of the two Done times
+    var d = new SetupModel(true);
+    d.persist = false;
+    Test.assertMessage(d.lastDone() == null, "no Done");
+    d.doneAt = 500;
+    Test.assertMessage(d.lastDone() == 500, "pairing Done");
+    d.qrDoneAt = 700;
+    Test.assertMessage(d.lastDone() == 700, "QR Done is later");
+    d.doneAt = 900;
+    Test.assertMessage(d.lastDone() == 900, "pairing Done is later");
+    SetupFx.clean();
     return true;
 }

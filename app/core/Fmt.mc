@@ -69,6 +69,22 @@ module Fmt {
         return durTxtMin(minutes(hours));
     }
 
+    // Note under the riding bar: "89% riding · 9m stopped · 1h 24m total" ("--%" before any time has passed).
+    function ridingNote(timerMs as Number, elapsedMs as Number) as String {
+        var share = "--%";
+        if (elapsedMs > 0) {
+            var p = (timerMs * 100.0 / elapsedMs + 0.5).toNumber();
+            share = ((p > 100) ? 100 : p).format("%d") + "%";
+        }
+        return share + " riding · " + durTxt((elapsedMs - timerMs) / 3600000.0) + " stopped · "
+            + durTxt(elapsedMs / 3600000.0) + " total";
+    }
+
+    // "~15:51 finish" ("-- finish" while unknown); hours may run past midnight.
+    function finishNote(eta as Float or Null) as String {
+        return ((eta != null) ? "~" + hm(eta) : "--") + " finish";
+    }
+
     function km1(meters as Numeric) as String {
         return (meters / 1000.0).format("%.1f");
     }

@@ -85,6 +85,31 @@ module RouteMatch {
         return (t instanceof String) ? RouteTrack.decode(t) : null;
     }
 
+    const LOOP_DTD_MAX = 2000;    // m: a "to go" this small at the start of a loop is Garmin's path to the start
+    const LOOP_START_R = 1000;    // m: the rider counts as being at the start within this distance of the first point
+    const JOINED_POS = 1000;      // m: a position further along than this is real progress on the route
+
+    // Start of a loop: start and finish are close, so a rider at the start may get a small dtd (Garmin's path to the
+    // start) that looks like "almost finished". True when dtd is small (<= LOOP_DTD_MAX and under half the route), the
+    // rider is within LOOP_START_R of the first point and has not ridden half of the route (odometer `done`: a rider
+    // who really rode the loop is at the finish). False without a track or position.
+    function startOfLoop(trk as Array<Array<Float> > or Null, len as Numeric, lat as Float or Null, lon as Float or Null,
+                         dtd as Numeric or Null, done as Numeric) as Boolean {
+        if (trk == null || lat == null || lon == null || dtd == null || len <= 0) {
+            return false;
+        }
+        if (dtd <= 0 || dtd > LOOP_DTD_MAX || dtd * 2 >= len || done * 2 >= len) {
+            return false;
+        }
+        var p = RouteTrack.pointAt(trk, len, 0);
+        return RouteTrack.dist(lat, lon, p[0], p[1]) <= LOOP_START_R;
+    }
+
+    // Is a position along the route (m) real progress, i.e. not just the start of it?
+    function joinedAt(pos as Numeric) as Boolean {
+        return pos > JOINED_POS;
+    }
+
     function maxN(a as Numeric, b as Numeric) as Numeric {
         return (a > b) ? a : b;
     }

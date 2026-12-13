@@ -41,17 +41,22 @@ Yes, *Unducked*. App stores have feelings. Connect IQ Store version: coming.
 Each screen is a full-page data field. Heart and Daylight just work. Route works too, but needs one extra step if you
 want the elevation profile:
 
-1. Open the Route page on your Edge, scan the QR code and tap **Done**. No account, no password.
-2. Upload the GPX of your route.
-3. Start the same route on your Edge. The profile usually shows up within 5 minutes, with your phone nearby.
-   (Garmin lets apps check for new data only once every 5 minutes. We would love it to be instant too.)
+1. Start your route on the Edge and open the Route page.
+2. Scan the QR code. The first time it also pairs your phone. No account, no password.
+3. Add the GPX of the same route and tap **Done** on the Edge. The elevation usually shows up within 5 minutes, with your
+   phone nearby. (Garmin lets apps check for new data only once every 5 minutes. We would love it to be instant too.)
 
-Don't care? Tap **Skip**. Everything else works without it. The QR code never pops up again by itself; tap the empty
-profile area if you change your mind.
+Every new route needs its GPX once. The QR code opens by itself only the first time; after that, tap the checklist at the
+top of the page to see it.
 
-| On the Edge | On your phone |
-|:---:|:---:|
-| <img src="docs/images/setup.png" width="240" alt="QR code on the Edge"> | <img src="docs/images/site.png" width="240" alt="Pairing page"> |
+The checklist has four steps: Phone, Pairing, Elevation, Route. A cyan dot means done. The white one is what the Edge is
+waiting for, and the grey text next to it says why.
+
+Don't care? Tap **Skip**. Everything else works without it, and you can tap the same area later if you change your mind.
+
+| Checklist | QR code | On your phone |
+|:---:|:---:|:---:|
+| <img src="docs/images/checklist.png" width="220" alt="Checklist on the Edge"> | <img src="docs/images/setup.png" width="220" alt="QR code on the Edge"> | <img src="docs/images/site.png" width="220" alt="Pairing page"> |
 
 ## Why is there a server?
 

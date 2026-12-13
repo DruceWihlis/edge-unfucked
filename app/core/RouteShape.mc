@@ -8,6 +8,8 @@ class RouteShape {
     const PROFILE_W = 480;
     const PROFILE_H = 210;
 
+    var minEle as Number = 0;                // lowest / highest sample, m (the shape cuts sharp peaks: see MinMax.pick)
+    var maxEle as Number = 0;
     var count as Number = 0;                 // number of samples (intervals = count - 1)
     var ele as Array<Number> = [] as Array<Number>;  // elevation per sample, m
     var xs as Array<Number> = [] as Array<Number>;
@@ -20,6 +22,8 @@ class RouteShape {
 
     function load(text as String or Null, lengthM as Number) as Boolean {
         count = 0;
+        minEle = 0;
+        maxEle = 0;
         ele = [] as Array<Number>;
         xs = [] as Array<Number>;
         ys = [] as Array<Number>;
@@ -53,6 +57,8 @@ class RouteShape {
             hi = (el[i] > hi) ? el[i] : hi;
         }
         var segs = n - 1;
+        minEle = lo;
+        maxEle = hi;
         lo -= 15;
         hi += 15;
         xs = new [n] as Array<Number>;
@@ -65,6 +71,24 @@ class RouteShape {
         ele = el;
         count = n;
         return true;
+    }
+
+    // Point of the profile line at route fraction f (clamped to 0..1) as [x, y] (y relative to the graphic top): x =
+    // f * PROFILE_W, y linearly interpolated between the two neighbouring samples (so a marker sits on the drawn line,
+    // also in the first and last interval). Without a shape: [x, 0].
+    function pointAt(f as Float) as Array<Number> {
+        var g = (f < 0.0) ? 0.0 : ((f > 1.0) ? 1.0 : f);
+        var x = (g * PROFILE_W + 0.5).toNumber();
+        if (count < 2) {
+            return [x, 0] as Array<Number>;
+        }
+        var segs = count - 1;
+        var i = (g * segs).toNumber();
+        i = (i >= segs) ? segs - 1 : i;
+        x = (x < xs[i]) ? xs[i] : ((x > xs[i + 1]) ? xs[i + 1] : x);
+        var dx = xs[i + 1] - xs[i];
+        var y = (dx > 0) ? (ys[i] + (ys[i + 1] - ys[i]) * (x - xs[i]).toFloat() / dx + 0.5).toNumber() : ys[i];
+        return [x, y] as Array<Number>;
     }
 
     private function decode(c as Char) as Number {

@@ -51,16 +51,7 @@ class HeartView extends EpField {
             Gfx.text(dc, 456, 80 + 44, _fZone, "Z" + (cur + 1).format("%d"), zc, Graphics.TEXT_JUSTIFY_RIGHT);
             Gfx.text(dc, 456, 127 + 23, _fLbl, Zones.NAMES[cur], zc, Graphics.TEXT_JUSTIFY_RIGHT);
         }
-        // "avg 129 · max 184" with the numbers in white
-        var base = 167 + 22;
-        var avg = _m.hrAvg();
-        var x = 24;
-        var parts = ["avg ", (avg > 0) ? avg.format("%d") : "--", " · max ", (_m.hrMax > 0) ? _m.hrMax.format("%d") : "--"]
-            as Array<String>;
-        for (var i = 0; i < 4; i++) {
-            Gfx.text(dc, x, base, _fSub, parts[i], (i % 2 == 0) ? Gfx.SUBTLE : Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
-            x += Gfx.textW(dc, parts[i], _fSub);
-        }
+        Gfx.text(dc, 24, 167 + 22, _fSub, Zones.hrNote(_m.hrAvg(), _m.hrMax), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     // ---- sparkline 432x90 at (24, 232): whole ride, coloured by zone, white dot at the end
@@ -141,9 +132,9 @@ class HeartView extends EpField {
     // ---- ride type so far
     private function drawVerdict(dc as Dc) as Void {
         var k = Zones.verdictKind(_m.zoneMs, _m.surges, _m.timerMs);
-        Gfx.text(dc, 24, 608 + 22, _fSub, "So far this is", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 24, 638 + 51, _fVerdict, Zones.verdictName(k), (k == Zones.V_NONE) ? 0x666666 : Gfx.FG,
+        Gfx.text(dc, 24, 630, _fLbl, "RIDE TYPE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, 684, _fVerdict, Zones.verdictName(k), (k == Zones.V_NONE) ? 0x666666 : Gfx.FG,
                  Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 24, 690 + 22, _fSub, Zones.verdictWhy(k, _m.surges), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, 716, _fSub, Zones.verdictWhy(k, _m.surges), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
     }
 }

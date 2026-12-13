@@ -7,6 +7,10 @@ API 6.0.0.
 - The simulator emulates the latest API: newer calls compile and run there but crash on the device (the "IQ" icon
   appears instead of the field). Check `@since` in the SDK's `api.mir` for every call; nothing newer than 6.0.0.
 - `String.split()` is `@since 6.0.3`: use a hand-written split (`splitString`).
+- `Garmin/Apps/OUT.BIN` lists the installed apps (protobuf-like; per app: 16-byte UUID = field 1, title = 3, file name
+  = 6, installed size in bytes = field 7 as varint). The Edge rewrites it when USB is connected, so it shows the state
+  after the last restart / unplug, not the live one. The installed size equals the `.prg` size, so it tells which build
+  is on the Edge (`make check-device`, `tools/check_device.py`). A copied file can still be an old build.
 - Crash logs on the device: `Garmin/Apps/LOGS/CIQ_LOG.YML`. `System.println` output goes to
   `Garmin/Apps/LOGS/<PRG name>.TXT` if that (empty) file exists.
 
@@ -24,10 +28,21 @@ API 6.0.0.
     `offCourseDistance` = distance to the course.
   - On the course: `distanceToDestination` > 0, measured from the rider's nearest course point. When the rider joins
     mid-route, elapsed distance + distance to destination is not the route length.
+  - `distanceToDestination` can also be > 0 while the rider is away from the course: the length of Garmin's temporary
+    path to the start (after Resume), or a one-second glimpse of the full course. `offCourseDistance` stays truthful, so
+    we trust the distance only within 50 m (course not joined yet) / 100 m (joined) of the course.
   - `nameOfDestination` is sometimes the course end name, sometimes a cue name, often `--`.
 - The simulator without activity data reports `distanceToDestination` = 0.0 (non-null).
 - `Weather.getCurrentConditions()` (API 3.2.0) returns the phone-synced Garmin forecast; it can be null.
   `CurrentConditions.observationLocationPosition` can serve as a last-resort place for sun times.
+- Wind: `CurrentConditions.windSpeed` (m/s) and `windBearing` (deg), same on `HourlyForecast` (all @since 3.2.0). The
+  docs say only "North = 0, East = 90, South = 180, West = 270". Convention checked in the source of the open source
+  field uaraven/windsock (`ATWView.mc`): it takes `angle = heading - windBearing` and the component along the ride as
+  `-speed * cos(angle)`, so a bearing equal to the heading (wind from straight ahead) is a headwind: the bearing is the
+  direction the wind comes FROM (meteorological). `Wind.rel` / `Wind.along` use the same. One owner reported a null
+  current wind with a filled forecast, hence the fallback to the nearest hourly entry within 90 min (`wind-hour`).
+- `Activity.Info.currentHeading` (rad, true north, @since 1.0.0) is only trusted while the speed is >= 1.5 m/s and is
+  smoothed as a unit vector (about 5 s); `Math.atan2` is @since 1.3.0.
 - `UserProfile.getHeartRateZones(HR_ZONE_SPORT_BIKING)` (@since 1.2.6) returns
   `[z1Min, z1Max, z2Max, z3Max, z4Max, z5Max]`; the last value is the max HR.
 - Local time = UTC + `ClockTime.timeZoneOffset` (includes DST).

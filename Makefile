@@ -36,10 +36,12 @@ SERVER_SRC := gen/route/source/ServerConfig.mc
 # SERVER_URL=https://host, or SERVER_URL= (empty) to build with the network feature off.
 SERVER_URL ?= https://edge-unfucked.up.railway.app
 RELEASE_DIR := release
-# Demo scenario (only used by demo builds): loop | setup | setup-wait | setup-error | setup-phone | waiting | waiting-phone | skipped | noprofile | route:0.47 | route:0.08 (early ride) | off | noroute | small:0.45
+# Demo scenario (only used by demo builds): loop | setup | setup-wait | setup-error | setup-phone | setup-paired | skipped-paired | waiting | waiting-phone | skipped | noprofile |
+# steps-phone | steps-code | steps-done | steps-upload | steps-error | steps-gps | steps-course | steps-away | steps-upload-new | steps-waiting-new | steps-match |
+# route:0.47 | route:0.08 (early ride) | minmax-big | off | noroute | small:0.45
 DEMO ?= loop
 
-.PHONY: all check release store route-resource fonts test test-py test-mc clean build-all demo-all sideload-all sideload-demo-all \
+.PHONY: all check check-device release store route-resource fonts test test-py test-mc clean build-all demo-all sideload-all sideload-demo-all \
         $(SCREENS) $(addprefix demo-,$(SCREENS)) $(addprefix sideload-,$(SCREENS)) $(addprefix sim-demo-,$(SCREENS))
 all: build-all
 
@@ -118,6 +120,7 @@ store: release
 test: test-py test-mc
 test-py:
 	python3 tools/test_gpx2profile.py
+	python3 tools/test_check_device.py
 # Tests and demo builds never talk to the server: they get an empty URL whatever SERVER_URL says.
 test-mc: override SERVER_URL :=
 $(addprefix demo-,$(SCREENS)) sideload-demo-all: override SERVER_URL :=
@@ -126,6 +129,10 @@ test-mc: check
 	@mkdir -p bin
 	$(MONKEYC) -f $(DEVDIR)/route.jungle -d $(DEVICE) -o bin/test.prg -y $(DEV_KEY) -w -l 2 -t
 	SDK_HOME=$(SDK_HOME) bash tools/run_mc_tests.sh bin/test.prg $(DEVICE)
+
+# Which build is installed on the Edge? Reads Garmin/Apps/OUT.BIN (state after the last restart / unplug). Optional: OUT=path/to/OUT.BIN
+check-device:
+	python3 tools/check_device.py $(OUT)
 
 clean:
 	rm -r bin gen

@@ -16,8 +16,18 @@ class EpField extends WatchUi.DataField {
     protected var _fLbl as Graphics.FontType = Graphics.FONT_XTINY;  // Barlow Bold 23 (labels)
     protected var _fSub as Graphics.FontType = Graphics.FONT_XTINY;  // Barlow Bold 22 (sub lines)
     protected var _fClock as Graphics.FontType = Graphics.FONT_XTINY; // Barlow Condensed Bold 36 (clock)
+    protected var _fRange as Graphics.FontType = Graphics.FONT_XTINY; // Barlow Condensed Bold 28 (low-high)
+    protected var _fCol as Graphics.FontType = Graphics.FONT_XTINY;   // 20 (low / high as a column)
     private var _fontsLoaded as Boolean = false;
+    private var _windSrc as String = "";
     private var _tick as Number = 0;
+    private const X_DROP = 0;     // status row positions (rowX)
+    private const X_SPEED = 1;
+    private const X_ARROW = 2;
+    private const X_RANGE = 3;
+    private const X_TEMP = 4;
+    private const X_LEFT = 5;
+    private const ROW_GAP = 16;   // least distance between the clock and the row
     private var _placeIsFallback as Boolean = false;  // sun place comes from Storage, a real fix is still awaited
 
     function initialize() {
@@ -33,6 +43,8 @@ class EpField extends WatchUi.DataField {
         _fLbl = WatchUi.loadResource(Rez.Fonts.l23) as Graphics.FontType;
         _fSub = WatchUi.loadResource(Rez.Fonts.s22) as Graphics.FontType;
         _fClock = WatchUi.loadResource(Rez.Fonts.n36) as Graphics.FontType;
+        _fRange = WatchUi.loadResource(Rez.Fonts.n28) as Graphics.FontType;
+        _fCol = WatchUi.loadResource(Rez.Fonts.t20) as Graphics.FontType;
     }
 
     // Override: draw the whole 480x800 screen.
@@ -72,8 +84,13 @@ class EpField extends WatchUi.DataField {
             updatePlace(info);
         }
         if (_tick % (_m.wTemp == null ? 5 : 60) == 0) {
-            Wx.read(_m);
+            var src = Wx.read(_m);
+            if (src != null && !src.equals(_windSrc)) {
+                _windSrc = src;
+                logWind(src);
+            }
         }
+        _m.windHeading(info.currentHeading, info.currentSpeed, System.getTimer());
         _tick++;
         return null;
     }
@@ -176,42 +193,97 @@ class EpField extends WatchUi.DataField {
         }
     }
 
-    // Bottom status row: clock left (white = now); right: icon + temperature now (white) · low–high
-    // (grey) · drop + rain % (blue). Built right to left.
+    // Bottom status row: clock left (white = now); right, built right to left from SAFE_R as in the mockup:
+    // icon + temperature now (white) / low-high (grey) / wind arrow + km/h (white) / drop + rain % (blue).
+    // Too close to the clock: low and high become a small column (high above low). Nothing is ever dropped.
     private function drawStatus(dc as Dc) as Void {
         var y = Gfx.CLOCK_BASE;
-        var f = _fClock;
-        Gfx.text(dc, 24, y, f, Fmt.clock(_m.nowHours), Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, Gfx.SAFE_L, y, _fClock, Fmt.clock(_m.nowHours), Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
         var t = _m.wTemp;
         if (t == null) {
-            Gfx.text(dc, 456, y, f, "--°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, Gfx.SAFE_R, y, _fClock, "--°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             return;
         }
-        var x = 456;
-        var dot = " · ";
+        var stack = false;
+        var px = rowX(dc, stack);
+        if (px[X_LEFT] - (Gfx.SAFE_L + Gfx.textW(dc, "00:00", _fClock)) < ROW_GAP) {
+            stack = true;
+            px = rowX(dc, stack);
+        }
+        var f = _fClock;
         var r = _m.wRain;
         if (r != null) {
-            x = rtext(dc, x, r.format("%d") + "%", Gfx.RAIN_TXT);
-            x -= 28;
-            WxIcons.drop(dc, x, y - 25);
-            x = rtext(dc, x, dot, Gfx.SUBTLE);
+            Gfx.text(dc, Gfx.SAFE_R, y, f, r.format("%d") + "%", Gfx.RAIN_TXT, Graphics.TEXT_JUSTIFY_RIGHT);
+            WxIcons.drop(dc, px[X_DROP], y - 25);
+        }
+        var w = _m.wWind;
+        if (w != null) {
+            Gfx.text(dc, px[X_SPEED], y, f, windText(w), Gfx.FG, Graphics.TEXT_JUSTIFY_RIGHT);
+            var rel = _m.windRel();
+            var st = _m.wState;
+            var c = (st == Wind.TAIL) ? Gfx.GRADE[0] : ((st == Wind.HEAD) ? Gfx.HEADWIND : Gfx.FG);
+            WxIcons.wind(dc, px[X_ARROW] + 12, y - 13, (rel != null) ? Wind.arrow(rel) : -1, c);
         }
         var lo = _m.wLo;
         var hi = _m.wHi;
         if (lo != null && hi != null) {
-            x = rtext(dc, x, lo.format("%d") + "–" + hi.format("%d") + "°", Gfx.SUBTLE);
-            x = rtext(dc, x, dot, Gfx.SUBTLE);
+            if (stack) {
+                Gfx.text(dc, px[X_RANGE], y - 16, _fCol, hi.format("%d") + "°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+                Gfx.text(dc, px[X_RANGE], y + 1, _fCol, lo.format("%d") + "°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+            } else {
+                Gfx.text(dc, px[X_RANGE], y, _fRange, rangeText(lo, hi), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+            }
         }
-        x = rtext(dc, x, t.format("%d") + "°", Gfx.FG);
+        Gfx.text(dc, px[X_TEMP], y, f, t.format("%d") + "°", Gfx.FG, Graphics.TEXT_JUSTIFY_RIGHT);
         if (_m.wKind >= 0) {
-            WxIcons.icon(dc, _m.wKind, x - 34, y - 27);
+            WxIcons.icon(dc, _m.wKind, px[X_LEFT], y - 27);
         }
     }
 
-    // Right-aligned text ending at x; returns its left edge.
-    private function rtext(dc as Dc, x as Number, s as String, color as Number) as Number {
-        Gfx.text(dc, x, Gfx.CLOCK_BASE, _fClock, s, color, Graphics.TEXT_JUSTIFY_RIGHT);
-        return x - Gfx.textW(dc, s, _fClock);
+    // x positions of the status row (indices X_*): right edges of texts, left edges of icons; X_LEFT = left end of the row.
+    private function rowX(dc as Dc, stack as Boolean) as Array<Number> {
+        var x = Gfx.SAFE_R;
+        var px = [0, 0, 0, 0, 0, 0, 0] as Array<Number>;
+        var r = _m.wRain;
+        if (r != null) {
+            px[X_DROP] = x - Gfx.textW(dc, r.format("%d") + "%", _fClock) - 26;
+            x = px[X_DROP] - 12;
+        }
+        var w = _m.wWind;
+        if (w != null) {
+            px[X_SPEED] = x;
+            px[X_ARROW] = x - Gfx.textW(dc, windText(w), _fClock) - 28;
+            x = px[X_ARROW] - 17;
+        }
+        var lo = _m.wLo;
+        var hi = _m.wHi;
+        if (lo != null && hi != null) {
+            px[X_RANGE] = x;
+            x -= (stack ? colW(dc, lo, hi) : Gfx.textW(dc, rangeText(lo, hi), _fRange)) + 8;
+        }
+        var t = _m.wTemp;
+        px[X_TEMP] = x;
+        x -= Gfx.textW(dc, (t != null ? t : 0).format("%d") + "°", _fClock);
+        px[X_LEFT] = (_m.wKind >= 0) ? x - 34 : x;
+        return px;
+    }
+
+    private function windText(w as Float) as String {
+        return (Wind.kmh(w) + 0.5).toNumber().format("%d");
+    }
+
+    private function rangeText(lo as Number, hi as Number) as String {
+        return lo.format("%d") + "–" + hi.format("%d") + "°";
+    }
+
+    private function colW(dc as Dc, lo as Number, hi as Number) as Number {
+        var a = Gfx.textW(dc, hi.format("%d") + "°", _fCol);
+        var b = Gfx.textW(dc, lo.format("%d") + "°", _fCol);
+        return (a > b) ? a : b;
+    }
+
+    // Log the source of the wind data when it changes; only the Route field does (the others have no log helper).
+    protected function logWind(src as String) as Void {
     }
 
     // ---- Demo hooks: real implementations only in demo builds (see DemoRide.mc), no-ops otherwise ----
@@ -225,7 +297,7 @@ class EpField extends WatchUi.DataField {
         _m.wRain = 40;
         _m.wKind = Wx.RAIN;
         _m.loadRoute(WatchUi.loadResource(Rez.Strings.RouteProfile) as String,
-                     WatchUi.loadResource(Rez.Strings.RouteElevation) as String);
+                     WatchUi.loadResource(Rez.Strings.RouteElevation) as String, null, null);
     }
 
     (:demo) protected function demoCompute() as Boolean {

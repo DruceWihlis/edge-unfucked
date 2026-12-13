@@ -36,6 +36,18 @@ class SunTimes {
         return Fmt.durTxt(rise - h + ((h >= set) ? 24.0 : 0.0)) + " before sunrise";
     }
 
+    // Grey line of the daylight strip: "17:18 sunset · 2h 54m of sun" by day, "18:08 last light" after sunset, at night /
+    // before sunrise the next sunrise "8:28 sunrise · in 10h 2m" (after dusk it is tomorrow's). "" unless valid.
+    function note(now as Float) as String {
+        if (!valid) {
+            return "";
+        }
+        if (now < rise || now > dusk) {
+            return Fmt.hm(rise) + " sunrise · in " + Fmt.durTxt(rise - now + ((now > dusk) ? 24.0 : 0.0));
+        }
+        return (now < set) ? Fmt.hm(set) + " sunset · " + Fmt.durTxt(set - now) + " of sun" : Fmt.hm(dusk) + " last light";
+    }
+
     // Days since J2000.0 (noon-based Julian day number of the calendar date minus 2451545).
     function dayNumber(y as Number, m as Number, d as Number) as Number {
         var a = (14 - m) / 12;

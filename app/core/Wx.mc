@@ -15,8 +15,9 @@ module Wx {
     const RAIN_AHEAD_S = 3 * 3600;
     const MAX_AGE_S = 3 * 3600;   // stored reading is trusted for 3 h
 
-    // Refresh the model's weather; keeps the last values when the device has none right now.
-    function read(m as RideModel) as Void {
+    // Refresh the model's weather; keeps the last values when the device has none right now. Returns where the wind
+    // came from ("wind-cur" | "wind-hour" | "wind-none") for the log, null when there was no reading at all.
+    function read(m as RideModel) as String or Null {
         var cc = null;
         try {
             cc = Weather.getCurrentConditions();
@@ -24,7 +25,7 @@ module Wx {
             cc = null;
         }
         if (cc == null) {
-            return;
+            return null;
         }
         m.wTemp = rnd(cc.temperature);
         m.wLo = rnd(cc.lowTemperature);
@@ -48,11 +49,47 @@ module Wx {
             }
         }
         m.wRain = rain;
+        var src = pickWind(cc, hf, m);
         try {
             Application.Storage.setValue("wx", {"t" => m.wTemp, "lo" => m.wLo, "hi" => m.wHi, "r" => m.wRain,
-                                                "k" => m.wKind, "at" => Time.now().value()});
+                                                "k" => m.wKind, "ws" => m.wWind, "wb" => m.wFrom,
+                                                "at" => Time.now().value()});
         } catch (e) {
         }
+        return src;
+    }
+
+    // Wind speed and bearing, always from one source: the current conditions, else the hourly forecast entry
+    // nearest in time (some devices report no current wind). Sets the model; returns the source name.
+    function pickWind(cc as Weather.CurrentConditions, hf as Array<Weather.HourlyForecast> or Null,
+                      m as RideModel) as String {
+        var s = cc.windSpeed;
+        var b = cc.windBearing;
+        if (s != null && b != null) {
+            m.wWind = s;
+            m.wFrom = b % 360;
+            return "wind-cur";
+        }
+        if (hf != null) {
+            var times = [] as Array<Number>;
+            for (var i = 0; i < hf.size(); i++) {
+                var t = hf[i].forecastTime;
+                times.add((t != null && hf[i].windSpeed != null && hf[i].windBearing != null) ? t.value() : -1);
+            }
+            var k = Wind.nearest(times, Time.now().value(), Wind.HOUR_MAX_S);
+            if (k >= 0) {
+                s = hf[k].windSpeed;
+                b = hf[k].windBearing;
+                if (s != null && b != null) {
+                    m.wWind = s;
+                    m.wFrom = b % 360;
+                    return "wind-hour";
+                }
+            }
+        }
+        m.wWind = null;
+        m.wFrom = null;
+        return "wind-none";
     }
 
     // Reload the last stored reading (the field is re-created e.g. when a course is chosen; the phone-synced
@@ -75,6 +112,11 @@ module Wx {
         m.wHi = (d["hi"] instanceof Number) ? d["hi"] as Number : null;
         m.wRain = (d["r"] instanceof Number) ? d["r"] as Number : null;
         m.wKind = d["k"] as Number;
+        var ws = d["ws"];
+        var wb = d["wb"];
+        var ok = (ws instanceof Float || ws instanceof Number) && wb instanceof Number;   // older entries lack them
+        m.wWind = ok ? (ws as Numeric).toFloat() : null;
+        m.wFrom = ok ? wb as Number : null;
     }
 
     // A stored reading taken at `at` is still usable at `now` (epoch seconds).

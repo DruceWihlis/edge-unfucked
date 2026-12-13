@@ -28,7 +28,8 @@ def make_route(rid, name, gpx_source, changed=0):
     """GPX (path or binary file object) -> route object. Raises ValueError on bad GPX."""
     profile, info = gpxprofile.build(gpxprofile.parse_gpx(gpx_source))
     return {"id": rid, "name": name, "len": int(round(info["length_m"])), "asc": int(round(info["ascent_m"])),
-            "p": profile, "e": info["elevation"], "t": info["track"], "changed": int(changed)}
+            "p": profile, "e": info["elevation"], "t": info["track"], "changed": int(changed),
+            "hi": info["hi"], "lo": info["lo"]}
 
 
 def dumps(obj):
@@ -158,7 +159,8 @@ def health():
 
 
 def extras(dev, code):
-    """Pairing info added to every device reply: code, site, paired and (only while unpaired) the QR."""
+    """Pairing info added to every device reply: code, site, paired and the QR. The QR also goes to a paired Edge: the rider
+    taps the checklist to see it again and upload the next route (the code is a fresh unused one, see Store.current_code)."""
     st = get_store()
     out = {"code": code}
     base = qrhex.public_url(os.environ.get("PUBLIC_URL"))
@@ -166,7 +168,7 @@ def extras(dev, code):
         out["site"] = qrhex.site(base)
     paired = st.is_paired(dev)
     out["paired"] = paired
-    if base and not paired:
+    if base:
         qr = qrhex.encode("%s/#%s" % (base, code))
         if qr:
             out["qr"] = qr
@@ -210,7 +212,8 @@ def home(request: Request, connected: int = 0, uploaded: int = 0):
         if request.cookies.get(SESSION_COOKIE):
             r.delete_cookie(SESSION_COOKIE, path="/")
         return r
-    return html(web.routes_page, routes=st.routes(dev), connected=bool(connected), uploaded=bool(uploaded))
+    return html(web.routes_page, routes=st.routes(dev), connected=bool(connected), uploaded=bool(uploaded),
+                own=st.device_codes(dev))
 
 
 @app.get("/privacy")
@@ -232,11 +235,15 @@ async def pair(request: Request):
         if len(body) > PAIR_BODY_MAX:
             raise HTTPException(413, "too large")
     code = (parse_qs(body.decode("utf-8", "replace")).get("code") or [""])[0]
-    cookie = get_store().pair(code) if limit_global else None
-    if cookie:
-        get_store().end_session(request.cookies.get(SESSION_COOKIE))  # switching Edges: drop the old session
+    old = request.cookies.get(SESSION_COOKIE)
+    status, cookie = get_store().pair(code, old) if limit_global else (store_mod.PAIR_NONE, None)
+    if status == store_mod.PAIR_SAME:
+        return RedirectResponse("/", status_code=303)   # this browser is connected to that Edge already
+    if status == store_mod.PAIR_USED:
+        return html(web.pair_page, 400, error=web.USED_MSG)
     if not cookie:
         return html(web.pair_page, 400, error="That code is not valid or has expired. Check your Edge for a current one.")
+    get_store().end_session(old)  # switching Edges: drop the old session
     r = RedirectResponse("/?connected=1", status_code=303)
     host = request.headers.get("host", "").rsplit(":", 1)[0]
     r.set_cookie(SESSION_COOKIE, cookie, max_age=store_mod.SESSION_TTL, httponly=True, samesite="strict", path="/",

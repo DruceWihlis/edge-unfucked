@@ -4,9 +4,10 @@ in app/devices/edge1050/resources/fonts/. Minimal charset per font (graphics poo
 
 Metrics follow the TTF (ascent/descent), so the drawing code can place text by baseline:
   drawText y = baseline - ascent, ascent = Dc.getFontAscent(font).
-Usage: python3 tools/mkfont.py   (needs Pillow)
+Usage: python3 tools/mkfont.py [name ...]   (needs Pillow; with names only those fonts are rendered)
 """
 import os
+import sys
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,13 +32,13 @@ FONTS = [
     ("t52", COND, 52, NUM, 0),
     ("n32", COND, 32, NUM, 0),
     ("n36", COND, 36, "0123456789hm—: °%–·-", 0),
-    ("n28", COND, 28, NUM, 0),
+    ("n28", COND, 28, NUM + "–°", 0),   # status row: today's low-high (minus = "-" as formatted by the code)
+    ("t20", COND, 20, "0123456789-°", 0),   # status row: low / high as a small column when the row is too wide
     ("u44", COND, 44, "kmbp~", 0),
     ("l23", BARL, 23, ASCII, 0),
-    ("c23", BARL, 23, "AGMVX", -2),   # AVG / MAX captions: l23 with tight letters (no kerning on the device)
     ("s22", BARL, 22, ASCII, 0),
     ("q84", COND, 84, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 3),   # setup screen: pairing code (letters + digits)
-    ("b40", BARL, 40, "SKIPDONE", 1),                                   # setup screen: the Skip and Done buttons
+    ("b40", BARL, 40, "SkipDone", 1),                                   # setup screen: the Skip and Done buttons
 ]
 
 
@@ -85,5 +86,7 @@ def render(name, ttf, size, chars, tracking):
 
 
 if __name__ == "__main__":
+    only = sys.argv[1:]
     for spec in FONTS:
-        render(*spec)
+        if not only or spec[0] in only:
+            render(*spec)

@@ -1,4 +1,5 @@
 import Toybox.Lang;
+import Toybox.Math;
 
 // All ride state shared by the three screens. Fed once per second by EpField (real data) or DemoRide (demo builds)
 // through update(); the views only read. Integer maths where possible; the only allocations after construction
@@ -7,6 +8,8 @@ class RideModel {
     const SPARK_MAX = 120;
     const SPARK_STRIDE0 = 10000;   // ms of riding per sparkline point at the start (doubles when the buffer is full)
     const MAX_DT = 120000;         // ignore timer jumps longer than this (ms)
+    const JOIN_OFF = 50;           // m: off-course distance up to which dtd is trusted before the course was joined
+    const LEAVE_OFF = 100;         // m: ... and after it (hysteresis: GPS noise must not flicker)
 
     // ---- time
     var timerMs as Number = 0;     // moving (timer) time
@@ -23,7 +26,9 @@ class RideModel {
     var ascentDone as Numeric = 0;              // m climbed so far
     var ascentRemaining as Number or Null = null;
     // Raw course inputs of the last sample (the route view matches the stored routes from them)
-    var dtdRaw as Numeric or Null = null;        // distanceToDestination as reported (0 = not on the course)
+    var dtdRaw as Numeric or Null = null;        // distanceToDestination as the model uses it: 0 = not on the course (also
+                                                 // when the Edge reported a value we do not trust, see dtdTrusted)
+    var dtdSeen as Numeric or Null = null;       // distanceToDestination exactly as reported (for the log)
     var offDist as Numeric or Null = null;       // offCourseDistance, m (null = no course)
     var destName as String or Null = null;       // nameOfDestination
     var posLat as Float or Null = null;          // rider position, degrees
@@ -34,6 +39,8 @@ class RideModel {
     var preStart as Boolean = false;
     var profile as RouteProfile = new RouteProfile();
     var shape as RouteShape = new RouteShape();
+    var routeHi as Number or Null = null;        // highest / lowest point of the matched route, whole m (null: no shape)
+    var routeLo as Number or Null = null;
     private var _remainingLast as Numeric = 0;
     private var _elapsedLast as Numeric = 0;
 
@@ -63,6 +70,49 @@ class RideModel {
     var wHi as Number or Null = null;
     var wRain as Number or Null = null;   // % chance, highest in the next 3 h
     var wKind as Number = -1;             // Wx.SUN .. Wx.SNOW, -1 = none
+    var wWind as Float or Null = null;    // wind speed, m/s
+    var wFrom as Number or Null = null;   // direction the wind comes from, deg (true north)
+    var wHead as Number or Null = null;   // smoothed heading, deg; null = unknown (standing since start)
+    var wState as Number = 0;             // Wind.NONE / TAIL / HEAD (arrow colour, with hysteresis)
+    private var _hx as Float = 0.0;       // heading as a smoothed unit vector (east, north)
+    private var _hy as Float = 0.0;
+    private var _hMs as Number = 0;
+
+    // Feed the heading (rad, true north) while moving; standing still keeps the last smoothed value.
+    function windHeading(rad as Float or Null, speed as Float or Null, nowMs as Number) as Void {
+        if (rad != null && speed != null && speed >= Wind.MIN_SPEED) {
+            var x = Math.sin(rad).toFloat();
+            var y = Math.cos(rad).toFloat();
+            if (wHead == null) {
+                _hx = x;
+                _hy = y;
+            } else {
+                var dt = nowMs - _hMs;
+                dt = (dt < 1 || dt > 10000) ? 1000 : dt;
+                _hx = Wind.blend(_hx, x, dt);
+                _hy = Wind.blend(_hy, y, dt);
+            }
+            _hMs = nowMs;
+            if (_hx * _hx + _hy * _hy > 0.01) {
+                wHead = Wind.bearing(_hx, _hy);
+            }
+        }
+        windRefresh();
+    }
+
+    // Wind relative to the rider: where it comes from (0 = in the face); null without wind or heading.
+    function windRel() as Number or Null {
+        var f = wFrom;
+        var h = wHead;
+        return (wWind != null && f != null && h != null) ? Wind.rel(f, h) : null;
+    }
+
+    // Colour state from the current wind and heading (call after either changed).
+    function windRefresh() as Void {
+        var w = wWind;
+        var r = windRel();
+        wState = (w != null && r != null) ? Wind.state(Wind.along(Wind.kmh(w), r), wState) : Wind.NONE;
+    }
 
     // Forget the ride (demo loop restart). Keeps profile, zones and sun.
     function reset() as Void {
@@ -79,6 +129,7 @@ class RideModel {
         _remainingLast = 0;
         _elapsedLast = 0;
         dtdRaw = null;
+        dtdSeen = null;
         routePos = 0;
         preStart = false;
         hr = null;
@@ -98,9 +149,14 @@ class RideModel {
         _lastTimer = -1;
     }
 
-    function loadRoute(profileText as String or Null, elevationText as String or Null) as Void {
+    // hi / lo: exact highest and lowest point from the server (anything else: from the shape, see MinMax.pick).
+    function loadRoute(profileText as String or Null, elevationText as String or Null, hi as Object or Null,
+                       lo as Object or Null) as Void {
         profile.load(profileText);
         shape.load(elevationText, profile.length());
+        var x = MinMax.pick(hi, lo, shape.maxEle, shape.minEle);
+        routeHi = shape.hasShape() ? x[0] : null;
+        routeLo = shape.hasShape() ? x[1] : null;
         routePos = 0;
         preStart = false;
         ascentRemaining = null;
@@ -120,6 +176,24 @@ class RideModel {
     // Distance to go at the last sample on the course (dtd > 0), 0 = never on it.
     function lastDtd() as Numeric {
         return _remainingLast;
+    }
+
+    // The rider is not on the course after all (the route view found a "joined" sample was Garmin's path to the
+    // start): forget the on-course state, as if no distance to destination had been seen.
+    function unjoin() as Void {
+        hasCourse = false;
+        approx = false;
+        remaining = null;
+        _remainingLast = 0;
+        _elapsedLast = 0;
+        updateAscentRemaining();
+    }
+
+    // Is a reported distance to destination the distance along the course? While Garmin navigates the rider TO the
+    // course it can be the length of its temporary path instead, but offCourseDistance stays truthful: trust dtd only
+    // within JOIN_OFF (course not joined yet) / LEAVE_OFF (joined) metres of the course. off == null: no information.
+    function dtdTrusted(dtd as Numeric or Null, off as Numeric or Null, joined as Boolean) as Boolean {
+        return dtd != null && dtd > 0 && (off == null || off <= (joined ? LEAVE_OFF : JOIN_OFF));
     }
 
     // The course ended / was cleared: forget everything about it.
@@ -147,6 +221,10 @@ class RideModel {
         elapsedMs = elapsed;
         nowHours = now;
         hr = hrNow;
+        dtdSeen = dtd;
+        if (dtd != null && dtd > 0 && !dtdTrusted(dtd, offDist, hasCourse)) {
+            dtd = 0;   // away from the course: the same as the Edge's 0 = not on it
+        }
         dtdRaw = dtd;
         if (hrNow != null && hrNow > 0 && dt > 0 && dt <= MAX_DT) {
             addHr(hrNow, dt);

@@ -6,6 +6,8 @@
         <font id="n128" filename="../fonts/n128.fnt" antialias="true"/>
         <font id="n52" filename="../fonts/n52.fnt" antialias="true"/>
         <font id="n36" filename="../fonts/n36.fnt" antialias="true"/>
+        <font id="n28" filename="../fonts/n28.fnt" antialias="true"/>
+        <font id="t20" filename="../fonts/t20.fnt" antialias="true"/>
         <font id="n60" filename="../fonts/n60.fnt" antialias="true"/>
     </fonts>
 </resources>

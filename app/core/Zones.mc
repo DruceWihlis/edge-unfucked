@@ -72,6 +72,11 @@ module Zones {
         return V_ENDURANCE;
     }
 
+    // "120 avg · 168 max" (0 = no data yet).
+    function hrNote(avg as Number, max as Number) as String {
+        return ((avg > 0) ? avg.format("%d") : "--") + " avg · " + ((max > 0) ? max.format("%d") : "--") + " max";
+    }
+
     function verdictName(kind as Number) as String {
         switch (kind) {
             case V_PUNCHY: return "Punchy ride";

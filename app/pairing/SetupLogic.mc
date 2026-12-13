@@ -6,12 +6,16 @@ import Toybox.Lang;
 (:background)
 module SetupLogic {
     const FETCH_S = 300;      // fetch every 5 min: the shortest interval Connect IQ allows for background events
-    const WINDOW_S = 3600;    // after Skip / DONE / seen the server is still contacted for this long (a pairing in progress)
+    const WINDOW_S = 3600;    // after Skip / Done / seen the server is still contacted for this long (a pairing in progress)
 
     const TAP_NONE = 0;
     const TAP_SKIP = 1;
-    const TAP_OPEN = 2;       // the status line in the profile area: opens the setup screen
+    const TAP_OPEN = 2;       // the profile area while the checklist / "tap to add profile" shows: opens the setup screen
     const TAP_DONE = 3;
+
+    // Buttons of the setup screen.
+    const BTN_SKIP = 0;       // one full-width Skip (no code yet)
+    const BTN_BOTH = 1;       // Skip and Done side by side (code shown)
 
     // What the rider has done with the setup screen. The latest of the stored `skip` / `done` / `seen` times wins.
     const ACK_NONE = 0;       // never seen it
@@ -20,13 +24,9 @@ module SetupLogic {
     const ACK_SKIP = 3;
 
     const SEEN_S = 5;         // seconds a code must be on screen to count as seen
+    const CODE_MAX_AGE_S = 360;   // a cached code is shown for this long after the last reply (fetches run every 300 s)
+    const UPLOAD_WAIT_S = 600;    // after Done on the paired QR screen the countdown shows this long (an upload may be on its way)
     const DRAW_GAP_MS = 3000; // longer without a draw: the screen was not on show in between
-
-    // The quiet status in the profile area (at most two lines).
-    const STATUS_NONE = 0;
-    const STATUS_ADD = 1;     // "TAP TO ADD PROFILE" (tap opens setup)
-    const STATUS_WAIT = 2;    // "WAITING FOR YOUR ROUTE" + next check / phone (tap opens setup)
-    const STATUS_UPLOAD = 3;  // paired, no profile for this course: where to upload (text only)
 
     function ackKind(skipAt as Number or Null, doneAt as Number or Null, seenAt as Number or Null) as Number {
         var kind = ACK_NONE;
@@ -84,36 +84,7 @@ module SetupLogic {
         return since != null && now - since >= SEEN_S * 1000;
     }
 
-    // Which status line (see STATUS_*). noProfile = a course is active and no uploaded route matches.
-    function status(urlSet as Boolean, paired as Boolean, ack as Number, winAt as Number or Null, now as Number,
-                    noProfile as Boolean, showing as Boolean) as Number {
-        if (!urlSet || showing) {
-            return STATUS_NONE;
-        }
-        if (paired) {
-            return noProfile ? STATUS_UPLOAD : STATUS_NONE;
-        }
-        if (ack == ACK_NONE) {
-            return noProfile ? STATUS_ADD : STATUS_NONE;
-        }
-        if (ack == ACK_SKIP) {
-            return STATUS_ADD;
-        }
-        return windowOpen(winAt, now) ? STATUS_WAIT : STATUS_ADD;
-    }
-
-    // Second line of the waiting status: the countdown only while a fetch is really scheduled.
-    function waitSub(phone as Boolean, scheduled as Boolean, secs as Number) as String {
-        if (!phone) {
-            return "Connect your phone \u00b7 tap for QR";
-        }
-        if (scheduled) {
-            return "Next check in " + FetchSchedule.countdown(secs) + " \u00b7 tap for QR";
-        }
-        return "Tap for QR";
-    }
-
-    // May the background contact the server now? Always while nothing was acknowledged or once paired; after Skip / DONE / seen only for WINDOW_S (skipAt = start of that window, epoch s).
+    // May the background contact the server now? Always while nothing was acknowledged or once paired; after Skip / Done / seen only for WINDOW_S (skipAt = start of that window, epoch s).
     function fetchAllowed(urlSet as Boolean, paired as Boolean, skipAt as Number or Null,
                           now as Number) as Boolean {
         if (!urlSet) {
@@ -130,11 +101,6 @@ module SetupLogic {
         return httpCode == 401 && usedStoredDevice;
     }
 
-    // Can the server ever deliver routes for this device? (A paired device.)
-    function expectsRoutes(urlSet as Boolean, paired as Boolean) as Boolean {
-        return urlSet && paired;
-    }
-
     // What the setup screen shows before a code exists: 2 = code, 3 = phone not connected, 1 = the last fetch failed
     // (and the phone is connected), 0 = waiting for the first reply.
     function waitState(hasCode as Boolean, phone as Boolean, netErr as Boolean) as Number {
@@ -145,6 +111,36 @@ module SetupLogic {
             return 3;
         }
         return netErr ? 1 : 0;
+    }
+
+    // Which buttons the setup screen has; st = SetupModel.state() (2 = code shown).
+    function buttons(st as Number) as Number {
+        return (st == 2) ? BTN_BOTH : BTN_SKIP;
+    }
+
+    // The line under the caption (paired or not): a code but no QR (no public address on the server) = type it on the site.
+    function setupLine(st as Number, hasQr as Boolean) as String {
+        return (st == 2 && !hasQr) ? "Enter this code on the site" : "Scan and add your GPX";
+    }
+
+    // The grey line under the buttons.
+    function setupHint(st as Number) as String {
+        return (st == 2) ? "Added the GPX? Tap Done" : "Everything else works without it";
+    }
+
+    // Did the rider close the paired QR screen with Done at `at` (epoch s) not long ago? Then an upload may be on its way.
+    function uploadWaiting(at as Number or Null, now as Number) as Boolean {
+        return at != null && now >= at && now - at < UPLOAD_WAIT_S;
+    }
+
+    // May a pairing code be shown? at = epoch s of the last successful reply (null: an old entry without it), live = a reply
+    // arrived in this run and fetches go on. A code the server may have used since (a cached one, a phone gone for long)
+    // counts as unknown; a clock set backwards (at > now) counts as stale.
+    function codeFresh(at as Number or Null, now as Number, live as Boolean) as Boolean {
+        if (at == null || at > now) {
+            return false;
+        }
+        return live || now - at <= CODE_MAX_AGE_S;
     }
 
     // A stored flag: true, or 1 (JSON booleans may arrive as either).
@@ -159,23 +155,24 @@ module SetupLogic {
         return x >= rect[0] && x < rect[0] + rect[2] && y >= rect[1] && y < rect[1] + rect[3];
     }
 
-    // What does a tap at (x, y) do? Only taps on the SKIP / DONE buttons (while the setup screen shows; doneRect is null
-    // while there is no code) or on a tappable status line are ours; everything else stays with Garmin's own page controls.
-    function tapAction(showing as Boolean, statusKind as Number, x as Number, y as Number, skipRect as Array<Number>,
-                       doneRect as Array<Number> or Null, statusRect as Array<Number>) as Number {
+    // What does a tap at (x, y) do? Only taps on the Skip / Done buttons (while the setup screen shows; skipRect / doneRect
+    // are null when the screen has no such button) or in the profile area while it is tappable are ours; everything else stays with Garmin's
+    // own page controls.
+    function tapAction(showing as Boolean, areaTappable as Boolean, x as Number, y as Number,
+                       skipRect as Array<Number> or Null, doneRect as Array<Number> or Null, areaRect as Array<Number>) as Number {
         if (showing) {
-            if (inRect(x, y, skipRect)) {
+            if (skipRect != null && inRect(x, y, skipRect)) {
                 return TAP_SKIP;
             }
             return (doneRect != null && inRect(x, y, doneRect)) ? TAP_DONE : TAP_NONE;
         }
-        if ((statusKind == STATUS_ADD || statusKind == STATUS_WAIT) && inRect(x, y, statusRect)) {
+        if (areaTappable && inRect(x, y, areaRect)) {
             return TAP_OPEN;
         }
         return TAP_NONE;
     }
 
-    // Start of the window after Skip / DONE / seen (epoch s, the latest of the three stored times) and the paired flag
+    // Start of the window after Skip / Done / seen (epoch s, the latest of the three stored times) and the paired flag
     // as last stored by the foreground (readable in the background service too).
     function storedNum(key as String) as Number or Null {
         try {

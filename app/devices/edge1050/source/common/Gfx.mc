@@ -21,6 +21,7 @@ module Gfx {
     const HEART = 0xff3355;
     const SUNNY = 0xffdd00;
     const RAIN_TXT = 0x33ccff;
+    const HEADWIND = 0xff3b30;   // wind arrow against the rider (tailwind: GRADE[0])
     const GRADE = [0x22e06a, 0xc8f032, 0xffdd00, 0xff8f1f, 0xff3b30, 0xff2d95] as Array<Number>;
 
     // Safe area (docs/design-principles.md "Garmin overlays"): Garmin's pause frame (red / amber) eats the screen edges
@@ -171,17 +172,17 @@ module Gfx {
         dc.setPenWidth(1);
     }
 
-    // "OFF ROUTE" pill (top right). Drawn last; the layout below never moves. Same gap to the screen edge on the right
+    // "Off route" pill (top right). Drawn last; the layout below never moves. Same gap to the screen edge on the right
     // and on top (24 px = the pause frame + margin, see design-principles #11): right edge x 456, top y 24.
     function offRoute(dc as Dc, w as Number, h as Number, font as Graphics.FontType) as Void {
         dc.setColor(OFF, BG);
-        var tw = textW(dc, "OFF ROUTE", font);
+        var tw = textW(dc, "Off route", font);
         var pw = tw + 28;
         var x = SAFE_R - pw;   // right edge on the safe line
         dc.fillRoundedRectangle(x, SAFE_L, pw, 34, 8);
         // centred: horizontally by the text width (the font adds a trailing advance of ~2 px), vertically by the cap
         // height of the font (caps span baseline-16 .. baseline), pill centre y = 41
-        text(dc, x + pw / 2 - 1, SAFE_L + 17 + 7, font, "OFF ROUTE", BG, Graphics.TEXT_JUSTIFY_CENTER);
+        text(dc, x + pw / 2 - 1, SAFE_L + 17 + 7, font, "Off route", BG, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Small-field fallback: one big number (+ small label) in the built-in fonts.

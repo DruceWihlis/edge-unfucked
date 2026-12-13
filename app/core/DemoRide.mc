@@ -7,9 +7,13 @@ import Toybox.System;
 // the sun times), a synthetic heart-rate series driven by the gradient, and a 2 km off-course
 // detour in the middle (route position stands still while the odometer runs on).
 // Scenario string (resource DemoScenario): "loop" | "route:<f>" | "off" | "noroute[:<f>]" | "small:<f>" | "loading" | "toroute" | "wide:1" | "wide:2"
-// "loading": course selected, the Edge is not ready (0 m to go, off 0, name "--") -> spinner "LOADING ROUTE".
-// "toroute": rider 1.1 km from the course start, route matched provisionally by name -> "1.1 KM TO ROUTE".
-// "setup" | "setup-wait" | "setup-error" | "setup-phone": the pairing screen (fake code, example.org); "skipped" | "waiting" | "waiting-phone": the status line without a course; "noprofile": paired, course without a route.
+// "wind:<from-degrees>" (28 km/h, relative to the ride, 0 = in the face) | "wind-long" (worst case row) | "wind-none" | "wind-nohead"
+// (no heading yet): the ride of route:0.47 with that wind. Every other scenario has the default wind: 28 km/h from 20 deg right of ahead.
+// "minmax-big": the ride of route:0.47 with the highest / lowest point 4808 / 1035 m and a time left of about 12 h 45 m.
+// "loading": course selected, the Edge is not ready (0 m to go, off 0, name "--") -> the checklist ("Edge is loading the course").
+// "toroute": rider 1.1 km from the course start, route matched provisionally by name -> "1.1 km to route".
+// "steps-phone" | "steps-code" | "steps-done" | "steps-upload" | "steps-error" | "steps-gps" | "steps-course" | "steps-away" | "steps-upload-new" (paired, away from the course: "Elevation: tap for QR") | "steps-waiting-new" (the same after Done on the QR: "Elevation: countdown") | "steps-match": one state of the checklist each (the view sets pairing and course details).
+// "setup" | "setup-wait" | "setup-error" | "setup-phone": the pairing screen (fake code, example.org); "setup-paired": the same screen opened by a paired rider (QR for the next GPX); "skipped-paired": a paired rider skipped adding a route for the course ("Tap to add elevation"); "skipped" | "waiting" | "waiting-phone": the profile area without a course; "noprofile": paired, course without a route.
 // <f> in 0..1 = fixed fraction of the ride (screenshots). Fixed scenarios replay the ride in 30 s steps up to that
 // point so zone times, surges and the sparkline are filled exactly like on a real ride.
 // "loop" (default) runs at 500 m/s (~1 km per 2 s) and restarts at the end.
@@ -35,21 +39,37 @@ class DemoRide {
     var label as String = "loop";   // the scenario name as given (before "skipped" is mapped to "noroute")
     var fixed as Float = -1.0;
     var wideV as Number = 0;
+    var windMode as String = "";    // "", "wind", "wind-long", "wind-none", "wind-nohead"
+    var bigMinMax as Boolean = false;   // "minmax-big"
+    var windFrom as Number = 20;    // degrees right of ahead
     private var _e as Number = 0;        // simulated odometer, m
     private var _hrV as Float = 115.0;
     private var _placed as Boolean = false;
+    private var _sampled as Boolean = false;
 
     function initialize(text as String) {
         var parts = splitString(text, ":");
         scenario = parts[0];
         label = scenario;
         if (scenario.equals("skipped") || scenario.equals("waiting") || scenario.equals("waiting-phone")) {
-            scenario = "noroute";   // no course: "NO ROUTE" + the setup status line
+            scenario = "noroute";   // no course
+        } else if (scenario.find("steps-") == 0 || scenario.equals("setup-paired") || scenario.equals("skipped-paired")) {
+            scenario = "loading";   // course selected, the Edge is not ready; the view sets the rest (checklist states)
+        } else if (scenario.find("wind") == 0) {
+            windMode = scenario;
+            scenario = "route";
+            fixed = 0.47;
+            var d = (parts.size() > 1) ? parts[1].toNumber() : null;
+            windFrom = (d != null) ? d : windFrom;
+        } else if (scenario.equals("minmax-big")) {
+            bigMinMax = true;
+            scenario = "route";
+            fixed = 0.47;
         } else if (scenario.equals("noprofile")) {
             scenario = "route";     // a course on the way (the view then shows "no profile for this route")
             fixed = 0.3;
         }
-        if (parts.size() > 1) {
+        if (parts.size() > 1 && windMode.length() == 0) {
             var f = parts[1].toFloat();
             if (f != null) {
                 fixed = f;
@@ -102,6 +122,10 @@ class DemoRide {
             }
         }
         var stepM = (SPEED * STEP_MS / 1000).toNumber();
+        if (!_sampled) {   // at least the start sample, so "route:0.0" is a course at its start
+            _sampled = true;
+            sample(m, len, 0);
+        }
         while (_e < target) {
             _e = (_e + stepM > target) ? target : _e + stepM;
             sample(m, len, _e);
@@ -109,8 +133,25 @@ class DemoRide {
         return true;
     }
 
-    // Called right before drawing (after the view's own matching): force the "wide" scenario values.
+    // Called right before drawing (after the view's own matching): force the "wide" and wind scenario values.
     function post(m as RideModel) as Void {
+        var worst = windMode.equals("wind-long");
+        if (worst) {   // worst case for the status row
+            m.wTemp = -12;
+            m.wLo = -15;
+            m.wHi = -10;
+            m.wRain = 100;
+        }
+        var none = windMode.equals("wind-none");
+        m.wWind = none ? null : (worst ? 45.0 : 28.0) / 3.6;
+        m.wFrom = none ? null : windFrom;
+        m.wHead = windMode.equals("wind-nohead") ? null : 0;
+        m.windRefresh();
+        if (bigMinMax) {
+            m.routeHi = 4808;
+            m.routeLo = 1035;
+            m.remaining = 211000.0;
+        }
         if (isScenario("wide")) {
             m.approx = (wideV == 1);
             m.remaining = (wideV == 1) ? 69400.0 : 123400.0;
@@ -139,7 +180,7 @@ class DemoRide {
         var elapsed = (timer * STOPPED).toNumber();
         var dtd = null;
         if (onCourse && !isScenario("noroute")) {
-            dtd = (len - s).toFloat();
+            dtd = ((len - s < 1) ? 1 : len - s).toFloat();   // the Edge still reports a few metres at the finish
         }
         m.speed = 6.75;        // 24.3 km/h
         m.maxSpeed = 14.556;   // 52.4 km/h

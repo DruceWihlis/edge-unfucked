@@ -48,6 +48,37 @@ function testSunBeforeText(logger as Test.Logger) as Boolean {
 }
 
 (:test)
+function testSunNote(logger as Test.Logger) as Boolean {
+    var s = new SunTimes();
+    Test.assertEqualMessage(s.note(12.0), "", "no sun times");
+    s.valid = true;
+    s.dawn = 7.5;
+    s.rise = 8.0 + 28.0 / 60.0;
+    s.set = 17.0 + 18.0 / 60.0;
+    s.dusk = 18.0 + 8.0 / 60.0;
+    Test.assertEqualMessage(s.note(14.4), "17:18 sunset · 2h 54m of sun", "day");
+    Test.assertEqualMessage(s.note(17.5), "18:08 last light", "dusk");
+    Test.assertEqualMessage(s.note(22.0), "8:28 sunrise · in 10h 28m", "evening");
+    Test.assertEqualMessage(s.note(0.4), "8:28 sunrise · in 8h 4m", "after midnight");
+    Test.assertEqualMessage(s.note(22.43), "8:28 sunrise · in 10h 2m", "night");
+    return true;
+}
+
+(:test)
+function testNotes(logger as Test.Logger) as Boolean {
+    Test.assertEqualMessage(Fmt.ridingNote(4480000, 5080000), "88% riding · 10m stopped · 1h 25m total", "riding");
+    Test.assertEqualMessage(Fmt.ridingNote(0, 0), "--% riding · 0m stopped · 0m total", "start");
+    Test.assertEqualMessage(Fmt.ridingNote(1000, 5000), "20% riding · 0m stopped · 0m total", "short");
+    Test.assertEqualMessage(Fmt.ridingNote(45240000, 62460000), "72% riding · 4h 47m stopped · 17h 21m total", "longest");
+    Test.assertEqualMessage(Fmt.finishNote(15.85), "~15:51 finish", "finish");
+    Test.assertEqualMessage(Fmt.finishNote(26.5), "~2:30 finish", "after midnight");
+    Test.assertEqualMessage(Fmt.finishNote(null), "-- finish", "unknown finish");
+    Test.assertEqualMessage(Zones.hrNote(120, 168), "120 avg · 168 max", "heart note");
+    Test.assertEqualMessage(Zones.hrNote(0, 0), "-- avg · -- max", "no heart data");
+    return true;
+}
+
+(:test)
 function testFmt(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Fmt.hm(17.6166), "17:37", "hm");
     Test.assertEqualMessage(Fmt.hm(25.5), "1:30", "hm wraps");
@@ -199,6 +230,7 @@ function testRouteShape(logger as Test.Logger) as Boolean {
     Test.assertMessage(s.load("e1;5;EsEsFoFoEs", 4000), "load");
     Test.assertEqualMessage(s.count, 5, "count");
     Test.assertEqualMessage(s.ele[2], 160, "ele");
+    Test.assertMessage(s.minEle == 100 && s.maxEle == 160, "extremes of the samples");
     Test.assertEqualMessage(s.xs[4], 480, "x end");
     Test.assertMessage(s.ys[2] < s.ys[0], "higher elevation has smaller y");
     Test.assertEqualMessage(s.cols.size(), 4, "colours per interval");
@@ -213,5 +245,84 @@ function testWxFreshAndHms(logger as Test.Logger) as Boolean {
     Test.assertMessage(!Wx.fresh(1000, 1000 + 3 * 3600 + 1), "older than 3 h is stale");
     Test.assertMessage(!Wx.fresh(2000, 1000), "future timestamp is stale");
     Test.assertEqualMessage(Fmt.hmsOf(7, 5, 9), "07:05:09", "hmsOf");
+    return true;
+}
+
+// A profile of `len` m with no ascent (200 m steps, all deltas 0 = "A").
+function flatProfile(len as Number) as String {
+    var s = "v1;" + len + ";200;";
+    for (var i = 0; i < (len + 199) / 200; i++) {
+        s += "A";
+    }
+    return s;
+}
+
+// Garmin navigates the rider to the course: dtd is the length of its temporary path, off stays truthful.
+(:test)
+function testDtdAwayFromCourse(logger as Test.Logger) as Boolean {
+    // resume case: loop of 94449 m, rider ~400 m away, not started
+    var m = new RideModel();
+    m.loadRoute(flatProfile(94449), null, null, null);
+    Test.assertEqualMessage(m.profile.length(), 94449, "profile length");
+    m.offDist = 395.3;
+    m.update(1000, 1000, 0.0, 0, 958.1, null, 12.0);
+    Test.assertMessage(!m.hasCourse && !m.approx && m.remaining == null, "resume: not joined");
+    Test.assertMessage(m.dtdRaw == 0, "resume: dtdRaw is 0, not " + m.dtdRaw);
+    Test.assertMessage(m.dtdSeen != null && m.dtdSeen == 958.1, "the reported value is kept for the log");
+    m.setRoutePos(0, true);
+    Test.assertEqualMessage(m.routeFraction(), 0.0, "0% done");
+    Test.assertMessage(m.remaining == 94449, "whole route ahead");
+    // evening case: 2.6 km away, dtd looks like a position on the course
+    var e = new RideModel();
+    e.offDist = 2541.8;
+    e.update(1000, 1000, 0.0, 0, 70130.0, null, 12.0);
+    Test.assertMessage(!e.hasCourse && e.remaining == null, "evening: not joined");
+    // a real join
+    m.offDist = 20.0;
+    m.update(2000, 2000, 10.0, 0, 94400.0, null, 12.0);
+    Test.assertMessage(m.hasCourse && !m.approx, "joined");
+    Test.assertMessage(m.remaining == 94400.0, "remaining " + m.remaining);
+    return true;
+}
+
+(:test)
+function testDtdDetourAfterJoin(logger as Test.Logger) as Boolean {
+    var m = new RideModel();
+    m.offDist = 5.0;
+    m.update(1000, 1000, 40000.0, 0, 50000.0, null, 12.0);
+    Test.assertMessage(m.hasCourse && !m.approx, "on course");
+    m.offDist = 400.0;
+    m.update(2000, 2000, 40500.0, 0, 700.0, null, 12.0);
+    Test.assertMessage(m.approx && m.lastDtd() == 50000.0, "detour: frozen, estimate " + m.lastDtd());
+    Test.assertMessage(m.remaining == 49500.0, "estimate " + m.remaining);
+    m.offDist = 10.0;
+    m.update(3000, 3000, 41000.0, 0, 49000.0, null, 12.0);
+    Test.assertMessage(!m.approx && m.remaining == 49000.0, "back on the course: exact");
+    return true;
+}
+
+(:test)
+function testDtdTrustedHysteresis(logger as Test.Logger) as Boolean {
+    var m = new RideModel();
+    Test.assertMessage(m.dtdTrusted(1000.0, 80.0, true), "joined: 80 m is still on it");
+    Test.assertMessage(!m.dtdTrusted(1000.0, 120.0, true), "joined: 120 m is away");
+    Test.assertMessage(!m.dtdTrusted(1000.0, 80.0, false), "not joined: 80 m is not on it");
+    Test.assertMessage(m.dtdTrusted(1000.0, 40.0, false), "not joined: 40 m is");
+    Test.assertMessage(m.dtdTrusted(1000.0, null, false), "no off distance: trusted");
+    Test.assertMessage(!m.dtdTrusted(0.0, 0.0, true) && !m.dtdTrusted(null, 0.0, true), "0 / null: nothing to trust");
+    return true;
+}
+
+(:test)
+function testUnjoin(logger as Test.Logger) as Boolean {
+    var m = new RideModel();
+    m.update(1000, 1000, 100.0, 0, 5000.0, null, 12.0);
+    m.update(2000, 2000, 600.0, 0, 0.0, null, 12.0);
+    Test.assertMessage(m.hasCourse && m.approx, "joined, then away");
+    m.unjoin();
+    Test.assertMessage(!m.hasCourse && !m.approx && m.remaining == null, "forgotten");
+    Test.assertMessage(m.lastDtd() == 0, "last dtd 0");
+    m.update(3000, 3000, 700.0, 0, 0.0, null, 12.0);
+    Test.assertMessage(!m.hasCourse && m.remaining == null, "stays out until a new dtd");
     return true;
 }
