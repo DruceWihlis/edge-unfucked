@@ -36,7 +36,7 @@ SERVER_SRC := gen/route/source/ServerConfig.mc
 # SERVER_URL=https://host, or SERVER_URL= (empty) to build with the network feature off.
 SERVER_URL ?= https://edge-unfucked.up.railway.app
 RELEASE_DIR := release
-# Demo scenario (only used by demo builds): loop | setup | setup-wait | setup-error | setup-phone | route:0.47 | route:0.08 (early ride) | off | noroute | small:0.45
+# Demo scenario (only used by demo builds): loop | setup | setup-wait | setup-error | setup-phone | waiting | waiting-phone | skipped | noprofile | route:0.47 | route:0.08 (early ride) | off | noroute | small:0.45
 DEMO ?= loop
 
 .PHONY: all check release route-resource fonts test test-py test-mc clean build-all demo-all sideload-all sideload-demo-all \

@@ -32,12 +32,13 @@ Big numbers. Black background. Colour only when it means something. Readable at 
 Each screen is a full-page data field. Heart and Daylight just work. Route works too, but needs one extra step if you
 want the elevation profile:
 
-1. Open the Route page on your Edge and scan the QR code. No account, no password.
+1. Open the Route page on your Edge, scan the QR code and tap **Done**. No account, no password.
 2. Upload the GPX of your route.
 3. Start the same route on your Edge. The profile usually shows up within 5 minutes, with your phone nearby.
    (Garmin lets apps check for new data only once every 5 minutes. We would love it to be instant too.)
 
-Don't care? Tap **Skip**. Everything else works without it.
+Don't care? Tap **Skip**. Everything else works without it. The QR code never pops up again by itself; tap the empty
+profile area if you change your mind.
 
 | On the Edge | On your phone |
 |:---:|:---:|

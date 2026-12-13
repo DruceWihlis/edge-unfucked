@@ -109,7 +109,7 @@ def pair_page(nonce, error=""):
 def routes_page(nonce, routes, connected=False, uploaded=False):
     top = ""
     if connected:
-        top = '<p class="ok">Connected. If your Edge still shows the QR code, just tap Skip.</p>'
+        top = '<p class="ok">Connected. If your Edge still shows the QR code, just tap Done.</p>'
     if uploaded:
         top = ('<div class="note"><p>Your route will usually show up on your Edge within 5 minutes. Keep your phone nearby.</p>'
                '<p><small>Garmin lets apps check for new data only once every 5 minutes.</small></p>'

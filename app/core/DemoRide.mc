@@ -9,7 +9,7 @@ import Toybox.System;
 // Scenario string (resource DemoScenario): "loop" | "route:<f>" | "off" | "noroute[:<f>]" | "small:<f>" | "loading" | "toroute" | "wide:1" | "wide:2"
 // "loading": course selected, the Edge is not ready (0 m to go, off 0, name "--") -> spinner "LOADING ROUTE".
 // "toroute": rider 1.1 km from the course start, route matched provisionally by name -> "1.1 KM TO ROUTE".
-// "setup" | "setup-wait" | "setup-error" | "setup-phone": the pairing screen (fake code, example.org); "skipped": setup refused, no course.
+// "setup" | "setup-wait" | "setup-error" | "setup-phone": the pairing screen (fake code, example.org); "skipped" | "waiting" | "waiting-phone": the status line without a course; "noprofile": paired, course without a route.
 // <f> in 0..1 = fixed fraction of the ride (screenshots). Fixed scenarios replay the ride in 30 s steps up to that
 // point so zone times, surges and the sparkline are filled exactly like on a real ride.
 // "loop" (default) runs at 500 m/s (~1 km per 2 s) and restarts at the end.
@@ -18,6 +18,7 @@ import Toybox.System;
 module DemoSetup {
     const CODE = "HX7K2P";
     const SITE = "example.org";
+    const REAL_SITE = "edge-unfucked.up.railway.app";
     const QR = "29;1fca987f10537a41174ad55d1740e05d1754405d104a87411fd5557f000edc00154161121523604915528c7712062d921d5e1fcb1f85bcc903c67cbb12b2d9aa1ee061cb043a6dcd15fe85d30828283a16fe15f00011b9171fc8775b104bd919175565f01741e194175d8a391046a3421fdf9333";
 }
 
@@ -42,8 +43,11 @@ class DemoRide {
         var parts = splitString(text, ":");
         scenario = parts[0];
         label = scenario;
-        if (scenario.equals("skipped")) {
-            scenario = "noroute";   // setup refused, no course: "NO ROUTE" + the way back
+        if (scenario.equals("skipped") || scenario.equals("waiting") || scenario.equals("waiting-phone")) {
+            scenario = "noroute";   // no course: "NO ROUTE" + the setup status line
+        } else if (scenario.equals("noprofile")) {
+            scenario = "route";     // a course on the way (the view then shows "no profile for this route")
+            fixed = 0.3;
         }
         if (parts.size() > 1) {
             var f = parts[1].toFloat();

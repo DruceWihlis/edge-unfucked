@@ -540,6 +540,6 @@ def test_page_copy_and_fragment_script():
     assert "location.hash" in t and "replaceState" in t and ".submit(" not in t and ".click(" not in t
     d, c = paired_browser()
     t = c.get("/?connected=1").text
-    assert "Connected. If your Edge still shows the QR code, just tap Skip." in t and "Switch to this Edge" in t
+    assert "Connected. If your Edge still shows the QR code, just tap Done." in t and "Switch to this Edge" in t
     assert "Start the same route on your Edge." in c.get("/?uploaded=1").text
     assert "1050" not in client().get("/privacy").text

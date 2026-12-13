@@ -6,12 +6,16 @@ import Toybox.Time;
 
 // Full-screen setup / pairing screen of the Route field (480x800, everything inside the safe area):
 // caption, one line why, QR (black on white, quiet zone 4 modules, integer module size, as large as fits), the pairing
-// code in big digits, the site address and one full-width SKIP button. Before the first server reply it shows a spinner
+// code in big digits, the site address and SKIP (grey) and DONE (accent) buttons; without a code only a full-width SKIP. Before the first server reply it shows a spinner
 // and "Getting your code"; without a phone link "Connect your phone", after a failed fetch "Couldn't reach the server"
 // with a live countdown and the error code. Logic: SetupLogic / SetupModel.
 module SetupScreen {
     // Tap areas [x, y, w, h] in screen pixels: the Skip button with the hint under it, and the "tap to add profile" hint.
-    const SKIP_RECT = [24, 630, 432, 130] as Array<Number>;
+    // SKIP alone is full width; with a code on screen SKIP (grey, left) and DONE (accent, right) share the row with a 24 px
+    // gap that belongs to neither tap area.
+    const SKIP_FULL = [24, 630, 432, 130] as Array<Number>;
+    const SKIP_L = [24, 630, 204, 130] as Array<Number>;
+    const DONE_R = [252, 630, 204, 130] as Array<Number>;
     const HINT_RECT = [24, 140, 432, 100] as Array<Number>;
     const BTN_Y = 636;
     const BTN_H = 76;
@@ -50,10 +54,19 @@ module SetupScreen {
             drawWait(dc, fLbl, m);
         }
         dc.setColor(0x262626, Gfx.BG);
-        dc.fillRoundedRectangle(24, BTN_Y, 432, BTN_H, 16);
-        Gfx.text(dc, 240, BTN_Y + BTN_H / 2 + 14, fBtn, "SKIP", Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, 240, BTN_Y + BTN_H + 34, fLbl, "Everything else works without it", Gfx.SUBTLE,
-                 Graphics.TEXT_JUSTIFY_CENTER);
+        if (st == 2) {
+            dc.fillRoundedRectangle(24, BTN_Y, 204, BTN_H, 16);
+            Gfx.text(dc, 126, BTN_Y + BTN_H / 2 + 14, fBtn, "SKIP", Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+            dc.setColor(Gfx.DIST, Gfx.BG);
+            dc.fillRoundedRectangle(252, BTN_Y, 204, BTN_H, 16);
+            Gfx.text(dc, 354, BTN_Y + BTN_H / 2 + 14, fBtn, "DONE", Gfx.BG, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, 240, BTN_Y + BTN_H + 34, fLbl, "Scanned it? Tap Done", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+        } else {
+            dc.fillRoundedRectangle(24, BTN_Y, 432, BTN_H, 16);
+            Gfx.text(dc, 240, BTN_Y + BTN_H / 2 + 14, fBtn, "SKIP", Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, 240, BTN_Y + BTN_H + 34, fLbl, "Everything else works without it", Gfx.SUBTLE,
+                     Graphics.TEXT_JUSTIFY_CENTER);
+        }
     }
 
     // Black modules on a white square, centred in the QR area; the quiet zone (4 modules) is part of the white square.

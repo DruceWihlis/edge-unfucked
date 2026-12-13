@@ -6,24 +6,114 @@ import Toybox.Lang;
 (:background)
 module SetupLogic {
     const FETCH_S = 300;      // fetch every 5 min: the shortest interval Connect IQ allows for background events
-    const WINDOW_S = 3600;    // after Skip the server is still contacted for this long (a pairing in progress)
+    const WINDOW_S = 3600;    // after Skip / DONE / seen the server is still contacted for this long (a pairing in progress)
 
     const TAP_NONE = 0;
     const TAP_SKIP = 1;
-    const TAP_OPEN = 2;       // the "tap to add profile" hint
+    const TAP_OPEN = 2;       // the status line in the profile area: opens the setup screen
+    const TAP_DONE = 3;
 
-    const HINT_NONE = 0;
-    const HINT_ADD = 1;       // "TAP TO ADD PROFILE": opens the setup screen
-    const HINT_UPLOAD = 2;    // "Upload this route at <site>": already paired, nothing to tap
+    // What the rider has done with the setup screen. The latest of the stored `skip` / `done` / `seen` times wins.
+    const ACK_NONE = 0;       // never seen it
+    const ACK_SEEN = 1;       // a code was on screen for SEEN_S (or the rider reopened it): never opens by itself again
+    const ACK_DONE = 2;       // tapped DONE: "I scanned it, continue in the background"
+    const ACK_SKIP = 3;
 
-    // Full-screen setup screen: only in pairing mode, before pairing, not skipped, and only before the activity timer
-    // ever started (`forced` = the rider asked for it with the hint, even mid-ride).
-    function showSetup(urlSet as Boolean, paired as Boolean, skipped as Boolean,
-                       timerSeen as Boolean, forced as Boolean) as Boolean {
-        return urlSet && !paired && !skipped && (forced || !timerSeen);
+    const SEEN_S = 5;         // seconds a code must be on screen to count as seen
+    const DRAW_GAP_MS = 3000; // longer without a draw: the screen was not on show in between
+
+    // The quiet status in the profile area (at most two lines).
+    const STATUS_NONE = 0;
+    const STATUS_ADD = 1;     // "TAP TO ADD PROFILE" (tap opens setup)
+    const STATUS_WAIT = 2;    // "WAITING FOR YOUR ROUTE" + next check / phone (tap opens setup)
+    const STATUS_UPLOAD = 3;  // paired, no profile for this course: where to upload (text only)
+
+    function ackKind(skipAt as Number or Null, doneAt as Number or Null, seenAt as Number or Null) as Number {
+        var kind = ACK_NONE;
+        var at = -1;
+        if (seenAt != null) {
+            kind = ACK_SEEN;
+            at = seenAt;
+        }
+        if (doneAt != null && doneAt >= at) {
+            kind = ACK_DONE;
+            at = doneAt;
+        }
+        if (skipAt != null && skipAt >= at) {
+            kind = ACK_SKIP;
+        }
+        return kind;
     }
 
-    // May the background contact the server now? Always while not skipped or once paired; after Skip only for WINDOW_S (skipAt = epoch seconds of the Skip).
+    // Start of the 1 h window (epoch s) or null.
+    function ackAt(skipAt as Number or Null, doneAt as Number or Null, seenAt as Number or Null) as Number or Null {
+        var at = null;
+        var all = [skipAt, doneAt, seenAt] as Array<Number or Null>;
+        for (var i = 0; i < 3; i++) {
+            var v = all[i];
+            if (v != null && (at == null || v > at)) {
+                at = v;
+            }
+        }
+        return at;
+    }
+
+    function windowOpen(winAt as Number or Null, now as Number) as Boolean {
+        return winAt != null && now >= winAt && now - winAt < WINDOW_S;
+    }
+
+    // May the setup screen open by itself? Only for a rider who has not seen it yet, not paired, before the activity
+    // timer ever ran in this field. Re-creating the field, a restart or a 401 re-registration change none of the inputs
+    // (the ack is stored), so once seen it never opens again by itself.
+    function autoOpen(urlSet as Boolean, paired as Boolean, ack as Number, timerSeen as Boolean) as Boolean {
+        return urlSet && !paired && ack == ACK_NONE && !timerSeen;
+    }
+
+    // Since when (ms) has a code been on screen without a gap? prev = earlier value, last = time of the previous draw.
+    function seenSince(prev as Number or Null, last as Number, now as Number, hasCode as Boolean) as Number or Null {
+        if (!hasCode) {
+            return null;
+        }
+        if (prev == null || now - last > DRAW_GAP_MS) {
+            return now;
+        }
+        return prev;
+    }
+
+    function seenEnough(since as Number or Null, now as Number) as Boolean {
+        return since != null && now - since >= SEEN_S * 1000;
+    }
+
+    // Which status line (see STATUS_*). noProfile = a course is active and no uploaded route matches.
+    function status(urlSet as Boolean, paired as Boolean, ack as Number, winAt as Number or Null, now as Number,
+                    noProfile as Boolean, showing as Boolean) as Number {
+        if (!urlSet || showing) {
+            return STATUS_NONE;
+        }
+        if (paired) {
+            return noProfile ? STATUS_UPLOAD : STATUS_NONE;
+        }
+        if (ack == ACK_NONE) {
+            return noProfile ? STATUS_ADD : STATUS_NONE;
+        }
+        if (ack == ACK_SKIP) {
+            return STATUS_ADD;
+        }
+        return windowOpen(winAt, now) ? STATUS_WAIT : STATUS_ADD;
+    }
+
+    // Second line of the waiting status: the countdown only while a fetch is really scheduled.
+    function waitSub(phone as Boolean, scheduled as Boolean, secs as Number) as String {
+        if (!phone) {
+            return "Connect your phone \u00b7 tap for QR";
+        }
+        if (scheduled) {
+            return "Next check in " + FetchSchedule.countdown(secs) + " \u00b7 tap for QR";
+        }
+        return "Tap for QR";
+    }
+
+    // May the background contact the server now? Always while nothing was acknowledged or once paired; after Skip / DONE / seen only for WINDOW_S (skipAt = start of that window, epoch s).
     function fetchAllowed(urlSet as Boolean, paired as Boolean, skipAt as Number or Null,
                           now as Number) as Boolean {
         if (!urlSet) {
@@ -43,18 +133,6 @@ module SetupLogic {
     // Can the server ever deliver routes for this device? (A paired device.)
     function expectsRoutes(urlSet as Boolean, paired as Boolean) as Boolean {
         return urlSet && paired;
-    }
-
-    // The quiet line in the empty profile area. `noProfile` = a course is active and has no profile.
-    function hint(urlSet as Boolean, paired as Boolean, skipped as Boolean, noProfile as Boolean,
-                  showing as Boolean) as Number {
-        if (!urlSet || showing) {
-            return HINT_NONE;
-        }
-        if (paired) {
-            return noProfile ? HINT_UPLOAD : HINT_NONE;
-        }
-        return (skipped || noProfile) ? HINT_ADD : HINT_NONE;
     }
 
     // What the setup screen shows before a code exists: 2 = code, 3 = phone not connected, 1 = the last fetch failed
@@ -81,27 +159,35 @@ module SetupLogic {
         return x >= rect[0] && x < rect[0] + rect[2] && y >= rect[1] && y < rect[1] + rect[3];
     }
 
-    // What does a tap at (x, y) do? Only taps on the Skip area (while the setup screen shows) or on the hint (when it
-    // is the tappable one) are ours; everything else stays with Garmin's own page controls.
-    function tapAction(showing as Boolean, hintKind as Number, x as Number, y as Number, skipRect as Array<Number>,
-                       hintRect as Array<Number>) as Number {
+    // What does a tap at (x, y) do? Only taps on the SKIP / DONE buttons (while the setup screen shows; doneRect is null
+    // while there is no code) or on a tappable status line are ours; everything else stays with Garmin's own page controls.
+    function tapAction(showing as Boolean, statusKind as Number, x as Number, y as Number, skipRect as Array<Number>,
+                       doneRect as Array<Number> or Null, statusRect as Array<Number>) as Number {
         if (showing) {
-            return inRect(x, y, skipRect) ? TAP_SKIP : TAP_NONE;
+            if (inRect(x, y, skipRect)) {
+                return TAP_SKIP;
+            }
+            return (doneRect != null && inRect(x, y, doneRect)) ? TAP_DONE : TAP_NONE;
         }
-        if (hintKind == HINT_ADD && inRect(x, y, hintRect)) {
+        if ((statusKind == STATUS_ADD || statusKind == STATUS_WAIT) && inRect(x, y, statusRect)) {
             return TAP_OPEN;
         }
         return TAP_NONE;
     }
 
-    // The Skip time and the paired flag as last stored by the foreground (readable in the background service too).
-    function storedSkip() as Number or Null {
+    // Start of the window after Skip / DONE / seen (epoch s, the latest of the three stored times) and the paired flag
+    // as last stored by the foreground (readable in the background service too).
+    function storedNum(key as String) as Number or Null {
         try {
-            var v = Application.Storage.getValue("skip");
+            var v = Application.Storage.getValue(key);
             return (v instanceof Number) ? v : null;
         } catch (e) {
             return null;
         }
+    }
+
+    function storedWindow() as Number or Null {
+        return ackAt(storedNum("skip"), storedNum("done"), storedNum("seen"));
     }
 
     function storedPaired() as Boolean {

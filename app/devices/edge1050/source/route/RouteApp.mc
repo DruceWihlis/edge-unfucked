@@ -39,14 +39,29 @@ class RouteApp extends Application.AppBase {
     function scheduleFetch() as Void {}
 
     private function fetchAllowed(now as Number) as Boolean {
-        return SetupLogic.fetchAllowed(ServerConfig.URL.length() > 0, SetupLogic.storedPaired(), SetupLogic.storedSkip(), now);
+        return SetupLogic.fetchAllowed(ServerConfig.URL.length() > 0, SetupLogic.storedPaired(), SetupLogic.storedWindow(), now);
     }
 
     // The next moment (epoch s) a fetch can happen: never earlier than the last event + 5 min.
     (:nodemo)
     function nextTryAt() as Number {
+        var reg = Background.getTemporalEventRegisteredTime();
+        if (reg instanceof Time.Moment) {
+            return reg.value();
+        }
         var last = Background.getLastTemporalEventTime();
         return FetchSchedule.nextAllowed((last == null) ? null : last.value(), Time.now().value());
+    }
+
+    // Is a fetch really scheduled (an event is registered)?
+    (:nodemo)
+    function scheduled() as Boolean {
+        return Background.getTemporalEventRegisteredTime() != null;
+    }
+
+    (:demo)
+    function scheduled() as Boolean {
+        return false;
     }
 
     (:demo)
@@ -195,7 +210,7 @@ class RouteServiceDelegate extends System.ServiceDelegate {
     // GET /v1/routes with the stored device token; without one first POST /v1/devices, then (same run) GET /v1/routes with the new token. The parsed reply goes to the foreground
     // unchanged (not copied here: background memory is 32 KB).
     function onTemporalEvent() as Void {
-        if (!SetupLogic.fetchAllowed(ServerConfig.URL.length() > 0, SetupLogic.storedPaired(), SetupLogic.storedSkip(), Time.now().value())) {
+        if (!SetupLogic.fetchAllowed(ServerConfig.URL.length() > 0, SetupLogic.storedPaired(), SetupLogic.storedWindow(), Time.now().value())) {
             Background.exit({"t" => "idle"});
             return;
         }

@@ -61,8 +61,11 @@ class RouteView extends EpField {
     (:demo)
     private function demoSetup() as Void {
         var s = demoScenario();
+        var now = Time.now().value();
         _su.persist = false;
         _su.skipAt = null;
+        _su.doneAt = null;
+        _su.seenAt = null;
         _su.paired = false;
         _su.netErr = false;
         _su.code = null;
@@ -70,37 +73,70 @@ class RouteView extends EpField {
         _su.urlSet = true;
         _su.ready = true;
         _su.timerSeen = true;
-        _su.forced = false;
+        _su.opened = false;
+        _su.byTap = false;
+        _su.phone = true;
+        _su.sched = false;
         if (s.equals("setup") || s.equals("setup-wait") || s.equals("setup-error") || s.equals("setup-phone")) {
-            _su.forced = true;
+            _su.opened = true;
+            _su.byTap = true;
             _su.netErr = s.equals("setup-error");
             _su.errCode = s.equals("setup-error") ? -104 : null;
             _su.phone = !s.equals("setup-phone");
-            _su.nextAt = Time.now().value() + 272;
+            _su.nextAt = now + 272;
         } else if (s.equals("skipped")) {
             _su.skipAt = 1;
+        } else if (s.equals("waiting") || s.equals("waiting-phone")) {
+            _su.doneAt = now - 60;     // DONE a minute ago: inside the 1 h window
+            _su.phone = s.equals("waiting");
+            _su.sched = true;
+            _su.nextAt = now + 130;
+        } else if (s.equals("noprofile")) {
+            _su.paired = true;         // paired, but nothing matches this course
+            _su.apply(null, DemoSetup.REAL_SITE, null, true);
+            _su.sched = true;
+            _su.nextAt = now + 130;
         } else {
             _su.urlSet = false;   // the other scenarios show the screen as it is for a build without a server
         }
         if (s.equals("setup")) {
-            _su.apply(DemoSetup.CODE, DemoSetup.SITE, DemoSetup.QR, false);
+            _su.apply(DemoSetup.CODE, DemoSetup.REAL_SITE, DemoSetup.QR, false);
+        }
+    }
+
+    // Demo "noprofile": a course is active and no uploaded route matches it.
+    (:demo)
+    private function demoNoProfile() as Void {
+        if (demoScenario().equals("noprofile")) {
+            _cur = null;
+            _m.loadRoute(null, null);
+            _active = true;
+            _noProf = true;
         }
     }
 
     (:nodemo)
+    private function demoNoProfile() as Void {}
+
+    (:nodemo)
     private function demoSetup() as Void {}
 
-    // Tap at (x, y) in screen pixels. true = handled (Skip, or the "tap to add profile" hint), false = not ours.
+    // Tap at (x, y) in screen pixels. true = handled (SKIP, DONE, or the status line in the profile area), false = not ours.
     function onTapAt(x as Number, y as Number) as Boolean {
-        var a = SetupLogic.tapAction(_su.show(), _su.hint(_active && _noProf), x, y, SetupScreen.SKIP_RECT,
+        var now = Time.now().value();
+        var two = _su.state() == 2;   // a code is shown: SKIP and DONE side by side
+        var a = SetupLogic.tapAction(_su.show(), _su.status(_active && _noProf, now), x, y,
+                                     two ? SetupScreen.SKIP_L : SetupScreen.SKIP_FULL, two ? SetupScreen.DONE_R : null,
                                      SetupScreen.HINT_RECT);
         if (a == SetupLogic.TAP_NONE) {
             return false;
         }
         if (a == SetupLogic.TAP_SKIP) {
-            _su.skip(Time.now().value());
+            _su.skip(now);
+        } else if (a == SetupLogic.TAP_DONE) {
+            _su.done(now);
         } else {
-            _su.reopen();
+            _su.reopen(now);
         }
         syncFetch(a == SetupLogic.TAP_OPEN);
         WatchUi.requestUpdate();
@@ -111,7 +147,9 @@ class RouteView extends EpField {
     (:nodemo)
     private function liveSetup() as Void {
         _su.phone = System.getDeviceSettings().phoneConnected;
-        _su.nextAt = (Application.getApp() as RouteApp).nextTryAt();
+        var app = Application.getApp() as RouteApp;
+        _su.nextAt = app.nextTryAt();
+        _su.sched = app.scheduled();
         var st = _su.state();
         if (st != _lastSetupState) {
             _lastSetupState = st;
@@ -136,10 +174,7 @@ class RouteView extends EpField {
         var r = EpField.compute(info);
         readPosition(info);
         var now = System.getTimer();
-        if (_m.timerMs > 0) {
-            _su.timerSeen = true;
-        }
-        _su.ready = true;
+        _su.tick(_m.timerMs > 0);
         _ticks++;
         syncFetch(false);      // once per second: the phone link decides when an event is registered
         liveSetup();
@@ -182,6 +217,7 @@ class RouteView extends EpField {
             pos = (pos < 0) ? 0 : ((pos > len) ? len : pos);
         }
         _m.setRoutePos(pos, pre);
+        demoNoProfile();
         logState();
         return r;
     }
@@ -376,19 +412,33 @@ class RouteView extends EpField {
             _fBtn = WatchUi.loadResource(Rez.Fonts.b40) as Graphics.FontType;
             _setupFonts = true;
         }
+        _su.drawn(System.getTimer(), Time.now().value());
         SetupScreen.draw(dc, _su, _fLbl, _fSub, _fCode, _fBtn);
     }
 
-    // The quiet line under "NO ROUTE" / "NO PROFILE FOR THIS ROUTE": the way back to the setup screen, or (already paired)
-    // where to upload this route.
+    // The quiet status (at most two lines, grey) in the profile area: the way back to the setup screen, the wait for the
+    // first route, or (already paired) where to upload this course. A matched profile never reaches this.
     private function drawHint(dc as Dc, base as Number) as Void {
-        var h = _su.hint(_active && _noProf);
-        if (h == SetupLogic.HINT_ADD) {
+        var now = Time.now().value();
+        var h = _su.status(_active && _noProf, now);
+        var secs = _su.nextAt - now;
+        if (h == SetupLogic.STATUS_ADD) {
             Gfx.text(dc, 240, base, _fLbl, "TAP TO ADD PROFILE", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
-        } else if (h == SetupLogic.HINT_UPLOAD) {
+        } else if (h == SetupLogic.STATUS_WAIT) {
+            Gfx.text(dc, 240, base, _fLbl, "WAITING FOR YOUR ROUTE", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, 240, base + 30, _fLbl, SetupLogic.waitSub(_su.phone, _su.sched, secs), Gfx.SUBTLE,
+                     Graphics.TEXT_JUSTIFY_CENTER);
+        } else if (h == SetupLogic.STATUS_UPLOAD) {
             var site = _su.site;
-            Gfx.text(dc, 240, base, _fLbl, (site != null) ? "Upload this route at " + site : "Upload this route on the site",
-                     Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+            var up = (site != null) ? "Upload it at " + site : "Upload it on the site";
+            if (Gfx.textW(dc, up, _fLbl) > 432 && site != null) {
+                up = "Upload at " + site;
+            }
+            Gfx.text(dc, 240, base, _fLbl, up, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+            if (_su.sched) {
+                Gfx.text(dc, 240, base + 30, _fLbl, "Next check in " + FetchSchedule.countdown(secs), Gfx.SUBTLE,
+                         Graphics.TEXT_JUSTIFY_CENTER);
+            }
         }
     }
 

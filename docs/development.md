@@ -16,7 +16,7 @@ layout of one Edge model, `server/` the route server, `tools/` build and test sc
 6. Demo builds (`make demo-all`, optional `DEMO=<scenario>`; `make sideload-demo-all`): ignore real data and play a synthetic
    ride along the synthetic demo route (`tools/testdata/demo.gpx`, the default GPX of demo builds; 6 Dec, 13:00 start, synthetic HR, 2 km off-route detour in the middle).
    Scenarios: `loop` (default, ~1 km per 2 s), `route:0.47` (fixed point of the ride), `route:0.08` (early ride, <20 min),
-   `off`, `noroute`, `small:0.45`; setup screen: `setup`, `setup-wait`, `setup-error`, `setup-phone`. Normal builds contain no demo code (`:demo` annotation).
+   `off`, `noroute`, `small:0.45`; setup screen: `setup` (code + SKIP/DONE), `setup-wait`, `setup-error`, `setup-phone`; status line: `waiting`, `waiting-phone`, `skipped`, `noprofile`. Taps on the demo screens work like on the Edge (nothing is stored). Normal builds contain no demo code (`:demo` annotation).
 7. Screenshots: `bash tools/sim_shot.sh bin/EdgeUnfuckedDemo-Route.prg shot.png` (own Xvfb + simulator, 480x800 PNG).
 8. Route server: `server/` (FastAPI; see `server/README.md`). `make server-test`, `make server-run` (`server/.env` is optional;
    see `server/.env.example`). Normal, sideload and release builds bake the server URL `SERVER_URL`

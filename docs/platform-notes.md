@@ -51,6 +51,12 @@ API 6.0.0.
   `Moment` earlier than that throws). If the flag never turns true (e.g. it is wrong although the phone is connected),
   it tries anyway after 60 s, so nobody gets stuck. `Background.getTemporalEventRegisteredTime()` tells whether an
   event is pending. The rules are `app/pairing/FetchSchedule.mc`.
+- The pairing state is stored by the foreground in `Application.Storage` and read by the background service too:
+  `skip`, `done`, `seen` (epoch seconds, only the newest is kept; `skip` is also what earlier versions wrote, so an old
+  install reads as "skipped"), `su` (last pairing info), `dev` (device token). A selected course re-creates the data
+  field and loses all object state, so "the rider has seen the setup screen" must live in Storage, not in the view.
+  A code counts as seen after 5 s of uninterrupted drawing (`onUpdate`), not after 5 s of `compute()`, because the field
+  may be computing on a page that is not on screen.
 - Marking the AppBase `(:background)` produces "not available in all scopes" warnings for foreground code; mark the
   foreground methods `(:typecheck(false))`. Never call view code from the service delegate.
 - A background service can read `Application.Storage` and make several web requests in one run (POST, then GET).

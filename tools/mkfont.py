@@ -37,7 +37,7 @@ FONTS = [
     ("c23", BARL, 23, "AGMVX", -2),   # AVG / MAX captions: l23 with tight letters (no kerning on the device)
     ("s22", BARL, 22, ASCII, 0),
     ("q84", COND, 84, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 3),   # setup screen: pairing code (letters + digits)
-    ("b40", BARL, 40, "SKIP", 1),                                   # setup screen: the Skip button
+    ("b40", BARL, 40, "SKIPDONE", 1),                                   # setup screen: the Skip and Done buttons
 ]
 
 

@@ -86,11 +86,18 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     that 24 px safe margin) and may overlap the profile.
 
 ## Setup screen (before the ride)
-29. **Nobody is forced.** The setup screen has one full-width SKIP button (at least 72 px high, with the grey line
-    "Everything else works without it") that works in every state, and it appears only before the activity timer has
-    ever run and while not paired and not skipped. Skip is remembered across restarts. The way back is a quiet grey
-    line in the empty profile area ("TAP TO ADD PROFILE"); once paired it only says where to upload ("Upload this route
-    at <site>"), without a tap.
+29. **Ask once, then stay quiet.** The setup screen opens by itself only until the rider has seen it: a code on
+    screen for 5 s, or a tap on SKIP or DONE, counts as seen and is stored. After that it never opens by itself again:
+    not when the field is reopened, not when a course is selected (that re-creates the field), not after a restart or a
+    401 re-registration, and never once the timer has run. From then on only a quiet status line in the profile area
+    (grey, at most two lines, same place as before) says what is going on, and a tap on it opens the screen again
+    (which restarts the 1 h window). A matched profile always wins over every status line. Status table (not paired
+    unless noted): after DONE or only seen, inside the 1 h window = "WAITING FOR YOUR ROUTE" / "Next check in 2:10 ·
+    tap for QR" (the countdown only while a fetch is really scheduled; no phone = "Connect your phone · tap for QR");
+    skipped, or the window is over = "TAP TO ADD PROFILE"; paired with an active course and no matching route =
+    "Upload it at <site>" / "Next check in 2:10" (text only); paired without a course = nothing. SKIP and DONE never
+    claim success: DONE only means "I scanned it, continue in the background" and fetching goes on every 5 min for 1 h.
+    The rules are pure functions in `app/pairing/SetupLogic.mc`, unit tested row by row.
 30. **Looks like the product.** Black, Barlow, the accent cyan for the caption, white main text, one grey for the rest;
     everything inside the safe area (rule 11). Order: caption, one line why, QR, code in big digits, site address, button.
 31. **QR for scanning, code as a backup.** Black modules on a white square with a quiet zone of 4 modules and an integer
@@ -98,7 +105,9 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     y 414 / 448 / 482, same fonts): phone not connected = still ring, "Connect your phone" + "Bluetooth on, Garmin
     Connect open"; connected and waiting = spinner + "Getting your code"; failed = still ring, "Couldn't reach the
     server", "Next try in 4:32" (live countdown to the next allowed fetch) and a small grey "Error -104" with the real
-    code. Skip works in every state.
+    code. With a code on screen the bottom row has two buttons of the same height with a 24 px gap that belongs to
+    neither tap area: SKIP (grey, left) and DONE (accent 0x33ccff, black text, right), and under them the grey line
+    "Scanned it? Tap Done". Before a code exists only a full-width SKIP. SKIP works in every state.
 32. **Only our own taps.** Handle only taps on the Skip button and on the hint (return true); everything else returns
     false so Garmin's page controls keep working.
 33. **Never log secrets or places.** No device token, pairing code, position or course name in any log line of a normal

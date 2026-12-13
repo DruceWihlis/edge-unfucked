@@ -13,6 +13,8 @@ module SetupFx {
     const QR_M = "29;1fca987f10537a41174ad55d1740e05d1754405d104a87411fd5557f000edc00154161121523604915528c7712062d921d5e1fcb1f85bcc903c67cbb12b2d9aa1ee061cb043a6dcd15fe85d30828283a16fe15f00011b9171fc8775b104bd919175565f01741e194175d8a391046a3421fdf9333";
     const QR_L = "25;1fde87f10529411748c5d1742e5d1753c5d105cc411fd557f00187001cdb5f31a20aeb1aff29d1d145280d6e76105853631ae77cd060a5b81b4e9f2001e9111fc2d51105e3131749bf2174dc96175afbb10573f01fda549";
     const SKIP = [24, 630, 432, 130] as Array<Number>;
+    const SKIP_L = [24, 630, 204, 130] as Array<Number>;
+    const DONE_R = [252, 630, 204, 130] as Array<Number>;
     const HINT = [24, 140, 432, 100] as Array<Number>;
 
     function count(q as Dictionary) as Number {
@@ -29,6 +31,9 @@ module SetupFx {
 
     function clean() as Void {
         Application.Storage.deleteValue("skip");
+        Application.Storage.deleteValue("done");
+        Application.Storage.deleteValue("seen");
+        Application.Storage.deleteValue("dev");
         Application.Storage.deleteValue("su");
         Application.Storage.deleteValue("net");
     }
@@ -99,23 +104,159 @@ function testQrParseBad(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function testSetupShowsWhen(logger as Test.Logger) as Boolean {
-    // (urlSet, paired, skipped, timerSeen, forced)
-    Test.assertMessage(SetupLogic.showSetup(true, false, false, false, false), "fresh: shows");
-    Test.assertMessage(!SetupLogic.showSetup(false, false, false, false, false), "no server: never");
-    Test.assertMessage(!SetupLogic.showSetup(true, true, false, false, false), "paired: closed");
-    Test.assertMessage(!SetupLogic.showSetup(true, false, true, false, false), "skipped: closed");
-    Test.assertMessage(!SetupLogic.showSetup(true, false, false, true, false), "timer started: not shown");
-    Test.assertMessage(SetupLogic.showSetup(true, false, false, true, true), "asked for with the hint: shows mid-ride");
-    Test.assertMessage(!SetupLogic.showSetup(true, true, false, true, true), "paired beats forced");
-    Test.assertMessage(!SetupLogic.showSetup(true, false, true, true, true), "skipped beats forced");
-    // the model: nothing shows before the first compute() (timerSeen unknown)
+function testAutoOpenAndAck(logger as Test.Logger) as Boolean {
+    var none = SetupLogic.ACK_NONE;
+    // (urlSet, paired, ack, timerSeen)
+    Test.assertMessage(SetupLogic.autoOpen(true, false, none, false), "fresh: opens by itself");
+    Test.assertMessage(!SetupLogic.autoOpen(false, false, none, false), "no server: never");
+    Test.assertMessage(!SetupLogic.autoOpen(true, true, none, false), "paired: never");
+    Test.assertMessage(!SetupLogic.autoOpen(true, false, none, true), "timer already ran: not mid-ride");
+    Test.assertMessage(!SetupLogic.autoOpen(true, false, SetupLogic.ACK_SEEN, false), "seen: never again");
+    Test.assertMessage(!SetupLogic.autoOpen(true, false, SetupLogic.ACK_DONE, false), "done: never again");
+    Test.assertMessage(!SetupLogic.autoOpen(true, false, SetupLogic.ACK_SKIP, false), "skipped: never again");
+    // the latest of skip / done / seen wins
+    Test.assertEqualMessage(SetupLogic.ackKind(null, null, null), none, "nothing stored");
+    Test.assertEqualMessage(SetupLogic.ackKind(5000, null, null), SetupLogic.ACK_SKIP, "only skip (older version)");
+    Test.assertEqualMessage(SetupLogic.ackKind(null, 5000, 4000), SetupLogic.ACK_DONE, "done after seen");
+    Test.assertEqualMessage(SetupLogic.ackKind(4000, null, 5000), SetupLogic.ACK_SEEN, "reopened after skip");
+    Test.assertMessage(SetupLogic.ackAt(4000, 6000, 5000) == 6000, "window starts at the latest");
+    Test.assertMessage(SetupLogic.ackAt(null, null, null) == null, "no window");
+    Test.assertMessage(SetupLogic.windowOpen(1000, 1000 + 3599) && !SetupLogic.windowOpen(1000, 1000 + 3600), "1 h window");
+    Test.assertMessage(!SetupLogic.windowOpen(null, 1000) && !SetupLogic.windowOpen(1000, 999), "no window / clock back");
+    // a code must stay on screen for 5 s without a gap
+    var s = SetupLogic.seenSince(null, 0, 10000, true);
+    Test.assertMessage(s == 10000, "first draw with a code");
+    s = SetupLogic.seenSince(s, 10000, 11000, true);
+    Test.assertMessage(s == 10000, "kept");
+    Test.assertMessage(!SetupLogic.seenEnough(s, 14999) && SetupLogic.seenEnough(s, 15000), "5 s");
+    Test.assertMessage(SetupLogic.seenSince(s, 11000, 20000, true) == 20000, "a gap restarts the count");
+    Test.assertMessage(SetupLogic.seenSince(s, 11000, 12000, false) == null, "no code on screen: reset");
+    return true;
+}
+
+(:test)
+function testModelOpensOnce(logger as Test.Logger) as Boolean {
+    SetupFx.clean();
     var m = new SetupModel(true);
-    Test.assertMessage(!m.show(), "not ready: hidden");
-    m.ready = true;
-    Test.assertMessage(m.show(), "ready, public, unpaired: shown");
-    m.timerSeen = true;
-    Test.assertMessage(!m.show(), "timer started");
+    m.load();
+    Test.assertMessage(!m.show(), "not before the first tick");
+    m.tick(false);
+    Test.assertMessage(m.show(), "fresh start opens by itself");
+    m.timerSeen = false;
+    m.apply("HX7K2P", "example.org", SetupFx.QR_M, false);
+    m.drawn(1000, 100);
+    m.drawn(2000, 101);
+    Test.assertMessage(m.ack() == SetupLogic.ACK_NONE, "2 s: not seen yet");
+    m.drawn(3000, 102);
+    m.drawn(4000, 103);
+    m.drawn(5000, 104);
+    m.drawn(6000, 105);
+    Test.assertMessage(m.ack() == SetupLogic.ACK_SEEN && m.winAt() == 105, "5 s on screen: seen, window starts");
+    Test.assertMessage(m.show(), "it stays up while the rider looks at it");
+    // field re-created (course selected / reopened / restart): never opens again by itself
+    var again = new SetupModel(true);
+    again.load();
+    again.tick(false);
+    Test.assertMessage(!again.show() && again.ack() == SetupLogic.ACK_SEEN, "re-created field: quiet");
+    // 401 re-registration clears dev, su and routes, not the ack
+    Application.Storage.deleteValue("su");
+    Application.Storage.deleteValue("dev");
+    var after401 = new SetupModel(true);
+    after401.load();
+    after401.tick(false);
+    Test.assertMessage(!after401.show(), "after a 401 re-registration: quiet");
+    // tap on the status: opens again and restarts the window; DONE closes it and remembers
+    after401.reopen(900);
+    Test.assertMessage(after401.show() && after401.winAt() == 900 && after401.byTap, "tap opens, window restarted");
+    after401.tick(true);
+    Test.assertMessage(after401.show(), "opened by a tap: stays mid-ride");
+    after401.done(950);
+    Test.assertMessage(!after401.show() && after401.ack() == SetupLogic.ACK_DONE, "DONE closes it");
+    var third = new SetupModel(true);
+    third.load();
+    Test.assertMessage(third.ack() == SetupLogic.ACK_DONE && third.winAt() == 950 && third.doneAt == 950, "DONE survives a restart");
+    Test.assertMessage(third.skipAt == null && third.seenAt == null, "only the newest ack is stored");
+    third.skip(1000);
+    Test.assertMessage(third.skipped() && !third.show(), "SKIP");
+    // an automatic screen steps aside when the ride starts
+    SetupFx.clean();
+    var r = new SetupModel(true);
+    r.load();
+    r.tick(false);
+    r.tick(true);
+    Test.assertMessage(!r.show(), "ride started: the automatic screen closes");
+    var p = new SetupModel(true);
+    p.persist = false;
+    p.tick(false);
+    p.apply("HX7K2P", "example.org", SetupFx.QR_M, false);
+    p.apply(null, "example.org", null, true);
+    Test.assertMessage(!p.show(), "paired closes it");
+    p.apply(null, "example.org", null, false);
+    Test.assertMessage(!p.show(), "and it does not come back by itself");
+    SetupFx.clean();
+    return true;
+}
+
+(:test)
+function testMigrationFromOldVersion(logger as Test.Logger) as Boolean {
+    SetupFx.clean();
+    // the previous version stored `skip`, `su` and `dev` only
+    Application.Storage.setValue("skip", 5000);
+    Application.Storage.setValue("dev", "token-not-logged");
+    Application.Storage.setValue("su", {"c" => "HX7K2P", "s" => "example.org", "q" => SetupFx.QR_L, "p" => 0});
+    var m = new SetupModel(true);
+    m.load();
+    m.tick(false);
+    Test.assertMessage(m.ack() == SetupLogic.ACK_SKIP && m.winAt() == 5000 && !m.show(), "old skip = skipped, stays closed");
+    Test.assertMessage(SetupLogic.storedWindow() == 5000, "the background reads the same window");
+    Test.assertEqualMessage(m.status(false, 5100), SetupLogic.STATUS_ADD, "skipped: tap to add profile");
+    // old state without a skip, unpaired: a screen that was never answered still opens once
+    SetupFx.clean();
+    Application.Storage.setValue("su", {"c" => "HX7K2P", "s" => "example.org", "q" => SetupFx.QR_L, "p" => 0});
+    var n = new SetupModel(true);
+    n.load();
+    n.tick(false);
+    Test.assertMessage(n.show() && n.state() == 2, "never answered: opens with the stored code");
+    // old paired state
+    Application.Storage.setValue("su", {"c" => null, "s" => "example.org", "q" => null, "p" => 1});
+    var p = new SetupModel(true);
+    p.load();
+    p.tick(false);
+    Test.assertMessage(!p.show() && p.paired, "paired: never opens");
+    SetupFx.clean();
+    return true;
+}
+
+(:test)
+function testStatusTable(logger as Test.Logger) as Boolean {
+    var none = SetupLogic.STATUS_NONE;
+    var add = SetupLogic.STATUS_ADD;
+    var wait = SetupLogic.STATUS_WAIT;
+    var up = SetupLogic.STATUS_UPLOAD;
+    var t = 10000;
+    var in = t + 100;       // inside the window
+    var out = t + 3600;     // window over
+    // (urlSet, paired, ack, winAt, now, noProfile, showing)
+    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_DONE, t, in, false, false), wait, "DONE, in window");
+    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_SEEN, t, in, false, false), wait, "seen only, in window");
+    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_DONE, t, in, true, false), wait, "DONE, in window, no profile");
+    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_DONE, t, out, false, false), add, "DONE, window over");
+    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_SEEN, t, out, false, false), add, "seen, window over");
+    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_SKIP, t, in, false, false), add, "skipped");
+    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_SKIP, t, out, false, false), add, "skipped, window over");
+    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_NONE, null, in, true, false), add, "never seen, course without profile");
+    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_NONE, null, in, false, false), none, "never seen, nothing to say");
+    Test.assertEqualMessage(SetupLogic.status(true, true, SetupLogic.ACK_DONE, t, in, true, false), up, "paired, course, no profile");
+    Test.assertEqualMessage(SetupLogic.status(true, true, SetupLogic.ACK_NONE, null, in, true, false), up, "paired, never acknowledged");
+    Test.assertEqualMessage(SetupLogic.status(true, true, SetupLogic.ACK_DONE, t, in, false, false), none, "paired, no course: nothing extra");
+    Test.assertEqualMessage(SetupLogic.status(false, false, SetupLogic.ACK_SKIP, t, in, true, false), none, "no server: never");
+    Test.assertEqualMessage(SetupLogic.status(true, false, SetupLogic.ACK_DONE, t, in, true, true), none, "not while the setup screen shows");
+    // texts of the waiting status: the countdown only while a fetch is really scheduled
+    Test.assertEqualMessage(SetupLogic.waitSub(true, true, 130), "Next check in 2:10 \u00b7 tap for QR", "scheduled");
+    Test.assertEqualMessage(SetupLogic.waitSub(false, true, 130), "Connect your phone \u00b7 tap for QR", "no phone");
+    Test.assertEqualMessage(SetupLogic.waitSub(true, false, 130), "Tap for QR", "nothing scheduled: no countdown");
+    Test.assertMessage(SetupLogic.expectsRoutes(true, true), "routes expected");
+    Test.assertMessage(!SetupLogic.expectsRoutes(true, false) && !SetupLogic.expectsRoutes(false, true), "none expected");
     return true;
 }
 
@@ -142,49 +283,6 @@ function testSetupStates(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function testPairedClosesSetup(logger as Test.Logger) as Boolean {
-    var m = new SetupModel(true);
-    m.persist = false;
-    m.ready = true;
-    m.apply("HX7K2P", "example.org", SetupFx.QR_M, false);
-    Test.assertMessage(m.show(), "shown with a code");
-    m.apply(null, "example.org", null, true);
-    Test.assertMessage(!m.show(), "paired closes it by itself");
-    m.forced = true;
-    Test.assertMessage(!m.show(), "also when forced");
-    return true;
-}
-
-(:test)
-function testSkipPersistence(logger as Test.Logger) as Boolean {
-    SetupFx.clean();
-    var m = new SetupModel(true);
-    m.ready = true;
-    m.load();
-    Test.assertMessage(!m.skipped() && m.show(), "fresh start shows");
-    m.skip(5000);
-    Test.assertMessage(m.skipped() && !m.show(), "skip hides it");
-    var again = new SetupModel(true);   // a restart
-    again.ready = true;
-    again.load();
-    Test.assertMessage(again.skipped() && again.skipAt == 5000 && !again.show(), "skip survives a restart");
-    again.reopen();
-    Test.assertMessage(again.forced && !again.skipped() && again.show(), "the hint opens it again");
-    var third = new SetupModel(true);
-    third.load();
-    Test.assertMessage(!third.skipped(), "reopen removed the stored skip");
-    again.skip(6000);
-    Test.assertMessage(!again.forced, "skip clears forced");
-    // stored server reply is read back too
-    Application.Storage.setValue("su", {"c" => "HX7K2P", "s" => "example.org", "q" => SetupFx.QR_L, "p" => 0});
-    var s = new SetupModel(true);
-    s.load();
-    Test.assertMessage(s.state() == 2 && s.qr != null && s.site != null, "stored reply is shown after a restart");
-    SetupFx.clean();
-    return true;
-}
-
-(:test)
 function testFetchWindow(logger as Test.Logger) as Boolean {
     var t = 100000;
     Test.assertMessage(SetupLogic.fetchAllowed(true, false, null, t), "not skipped: fetching");
@@ -201,8 +299,10 @@ function testFetchWindow(logger as Test.Logger) as Boolean {
     m.persist = false;
     m.skip(t);
     Test.assertMessage(m.fetchAllowed(t + 100) && !m.fetchAllowed(t + 3600), "model: window");
-    m.reopen();
-    Test.assertMessage(m.fetchAllowed(t + 90000), "hint tapped: contacting the server again");
+    m.reopen(t + 90000);
+    Test.assertMessage(m.fetchAllowed(t + 90010) && !m.fetchAllowed(t + 90000 + 3600), "status tapped: a new 1 h window");
+    m.done(t + 100000);
+    Test.assertMessage(m.fetchAllowed(t + 100100) && !m.fetchAllowed(t + 100000 + 3600), "DONE: 1 h window");
     return true;
 }
 
@@ -221,42 +321,37 @@ function testReRegister(logger as Test.Logger) as Boolean {
 function testTapAreas(logger as Test.Logger) as Boolean {
     var none = SetupLogic.TAP_NONE;
     var sk = SetupLogic.TAP_SKIP;
+    var dn = SetupLogic.TAP_DONE;
     var op = SetupLogic.TAP_OPEN;
-    var hn = SetupLogic.HINT_NONE;
-    var ha = SetupLogic.HINT_ADD;
-    // setup screen showing: only the Skip area
-    Test.assertEqualMessage(SetupLogic.tapAction(true, hn, 240, 700, SetupFx.SKIP, SetupFx.HINT), sk, "button");
-    Test.assertEqualMessage(SetupLogic.tapAction(true, hn, 24, 630, SetupFx.SKIP, SetupFx.HINT), sk, "top-left corner is inside");
-    Test.assertEqualMessage(SetupLogic.tapAction(true, hn, 455, 759, SetupFx.SKIP, SetupFx.HINT), sk, "bottom-right is inside");
-    Test.assertEqualMessage(SetupLogic.tapAction(true, hn, 456, 700, SetupFx.SKIP, SetupFx.HINT), none, "right of the area");
-    Test.assertEqualMessage(SetupLogic.tapAction(true, hn, 23, 700, SetupFx.SKIP, SetupFx.HINT), none, "left of the area");
-    Test.assertEqualMessage(SetupLogic.tapAction(true, hn, 240, 629, SetupFx.SKIP, SetupFx.HINT), none, "above the area");
-    Test.assertEqualMessage(SetupLogic.tapAction(true, hn, 240, 760, SetupFx.SKIP, SetupFx.HINT), none, "below the area");
-    Test.assertEqualMessage(SetupLogic.tapAction(true, hn, 240, 300, SetupFx.SKIP, SetupFx.HINT), none, "QR: not ours");
-    Test.assertEqualMessage(SetupLogic.tapAction(true, ha, 240, 180, SetupFx.SKIP, SetupFx.HINT), none, "hint area is dead while setup shows");
-    // normal screen: only the "tap to add profile" hint
-    Test.assertEqualMessage(SetupLogic.tapAction(false, ha, 240, 180, SetupFx.SKIP, SetupFx.HINT), op, "hint opens setup");
-    Test.assertEqualMessage(SetupLogic.tapAction(false, ha, 240, 400, SetupFx.SKIP, SetupFx.HINT), none, "elsewhere: Garmin's");
-    Test.assertEqualMessage(SetupLogic.tapAction(false, hn, 240, 180, SetupFx.SKIP, SetupFx.HINT), none, "no hint, no tap");
-    Test.assertEqualMessage(SetupLogic.tapAction(false, hn, 240, 700, SetupFx.SKIP, SetupFx.HINT), none, "Skip area is dead when hidden");
-    Test.assertEqualMessage(SetupLogic.tapAction(false, SetupLogic.HINT_UPLOAD, 240, 180, SetupFx.SKIP, SetupFx.HINT), none,
-                            "the upload hint is text only");
-    return true;
-}
-
-(:test)
-function testHintKinds(logger as Test.Logger) as Boolean {
-    var none = SetupLogic.HINT_NONE;
-    // (urlSet, paired, skipped, noProfile, showing)
-    Test.assertEqualMessage(SetupLogic.hint(true, false, true, false, false), SetupLogic.HINT_ADD, "skipped: add profile");
-    Test.assertEqualMessage(SetupLogic.hint(true, false, false, true, false), SetupLogic.HINT_ADD, "route without profile");
-    Test.assertEqualMessage(SetupLogic.hint(true, false, false, false, false), none, "nothing to say yet");
-    Test.assertEqualMessage(SetupLogic.hint(true, true, false, true, false), SetupLogic.HINT_UPLOAD, "paired, route without profile");
-    Test.assertEqualMessage(SetupLogic.hint(true, true, true, false, false), none, "paired, all fine");
-    Test.assertEqualMessage(SetupLogic.hint(false, false, true, true, false), none, "no server: never");
-    Test.assertEqualMessage(SetupLogic.hint(true, false, true, true, true), none, "not while the setup screen shows");
-    Test.assertMessage(SetupLogic.expectsRoutes(true, true), "routes expected");
-    Test.assertMessage(!SetupLogic.expectsRoutes(true, false) && !SetupLogic.expectsRoutes(false, true), "none expected");
+    var sn = SetupLogic.STATUS_NONE;
+    var sa = SetupLogic.STATUS_ADD;
+    var sw = SetupLogic.STATUS_WAIT;
+    var su = SetupLogic.STATUS_UPLOAD;
+    // no code: one full-width SKIP, no DONE
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 240, 700, SetupFx.SKIP, null, SetupFx.HINT), sk, "full-width button");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 24, 630, SetupFx.SKIP, null, SetupFx.HINT), sk, "top-left corner is inside");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 455, 759, SetupFx.SKIP, null, SetupFx.HINT), sk, "bottom-right is inside");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 456, 700, SetupFx.SKIP, null, SetupFx.HINT), none, "right of the area");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 23, 700, SetupFx.SKIP, null, SetupFx.HINT), none, "left of the area");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 240, 629, SetupFx.SKIP, null, SetupFx.HINT), none, "above the area");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 240, 760, SetupFx.SKIP, null, SetupFx.HINT), none, "below the area");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 240, 300, SetupFx.SKIP, null, SetupFx.HINT), none, "QR: not ours");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sw, 240, 180, SetupFx.SKIP, null, SetupFx.HINT), none, "status area is dead while setup shows");
+    // a code: SKIP left, DONE right, a dead gap between them
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 100, 700, SetupFx.SKIP_L, SetupFx.DONE_R, SetupFx.HINT), sk, "SKIP");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 380, 700, SetupFx.SKIP_L, SetupFx.DONE_R, SetupFx.HINT), dn, "DONE");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 227, 700, SetupFx.SKIP_L, SetupFx.DONE_R, SetupFx.HINT), sk, "last column of SKIP");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 228, 700, SetupFx.SKIP_L, SetupFx.DONE_R, SetupFx.HINT), none, "gap");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 251, 700, SetupFx.SKIP_L, SetupFx.DONE_R, SetupFx.HINT), none, "gap");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 252, 700, SetupFx.SKIP_L, SetupFx.DONE_R, SetupFx.HINT), dn, "first column of DONE");
+    Test.assertEqualMessage(SetupLogic.tapAction(true, sn, 456, 700, SetupFx.SKIP_L, SetupFx.DONE_R, SetupFx.HINT), none, "right of DONE");
+    // normal screen: only a tappable status line
+    Test.assertEqualMessage(SetupLogic.tapAction(false, sa, 240, 180, SetupFx.SKIP, null, SetupFx.HINT), op, "add profile opens setup");
+    Test.assertEqualMessage(SetupLogic.tapAction(false, sw, 240, 180, SetupFx.SKIP, null, SetupFx.HINT), op, "waiting opens setup");
+    Test.assertEqualMessage(SetupLogic.tapAction(false, sa, 240, 400, SetupFx.SKIP, null, SetupFx.HINT), none, "elsewhere: Garmin's");
+    Test.assertEqualMessage(SetupLogic.tapAction(false, sn, 240, 180, SetupFx.SKIP, null, SetupFx.HINT), none, "no status, no tap");
+    Test.assertEqualMessage(SetupLogic.tapAction(false, sn, 240, 700, SetupFx.SKIP, null, SetupFx.HINT), none, "Skip area is dead when hidden");
+    Test.assertEqualMessage(SetupLogic.tapAction(false, su, 240, 180, SetupFx.SKIP, null, SetupFx.HINT), none, "the upload status is text only");
     return true;
 }
 
