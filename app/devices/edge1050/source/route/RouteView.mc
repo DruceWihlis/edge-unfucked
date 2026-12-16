@@ -39,6 +39,7 @@ class RouteView extends EpField {
     private var _fBtn as Graphics.FontType = Graphics.FONT_XTINY;    // 40: Skip / Done
     private var _setupFonts as Boolean = false;
     private var _ticks as Number = 0;
+    private var _lay as RouteLayout = new RouteLayout(true, true);   // which optional blocks show (settings) and where
     (:nodemo) private var _lastSetupState as Number = -1;
     private const MATCH_EVERY_MS = 5000;
     private const IDLE_DROP_MS = 10000;
@@ -50,6 +51,41 @@ class RouteView extends EpField {
         _su = new SetupModel(ServerConfig.URL.length() > 0);
         _su.load();
         demoSetup();
+        settingsChanged();
+    }
+
+    // The two on/off settings "Riding time" and "Daylight" (default on; anything that is not a Boolean counts as on).
+    // Called at start and by RouteApp.onSettingsChanged: the layout is recomputed, the profile gets its new height and the
+    // next onUpdate draws the new screen.
+    function settingsChanged() as Void {
+        var riding = flag("showRiding");
+        var daylight = flag("showDaylight");
+        var d = demoHide();   // demo builds: forced by the scenario, "" in normal builds
+        riding = riding && d.find("riding") == null;
+        daylight = daylight && d.find("daylight") == null;
+        _lay = new RouteLayout(riding, daylight);
+        _m.shape.setHeight(_lay.profileH());
+    }
+
+    private function flag(key as String) as Boolean {
+        var v = true;
+        try {
+            v = Application.Properties.getValue(key);
+        } catch (e) {
+            v = true;
+        }
+        return !(v instanceof Boolean) || v;
+    }
+
+    (:demo)
+    private function demoHide() as String {
+        var d = _demo;
+        return (d != null) ? d.hide : "";
+    }
+
+    (:nodemo)
+    private function demoHide() as String {
+        return "";
     }
 
     // New data from the background (server routes, pairing info): match again at once.
@@ -197,7 +233,7 @@ class RouteView extends EpField {
         var lay = SetupLogic.buttons(_su.state());   // which buttons the setup screen has
         var v = noMatchView(now);
         var a = SetupLogic.tapAction(_su.show(), _su.urlSet && v >= 0 && Steps.tappable(v, _su.paired), x, y,
-                                     SetupScreen.skipRect(lay), SetupScreen.doneRect(lay), SetupScreen.HINT_RECT);
+                                     SetupScreen.skipRect(lay), SetupScreen.doneRect(lay), _lay.profileRect());
         if (a == SetupLogic.TAP_NONE) {
             return false;
         }
@@ -606,13 +642,22 @@ class RouteView extends EpField {
             drawNoMatch(dc);
         }
         drawToGo(dc);
-        drawTime(dc);
-        drawStrip(dc);
+        if (_lay.showRiding) {
+            drawTime(dc, _lay.dy(RouteLayout.B_RIDING));
+        }
+        if (_lay.showDaylight) {
+            drawStrip(dc);
+        }
+    }
+
+    // Top of the plain progress bar: the middle of the profile area.
+    private function barY() as Number {
+        return RouteLayout.PROFILE_TOP + _lay.profileH() / 2 - 5;
     }
 
     // Plain progress bar in the profile area (no profile of this course).
     private function drawBar(dc as Dc, pct as Float) as Void {
-        var y = 18 + _m.shape.PROFILE_H / 2 - 5;
+        var y = barY();
         dc.setColor(Gfx.PAST, Gfx.BG);
         dc.fillRoundedRectangle(24, y, 432, 10, 5);
         dc.setColor(Gfx.FG, Gfx.BG);
@@ -623,40 +668,41 @@ class RouteView extends EpField {
     // The profile area without a matched route: see Steps.view for which of these shows.
     private function drawNoMatch(dc as Dc) as Void {
         var v = noMatchView(Time.now().value());
-        var noRoute = 18 + 105 + 11;
+        var mid = RouteLayout.PROFILE_TOP + _lay.profileH() / 2;   // 123 with the design height
+        var noRoute = mid + 11;
         if (v == Steps.VIEW_STEPS) {
             var c = stepCtx();
             StepsScreen.draw(dc, c, Steps.currentFor(c), _fLbl, _su.sched,
-                             _su.nextAt - Time.now().value());
+                             _su.nextAt - Time.now().value(), mid - 123);
         } else if (v == Steps.VIEW_MATCHLINE) {
             Gfx.text(dc, 240, noRoute, _fLbl, Steps.matchText(stepCtx()), Gfx.DIM, Graphics.TEXT_JUSTIFY_CENTER);
         } else if (v == Steps.VIEW_NOPROFILE || v == Steps.VIEW_ADD_BAR) {
             var pct = (_m.routeFraction() * 100 + 0.5).toNumber().format("%d") + "% done";
             if (v == Steps.VIEW_NOPROFILE) {
-                Gfx.text(dc, 240, 100, _fLbl, "No elevation for this route", Gfx.DIM, Graphics.TEXT_JUSTIFY_CENTER);
+                Gfx.text(dc, 240, mid - 23, _fLbl, "No elevation for this route", Gfx.DIM, Graphics.TEXT_JUSTIFY_CENTER);
             }
             drawBar(dc, _m.routeFraction());
             if (v == Steps.VIEW_ADD_BAR) {
-                drawAdd(dc, 190);
+                drawAdd(dc, mid + 67);
             } else if (_su.paired) {
-                drawUpload(dc, 190);
+                drawUpload(dc, mid + 67);
             }
             drawDone(dc, pct);
         } else {
             Gfx.text(dc, 240, noRoute, _fLbl, "No route", Gfx.DIM, Graphics.TEXT_JUSTIFY_CENTER);
             if (v == Steps.VIEW_ADD) {
-                drawAdd(dc, 180);
+                drawAdd(dc, mid + 57);
             }
         }
     }
 
-    // ---- 1. elevation profile 480x210 at y=18: grade colours, ridden part grey, dashed position line + dot. The marker
+    // ---- 1. elevation profile 480 x 210 (more with hidden blocks, RouteLayout) at y=18: grade colours, ridden part grey, dashed position line + dot. The marker
     // sits on the line at x = fraction * 480 (no clamp, the screen edge may cut it) with y interpolated between the
     // samples; the grey part ends exactly there and the colour runs go on from the same point.
     private function drawProfile(dc as Dc, pct as Float) as Void {
         var sh = _m.shape;
-        var y0 = 18;
-        var h = sh.PROFILE_H;
+        var y0 = RouteLayout.PROFILE_TOP;
+        var h = sh.profileH;
         if (!sh.hasShape() || !_m.profileUsable()) {   // no shape of THIS course: plain progress bar
             drawBar(dc, pct);
             return;
@@ -724,12 +770,13 @@ class RouteView extends EpField {
     private function drawToGo(dc as Dc) as Void {
         var cl = 141;
         var cr = 357;
-        Gfx.iconLabel(dc, cl, 290, _fLbl, Gfx.ICON_FLAG, "TO GO", Gfx.DIST, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.iconLabel(dc, cr, 290, _fLbl, Gfx.ICON_MOUNTAIN, "TO CLIMB", Gfx.CLIMB, Graphics.TEXT_JUSTIFY_CENTER);
+        var dy = _lay.dy(RouteLayout.B_TOGO);
+        Gfx.iconLabel(dc, cl, 290 + dy, _fLbl, Gfx.ICON_FLAG, "TO GO", Gfx.DIST, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.iconLabel(dc, cr, 290 + dy, _fLbl, Gfx.ICON_MOUNTAIN, "TO CLIMB", Gfx.CLIMB, Graphics.TEXT_JUSTIFY_CENTER);
         var approx = _m.estimate();
         var c = approx ? Gfx.DIM : Gfx.FG;
         var uc = approx ? Gfx.DIM : Gfx.LABEL;
-        var base = 410;
+        var base = 410 + dy;
         var rem = _m.remaining;
         var remS = "--";
         if (rem != null) {
@@ -746,16 +793,16 @@ class RouteView extends EpField {
                      approx && rem != null);
         Gfx.valueFit(dc, cr, 244, Gfx.SAFE_R, base, fonts, caps, ascS, _fUnit, asc != null ? "m" : null, _fUnit, c, uc,
                      approx && asc != null);
-        Gfx.text(dc, cl, 446, _fSub, Fmt.km1(_m.done) + " km ridden", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, cr, 446, _fSub, _m.ascentDone.toNumber().format("%d") + " m climbed", Gfx.SUBTLE,
+        Gfx.text(dc, cl, 446 + dy, _fSub, Fmt.km1(_m.done) + " km ridden", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, cr, 446 + dy, _fSub, _m.ascentDone.toNumber().format("%d") + " m climbed", Gfx.SUBTLE,
                  Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // ---- 3. riding time, average speed, riding / total bar
-    private function drawTime(dc as Dc) as Void {
-        Gfx.text(dc, 24, 498, _fLbl, "RIDING TIME", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 456, 498, _fLbl, "NOW KM/H", Gfx.LABEL, Graphics.TEXT_JUSTIFY_RIGHT);
-        var base = 564;
+    private function drawTime(dc as Dc, dy as Number) as Void {
+        Gfx.text(dc, 24, 498 + dy, _fLbl, "RIDING TIME", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 456, 498 + dy, _fLbl, "NOW KM/H", Gfx.LABEL, Graphics.TEXT_JUSTIFY_RIGHT);
+        var base = 564 + dy;
         var room = drawSpeed(dc, base) - 6 - 24;   // 6: "0:00:00" at full size must fit beside the avg / max words
         // "1:14:05" fits at full size; "12:34:56" (10 h+) steps down. Measured with zeros, so the size never flickers.
         var tm = Fmt.timer(_m.timerMs);
@@ -769,13 +816,13 @@ class RouteView extends EpField {
         var f = (total > 0) ? _m.timerMs / total.toFloat() : 0.0;
         f = (f > 1.0) ? 1.0 : f;
         dc.setColor(0x4a4a4a, Gfx.BG);
-        dc.fillRoundedRectangle(24, 577, 432, 10, 5);
+        dc.fillRoundedRectangle(24, 577 + dy, 432, 10, 5);
         dc.setColor(Gfx.FG, Gfx.BG);
         var bw = (432 * f).toNumber();
         if (bw > 0) {
-            dc.fillRoundedRectangle(24, 577, (bw < 10) ? 10 : bw, 10, 5);
+            dc.fillRoundedRectangle(24, 577 + dy, (bw < 10) ? 10 : bw, 10, 5);
         }
-        Gfx.text(dc, 24, 613, _fSub, Fmt.ridingNote(_m.timerMs, total), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, 613 + dy, _fSub, Fmt.ridingNote(_m.timerMs, total), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     private function kmh(v as Float or Null) as String {
@@ -810,19 +857,20 @@ class RouteView extends EpField {
     private function drawDone(dc as Dc, txt as String) as Void {
         var left = _m.timeLeftText();
         var rs = 456;
+        var dy = _lay.dy(RouteLayout.B_LINE);
         if (left != null) {
-            Gfx.text(dc, 456, 257, _fSub, left, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, 456, 257 + dy, _fSub, left, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             rs -= Gfx.textW(dc, left, _fSub);
         }
-        Gfx.text(dc, 24, 257, _fSub, txt, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, 257 + dy, _fSub, txt, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         if (_cur != null) {
-            drawMinMax(dc, 24 + Gfx.textW(dc, txt, _fSub), rs);
+            drawMinMax(dc, 24 + Gfx.textW(dc, txt, _fSub), rs, dy);
         }
     }
 
     // Highest and lowest point as one block: drawn triangles, number, number + " m", on the baseline of the line. Centred
     // between the widest left and right texts (no jitter), dropped when it would come closer than 12 px to a neighbour.
-    private function drawMinMax(dc as Dc, leftEnd as Number, rightStart as Number) as Void {
+    private function drawMinMax(dc as Dc, leftEnd as Number, rightStart as Number, dy as Number) as Void {
         var hi = _m.routeHi;
         var lo = _m.routeLo;
         if (hi == null || lo == null) {
@@ -839,13 +887,13 @@ class RouteView extends EpField {
         }
         var t = MinMax.TRI;
         dc.setColor(Gfx.SUBTLE, Gfx.BG);
-        dc.fillPolygon([[x + t / 2, 243], [x + t, 255], [x, 255]] as Array<Graphics.Point2D>);
+        dc.fillPolygon([[x + t / 2, 243 + dy], [x + t, 255 + dy], [x, 255 + dy]] as Array<Graphics.Point2D>);
         x += t + MinMax.GAP_TRI;
-        Gfx.text(dc, x, 257, _fSub, sHi, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, x, 257 + dy, _fSub, sHi, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         x += wHi + MinMax.GAP_MID;
         dc.setColor(Gfx.SUBTLE, Gfx.BG);
-        dc.fillPolygon([[x + t / 2, 256], [x + t, 244], [x, 244]] as Array<Graphics.Point2D>);
-        Gfx.text(dc, x + t + MinMax.GAP_TRI, 257, _fSub, sLo, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.fillPolygon([[x + t / 2, 256 + dy], [x + t, 244 + dy], [x, 244 + dy]] as Array<Graphics.Point2D>);
+        Gfx.text(dc, x + t + MinMax.GAP_TRI, 257 + dy, _fSub, sLo, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     // Whole day: 00:00 left, 24:00 right (night riding must show its real share).

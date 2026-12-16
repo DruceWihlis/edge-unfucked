@@ -2,7 +2,7 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
 
-// The checklist in the profile area (y 18..228, x 24..456): four rows of a dot and a line of text, fixed places, 44 px
+// The checklist in the profile area (y 18..228 by default, taller when blocks are hidden: dy centres it; x 24..456): four rows of a dot and a line of text, fixed places, 44 px
 // pitch. Done: cyan dot, grey text. Current: blinking dot (ring / filled), white text, optional grey text at the right end. Not reached
 // yet: dark dot, dim text. Rules and texts: Steps.
 module StepsScreen {
@@ -12,11 +12,11 @@ module StepsScreen {
     const TEXT_X = 60;
 
     function draw(dc as Dc, c as Steps.StepCtx, cur as Number, font as Graphics.FontType, sched as Boolean,
-                  secs as Number) as Void {
+                  secs as Number, dy as Number) as Void {
         var on = (System.getTimer() / 1000) % 2 == 0;   // onUpdate runs about once a second: the current dot blinks
         for (var row = 0; row < 4; row++) {
             var st = Steps.rowState(row, cur, c.phone);
-            var cy = TOP + row * PITCH;
+            var cy = TOP + dy + row * PITCH;
             var dot = Gfx.PAST;
             var tc = Gfx.PAST;
             if (st == Steps.ROW_DONE) {

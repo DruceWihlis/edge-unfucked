@@ -11,13 +11,12 @@ import Toybox.Time;
 // with a live countdown and the error code. Logic: SetupLogic / SetupModel.
 module SetupScreen {
     // Tap areas [x, y, w, h] in screen pixels: the Skip button with the hint under it, and the profile area (checklist /
-    // "tap to add profile").
+    // "tap to add profile": RouteLayout.profileRect()).
     // Skip alone is full width; with a code on screen Skip (grey, left) and Done (accent, right) share the row with a 24 px
     // gap that belongs to neither tap area.
     const SKIP_FULL = [24, 630, 432, 130] as Array<Number>;
     const SKIP_L = [24, 630, 204, 130] as Array<Number>;
     const DONE_R = [252, 630, 204, 130] as Array<Number>;
-    const HINT_RECT = [24, 18, 432, 210] as Array<Number>;
     const BTN_Y = 636;
     const BTN_H = 76;
     const QR_TOP = 116;

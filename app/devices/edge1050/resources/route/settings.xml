@@ -1,5 +1,11 @@
 <resources>
     <settings>
+        <setting propertyKey="@Properties.showRiding" title="@Strings.ShowRidingTitle">
+            <settingConfig type="boolean"/>
+        </setting>
+        <setting propertyKey="@Properties.showDaylight" title="@Strings.ShowDaylightTitle">
+            <settingConfig type="boolean"/>
+        </setting>
         <setting propertyKey="@Properties.routeProfile" title="@Strings.RouteProfileTitle">
             <settingConfig type="alphaNumeric"/>
         </setting>

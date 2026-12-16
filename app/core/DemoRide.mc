@@ -14,6 +14,8 @@ import Toybox.System;
 // "toroute": rider 1.1 km from the course start, route matched provisionally by name -> "1.1 km to route".
 // "steps-phone" | "steps-code" | "steps-done" | "steps-upload" | "steps-error" | "steps-gps" | "steps-course" | "steps-away" | "steps-upload-new" (paired, away from the course: "Elevation: tap for QR") | "steps-waiting-new" (the same after Done on the QR: "Elevation: countdown") | "steps-match": one state of the checklist each (the view sets pairing and course details).
 // "setup" | "setup-wait" | "setup-error" | "setup-phone": the pairing screen (fake code, example.org); "setup-paired": the same screen opened by a paired rider (QR for the next GPX); "skipped-paired": a paired rider skipped adding a route for the course ("Tap to add elevation"); "skipped" | "waiting" | "waiting-phone": the profile area without a course; "noprofile": paired, course without a route.
+// ":noriding" and / or ":nodaylight" after any scenario (e.g. "route:0.47:noriding:nodaylight") switch the Route settings
+// "Riding time" / "Daylight" off.
 // <f> in 0..1 = fixed fraction of the ride (screenshots). Fixed scenarios replay the ride in 30 s steps up to that
 // point so zone times, surges and the sparkline are filled exactly like on a real ride.
 // "loop" (default) runs at 500 m/s (~1 km per 2 s) and restarts at the end.
@@ -40,6 +42,7 @@ class DemoRide {
     var fixed as Float = -1.0;
     var wideV as Number = 0;
     var windMode as String = "";    // "", "wind", "wind-long", "wind-none", "wind-nohead"
+    var hide as String = "";        // optional ":noriding" / ":nodaylight" at the end of any scenario (Route settings off)
     var bigMinMax as Boolean = false;   // "minmax-big"
     var windFrom as Number = 20;    // degrees right of ahead
     private var _e as Number = 0;        // simulated odometer, m
@@ -68,6 +71,11 @@ class DemoRide {
         } else if (scenario.equals("noprofile")) {
             scenario = "route";     // a course on the way (the view then shows "no profile for this route")
             fixed = 0.3;
+        }
+        for (var i = 1; i < parts.size(); i++) {
+            if (parts[i].equals("noriding") || parts[i].equals("nodaylight")) {
+                hide += parts[i];
+            }
         }
         if (parts.size() > 1 && windMode.length() == 0) {
             var f = parts[1].toFloat();

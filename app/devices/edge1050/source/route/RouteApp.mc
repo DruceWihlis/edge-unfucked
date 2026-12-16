@@ -192,6 +192,7 @@ class RouteApp extends Application.AppBase {
     function onSettingsChanged() as Void {
         var v = _view;
         if (v != null) {
+            v.settingsChanged();
             v.refresh();
         }
         WatchUi.requestUpdate();

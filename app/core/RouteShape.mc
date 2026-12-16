@@ -2,11 +2,11 @@ import Toybox.Lang;
 
 // Elevation shape of the route for the profile graphic: "e1;<count>;<data>", 2 chars per sample
 // (hi*64+lo of round(elevation)+200 m), samples evenly spaced along the route. Made by tools/gpx2profile.py.
-// load() precomputes everything the drawing needs once: pixel Y per sample for a PROFILE_H high graphic and the
+// load() precomputes everything the drawing needs once: pixel Y per sample for a profileH high graphic and the
 // grade colour per interval (smoothed, short runs merged).
 class RouteShape {
     const PROFILE_W = 480;
-    const PROFILE_H = 210;
+    var profileH as Number = RouteLayout.PROFILE_H;   // height of the graphic in px (RouteLayout.profileH; setHeight)
 
     var minEle as Number = 0;                // lowest / highest sample, m (the shape cuts sharp peaks: see MinMax.pick)
     var maxEle as Number = 0;
@@ -59,18 +59,31 @@ class RouteShape {
         var segs = n - 1;
         minEle = lo;
         maxEle = hi;
-        lo -= 15;
-        hi += 15;
         xs = new [n] as Array<Number>;
-        ys = new [n] as Array<Number>;
         for (var i = 0; i < n; i++) {
             xs[i] = i * PROFILE_W / segs;
-            ys[i] = PROFILE_H - (el[i] - lo) * PROFILE_H / (hi - lo);
         }
-        cols = gradeColors(el, segs, lengthM / segs);
         ele = el;
         count = n;
+        cols = gradeColors(el, segs, lengthM / segs);
+        setHeight(profileH);
         return true;
+    }
+
+    // Height of the graphic (the Route settings hide blocks and the profile takes their space): recompute the pixel Y of
+    // every sample. The grade colours do not depend on it.
+    function setHeight(h as Number) as Void {
+        profileH = h;
+        if (count < 2) {
+            ys = [] as Array<Number>;
+            return;
+        }
+        var lo = minEle - 15;
+        var hi = maxEle + 15;
+        ys = new [count] as Array<Number>;
+        for (var i = 0; i < count; i++) {
+            ys[i] = h - (ele[i] - lo) * h / (hi - lo);
+        }
     }
 
     // Point of the profile line at route fraction f (clamped to 0..1) as [x, y] (y relative to the graphic top): x =
