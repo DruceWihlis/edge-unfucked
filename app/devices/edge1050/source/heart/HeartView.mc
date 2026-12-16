@@ -132,7 +132,7 @@ class HeartView extends EpField {
     // ---- ride type so far
     private function drawVerdict(dc as Dc) as Void {
         var k = Zones.verdictKind(_m.zoneMs, _m.surges, _m.timerMs);
-        Gfx.text(dc, 24, 630, _fLbl, "RIDE TYPE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, 630, _fLbl, "SO FAR THIS IS", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
         Gfx.text(dc, 24, 684, _fVerdict, Zones.verdictName(k), (k == Zones.V_NONE) ? 0x666666 : Gfx.FG,
                  Graphics.TEXT_JUSTIFY_LEFT);
         Gfx.text(dc, 24, 716, _fSub, Zones.verdictWhy(k, _m.surges), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
