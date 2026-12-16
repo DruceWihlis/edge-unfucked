@@ -33,7 +33,8 @@ does not blink. A ring instead of an arrow: no heading yet (you have not moved).
 
 <img src="images/route.png" height="400" alt="Route screen">
 
-**Too much?** Riding time and Daylight can be switched off in the field's settings (Garmin Connect app: Connect IQ apps > Unf*cked: Route > Settings). The rest gets more room.
+**Too much?** Switch off Riding time and/or Daylight; the rest gets more room. On the Edge: on the Route page, hold the
+screen > ⚙ (bottom right) > ⚙ (green, bottom) > **Connect IQ Data Fields** > **Unf\*cked: Route** > **Settings**.
 
 **Profile colours** (the ridden part is grey, the dot and dashed line are you):
 

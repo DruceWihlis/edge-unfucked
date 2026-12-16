@@ -92,6 +92,9 @@ API 6.0.0.
   the device screen is at window offset (137, 35) on Xvfb.
 
 ## App settings and storage
+- Edge 1050 path to a data field's on-device settings (getSettingsView), confirmed on the device 2026-12-16: hold
+  the data page > gear (bottom right) > Data Screens opens with that page > green gear (bottom) > Connect IQ Data Fields >
+  the field > Settings.
 - The maximum length of a string setting is not documented (`maxLength` in `<settingConfig>` is an optional upper
   bound set by the developer). Keep strings short and validate them on load so a truncated value is rejected.
 - Storage: 32 KB per value (SDK docs); the total size varies by device.
