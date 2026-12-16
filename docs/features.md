@@ -36,6 +36,10 @@ does not blink. A ring instead of an arrow: no heading yet (you have not moved).
 **Too much?** Switch off Riding time and/or Daylight; the rest gets more room. On the Edge: on the Route page, hold the
 screen > ⚙ (bottom right) > ⚙ (green, bottom) > **Connect IQ Data Fields** > **Unf\*cked: Route** > **Settings**.
 
+| No Daylight | No Riding time | Neither |
+|:---:|:---:|:---:|
+| <img src="images/route-no-daylight.png" height="400" alt="Route without Daylight"> | <img src="images/route-no-riding.png" height="400" alt="Route without Riding time"> | <img src="images/route-minimal.png" height="400" alt="Route without both"> |
+
 **Profile colours** (the ridden part is grey, the dot and dashed line are you):
 
 | Green | Lime | Yellow | Orange | Red | Pink |
