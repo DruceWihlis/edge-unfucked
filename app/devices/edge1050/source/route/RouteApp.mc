@@ -188,6 +188,12 @@ class RouteApp extends Application.AppBase {
         syncSchedule();
     }
 
+    // On-device settings (data fields allow it since API 3.2.0): shown from the Edge's data field configuration.
+    (:typecheck(false))
+    function getSettingsView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] or Null {
+        return [new RouteSettingsMenu(), new RouteSettingsDelegate()];
+    }
+
     (:typecheck(false))
     function onSettingsChanged() as Void {
         var v = _view;

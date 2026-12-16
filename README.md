@@ -12,8 +12,7 @@ fixed it.
 |:---:|:---:|
 | What matters here? Good luck. | Everything, everywhere, all at once. |
 
-<sub>Edge 1050 screenshots: [road.cc review](https://road.cc/content/review/garmin-edge-1050-310155), cropped. © road.cc,
-not covered by this project's license.</sub>
+<sub>© [road.cc](https://road.cc/content/review/garmin-edge-1050-310155)</sub>
 
 **What you get**
 
@@ -21,13 +20,9 @@ not covered by this project's license.</sub>
 |:---:|:---:|:---:|
 | **Route:** distance, climbing and time left | **Heart:** zones and effort | **Daylight:** will you make it before dark? |
 
-<sub>Simulator screenshots, synthetic ride.</sub>
-
 Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
 
 What every number, colour and arrow means: [field guide](docs/features.md).
-
-> **0.2.3, Garmin Edge 1050 only.**
 
 ## Install
 
@@ -85,9 +80,9 @@ flowchart LR
 The server never stores the GPX file. It keeps the route name, a compact profile and a rough 49-point outline, so the Edge
 can recognise the route, and deletes them after 30 days or when you press the button. Every Edge sees only its own routes.
 
-## Other Edge models
+## Supported devices
 
-Not yet, but the code is ready for it: logic is shared, every model gets its own folder with screens and layout.
+Garmin Edge 1050. Other models: not yet, but the code is ready for it: logic is shared, every model gets its own folder with screens and layout.
 
 ```
 app/core/              shared logic

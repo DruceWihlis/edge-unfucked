@@ -97,6 +97,8 @@ API 6.0.0.
 - Storage: 32 KB per value (SDK docs); the total size varies by device.
   Measured in the simulator: a 4.4 KB server reply (4 routes with track) takes about 6.5 KB of heap as a parsed
   dictionary; a parsed 29-module QR (rows as hex strings) about 1.4 KB.
+- On-device settings via `AppBase.getSettingsView()` (data fields allowed since API 3.2.0) work for sideloaded builds;
+  phone settings (Garmin Connect) only for store installs. The Route field shows a native `Menu2` with its two toggles.
 - Sideloaded apps cannot be configured from the phone; data is baked into string resources at build time.
 - An empty string resource gives a compiler warning: use a placeholder such as `none`.
 

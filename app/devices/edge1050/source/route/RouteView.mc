@@ -646,7 +646,7 @@ class RouteView extends EpField {
             drawTime(dc, _lay.dy(RouteLayout.B_RIDING));
         }
         if (_lay.showDaylight) {
-            drawStrip(dc);
+            drawStrip(dc, _lay.dy(RouteLayout.B_DAYLIGHT));
         }
     }
 
@@ -696,7 +696,7 @@ class RouteView extends EpField {
         }
     }
 
-    // ---- 1. elevation profile 480 x 210 (more with hidden blocks, RouteLayout) at y=18: grade colours, ridden part grey, dashed position line + dot. The marker
+    // ---- 1. elevation profile 480 x 210 at y=18: grade colours, ridden part grey, dashed position line + dot. The marker
     // sits on the line at x = fraction * 480 (no clamp, the screen edge may cut it) with y interpolated between the
     // samples; the grey part ends exactly there and the colour runs go on from the same point.
     private function drawProfile(dc as Dc, pct as Float) as Void {
@@ -903,8 +903,8 @@ class RouteView extends EpField {
     }
 
     // ---- 4. daylight strip 00:00-24:00, now marker, finish cursor, sunset / finish line
-    private function drawStrip(dc as Dc) as Void {
-        var by = 654;
+    private function drawStrip(dc as Dc, dy as Number) as Void {
+        var by = 654 + dy;
         var bh = 16;
         var sun = _m.sun;
         var nowX = hx(_m.nowHours);
@@ -934,9 +934,9 @@ class RouteView extends EpField {
             dc.setColor(fc, Gfx.BG);   // plain cursor, same size as the white "now" one
             dc.fillRectangle(ex - 2, by - 8, 4, bh + 16);
         }
-        Gfx.text(dc, 24, 702, _fSub, sun.note(_m.nowHours), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, 702 + dy, _fSub, sun.note(_m.nowHours), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         if (_m.hasCourse) {   // no route -> no finish
-            Gfx.text(dc, 456, 702, _fSub, Fmt.finishNote(eta), fc, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, 456, 702 + dy, _fSub, Fmt.finishNote(eta), fc, Graphics.TEXT_JUSTIFY_RIGHT);
         }
     }
 }

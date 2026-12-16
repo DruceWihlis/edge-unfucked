@@ -67,7 +67,7 @@ developer's machine.
 
 ## Release
 The store only gets a version that already has a GitHub release; version numbers match.
-1. Bump the version in `README.md` and in the `server/web.py` footer.
+1. Bump the version in the `server/web.py` footer.
 2. `make store` and `make test`.
 3. Commit. Create the branch `release-vX.Y.Z` holding only the `.prg` files, `SHA256SUMS` and `NOTES.md`
    (`.github/workflows/release.yml` checks out that branch) and push it. Tag `vX.Y.Z` on main and push the tag: the

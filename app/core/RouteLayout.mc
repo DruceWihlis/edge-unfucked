@@ -2,8 +2,8 @@ import Toybox.Lang;
 
 // Vertical layout of the Route screen for the two optional blocks (settings "Riding time" and "Daylight"), 480x800.
 // Blocks top to bottom: profile, grey line under it ("49% done"), TO GO / TO CLIMB, RIDING TIME, DAYLIGHT, status row.
-// The status row and the daylight block stay where they are. A hidden block frees its slot: everything above it moves
-// down by exactly that height (every block keeps its size and order) and the profile grows by the same amount.
+// The profile, the grey line and the status row stay where they are. A hidden block frees its slot and the freed
+// height is shared equally between the gaps around the blocks that are left (every block keeps its size and order).
 // Pure and device independent: the drawing code asks it for offsets, RouteLayoutTest checks the numbers.
 class RouteLayout {
     // Design coordinates (both blocks shown): top of the profile and its height.
@@ -41,19 +41,31 @@ class RouteLayout {
         return showDaylight ? 0 : DAYLIGHT_END - RIDING_END;
     }
 
-    // How far a block moves down from its design position.
+    // How far a block moves down from its design position. The profile, the grey line under it and the status row never
+    // move. The space a hidden block frees is shared equally between the gaps around the blocks still shown between
+    // the grey line and the status row (TO GO, riding, daylight): more black space, the same blocks.
     function dy(block as Number) as Number {
-        if (block == B_PROFILE || block == B_DAYLIGHT || block == B_STATUS) {
-            return 0;            // profile: same top, it grows instead; daylight and status row are anchored at the bottom
+        if (block == B_PROFILE || block == B_LINE || block == B_STATUS) {
+            return 0;
         }
+        var n = 1 + (showRiding ? 1 : 0) + (showDaylight ? 1 : 0);   // blocks shown in the middle
+        var idx = 1;                                                   // gaps above this block
         if (block == B_RIDING) {
-            return freedDaylight();
+            idx = 2;
+        } else if (block == B_DAYLIGHT) {
+            idx = showRiding ? 3 : 2;
         }
-        return freedDaylight() + freedRiding();   // grey line, TO GO / TO CLIMB
+        var freed = freedRiding() + freedDaylight();
+        var extra = 0;
+        for (var k = 0; k < idx; k++) {
+            extra += freed / (n + 1) + ((k < freed % (n + 1)) ? 1 : 0);
+        }
+        return extra - ((block == B_DAYLIGHT) ? freedRiding() : 0);
     }
 
+    // The profile never changes size.
     function profileH() as Number {
-        return PROFILE_H + freedDaylight() + freedRiding();
+        return PROFILE_H;
     }
 
     // [x, y, w, h] of the profile area (the placeholder / checklist / profile; also its tap area).
