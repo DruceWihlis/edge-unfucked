@@ -25,16 +25,27 @@ not covered by this project's license.</sub>
 
 Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
 
-> **0.2.1, Garmin Edge 1050 only.** Don't make it your only navigation.
+> **0.2.3, Garmin Edge 1050 only.** Don't make it your only navigation.
 
 ## Install
 
+**From the Connect IQ Store** (easiest). In Garmin Connect on your phone, or on the store page, install:
+
+- [Unf\*cked: Route](https://apps.garmin.com/apps/16bdeeba-bf33-4141-b2a5-65491f2e0854)
+- [Unf\*cked: Heart Rate](https://apps.garmin.com/apps/542e42a0-3a23-41a3-8bb7-c3b400a5addd)
+- [Unf\*cked: Daylight](https://apps.garmin.com/apps/afefd98a-88be-499f-9e36-601766b81c86)
+
+Then, on the Edge, add a data page with **one field** and pick **Unf\*cked: Route**, **Heart Rate** or **Daylight**
+from the Connect IQ fields.
+
+**Or sideload** the files yourself:
+
 1. Download the three `.prg` files from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases).
 2. Connect your Edge 1050 to a computer by USB and copy them to `Internal Storage/Garmin/Apps`.
-3. Unplug it. On the Edge, add a data page with **one field** and pick **Edge Unducked: Route**, **Heart Rate** or
+3. Unplug it. On the Edge, add a data page with **one field** and pick **Unf\*cked: Route**, **Heart Rate** or
    **Daylight** from the Connect IQ fields.
 
-Yes, *Unducked*. App stores have feelings. Connect IQ Store version: coming.
+In the store it's *Unf\*cked*. App stores have feelings.
 
 ## How to use it
 

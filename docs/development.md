@@ -63,4 +63,14 @@ Publishing a release: push the files from `release/*.prg` and a `NOTES.md` as a 
 the tag. `.github/workflows/release.yml` creates the GitHub release from that branch. The signing key never leaves the
 developer's machine.
 
-`make store` does the same and adds the `.iq` packages for the Connect IQ Store, where the apps are called "Edge Unducked".
+`make store` does the same and adds the `.iq` packages for the Connect IQ Store, where the apps are called "Unf*cked".
+
+## Release
+The store only gets a version that already has a GitHub release; version numbers match.
+1. Bump the version in `README.md` and in the `server/web.py` footer.
+2. `make store` and `make test`.
+3. Commit. Create the branch `release-vX.Y.Z` holding only the `.prg` files, `SHA256SUMS` and `NOTES.md`
+   (`.github/workflows/release.yml` checks out that branch) and push it. Tag `vX.Y.Z` on main and push the tag: the
+   workflow creates the GitHub release.
+4. Check that the release exists on GitHub.
+5. Upload the same `.iq` files to the Connect IQ Store with the same version number.
