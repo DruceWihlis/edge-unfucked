@@ -79,7 +79,7 @@ the first minute / 100 m.
 
 | Verdict | Line under it | When |
 |---|---|---|
-| **Punchy ride** | "5 hard surges" | 5+ hard surges (60 s or more in Z4-Z5) |
+| **Punchy ride** | "7 hard surges": the exact count, live | 5+ hard surges (60 s or more in Z4-Z5) |
 | **Threshold ride** | "long hard efforts" | 20 %+ of the time in Z4-Z5 |
 | **Tempo ride** | "steady, comfortably hard" | 30 %+ in Z3-Z5 |
 | **Recovery ride** | "very easy spinning" | 70 %+ in Z1 |
