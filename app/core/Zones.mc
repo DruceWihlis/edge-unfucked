@@ -1,4 +1,5 @@
 import Toybox.Lang;
+import Toybox.Time;
 import Toybox.UserProfile;
 
 // Heart-rate zones and the "ride type so far" verdict.
@@ -27,9 +28,26 @@ module Zones {
             b = null;
         }
         if (b == null || b.size() < 6 || b[5] <= b[0]) {
-            return fallbackBounds(185);
+            return fallbackBounds(maxHrFor(birthYear(), Time.Gregorian.info(Time.now(), Time.FORMAT_SHORT).year));
         }
         return b;
+    }
+
+    function birthYear() as Number or Null {
+        try {
+            return UserProfile.getProfile().birthYear;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // Max HR when the profile has no zones: 220 minus age, or 185 when the birth year is unknown or absurd.
+    function maxHrFor(birthYear as Number or Null, year as Number) as Number {
+        if (birthYear == null) {
+            return 185;
+        }
+        var age = year - birthYear;
+        return (age >= 10 && age <= 100) ? 220 - age : 185;
     }
 
     // Used only if the profile has no zones: 50/60/70/80/90/100 % of max HR.

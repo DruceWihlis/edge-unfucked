@@ -110,6 +110,9 @@ function testZones(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Zones.zoneOf(153, b), 3, "Z4");
     Test.assertEqualMessage(Zones.zoneOf(172, b), 4, "Z5");
     Test.assertEqualMessage(Zones.zoneOf(220, b), 4, "above max");
+    Test.assertEqualMessage(Zones.maxHrFor(1986, 2026), 180, "max HR 220 - age");
+    Test.assertEqualMessage(Zones.maxHrFor(null, 2026), 185, "max HR without birth year");
+    Test.assertEqualMessage(Zones.maxHrFor(2025, 2026), 185, "max HR for an absurd age");
     var fb = Zones.fallbackBounds(185);
     Test.assertEqualMessage(fb[5], 185, "fallback max");
     return true;
