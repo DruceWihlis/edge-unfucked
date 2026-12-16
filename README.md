@@ -8,7 +8,7 @@ fixed it.
 
 **What Garmin ships**
 
-| ![Garmin data page](docs/images/garmin-data.png) | ![Garmin map with ClimbPro](docs/images/garmin-climb.png) |
+| <img src="docs/images/garmin-data.png" height="400" alt="Garmin data page"> | <img src="docs/images/garmin-climb.png" height="400" alt="Garmin map with ClimbPro"> |
 |:---:|:---:|
 | What matters here? Good luck. | Everything, everywhere, all at once. |
 
@@ -17,13 +17,15 @@ not covered by this project's license.</sub>
 
 **What you get**
 
-| ![Route](docs/images/route.png) | ![Heart](docs/images/heart.png) | ![Daylight](docs/images/daylight.png) |
+| <img src="docs/images/route.png" height="400" alt="Route"> | <img src="docs/images/heart.png" height="400" alt="Heart"> | <img src="docs/images/daylight.png" height="400" alt="Daylight"> |
 |:---:|:---:|:---:|
 | **Route:** distance, climbing and time left | **Heart:** zones and effort | **Daylight:** will you make it before dark? |
 
 <sub>Simulator screenshots, synthetic ride.</sub>
 
 Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
+
+What every number, colour and arrow means: [field guide](docs/features.md).
 
 > **0.2.3, Garmin Edge 1050 only.**
 
@@ -98,7 +100,7 @@ Want it on your 840? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Docs
 
-[Development](docs/development.md) · [Design principles](docs/design-principles.md) ·
+[Field guide](docs/features.md) · [Development](docs/development.md) · [Design principles](docs/design-principles.md) ·
 [Garmin platform notes](docs/platform-notes.md) · [Server](server/README.md) · [Roadmap](docs/roadmap.md)
 
 ## License
