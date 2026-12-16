@@ -90,7 +90,7 @@ def page(nonce, body, script="", title="Edge Unfucked"):
 
 
 HEAD = '<h1>Edge <b>Unfucked</b></h1>'
-FOOT = '<footer><a href="/privacy">Privacy</a> &middot; 0.2.3</footer>'
+FOOT = '<footer><a href="/privacy">Privacy</a> &middot; 0.3.0</footer>'
 
 
 EDGE_NOTE = ('<div class="note" id="edge" hidden><p><b>Connect this Edge</b></p><div id="edgecode"></div>'
