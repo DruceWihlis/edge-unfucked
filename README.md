@@ -100,6 +100,4 @@ Want it on your 840? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Code: [MIT](LICENSE), except the Garmin screenshots by road.cc. Fonts: Barlow, [SIL OFL](app/fonts-src/OFL.txt).
-
-Not affiliated with or endorsed by Garmin. Garmin and Edge are trademarks of Garmin Ltd. or its subsidiaries.
+Code: [MIT](LICENSE).
