@@ -82,6 +82,7 @@ function testNotes(logger as Test.Logger) as Boolean {
 function testFmt(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Fmt.hm(17.6166), "17:37", "hm");
     Test.assertEqualMessage(Fmt.hm(25.5), "1:30", "hm wraps");
+    Test.assertEqualMessage(Fmt.hm(14.4), "14:24", "hm always 24 h");
     Test.assertMessage(near(Fmt.dayHour(15.5), 15.5, 0.001) && near(Fmt.dayHour(26.0), 2.0, 0.001)
                        && near(Fmt.dayHour(24.0), 0.0, 0.001), "dayHour wraps");
     Test.assertEqualMessage(Fmt.dur(1.3333), "1:20", "dur");

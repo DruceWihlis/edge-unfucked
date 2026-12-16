@@ -198,7 +198,7 @@ class EpField extends WatchUi.DataField {
     // Too close to the clock: low and high become a small column (high above low). Nothing is ever dropped.
     private function drawStatus(dc as Dc) as Void {
         var y = Gfx.CLOCK_BASE;
-        Gfx.text(dc, Gfx.SAFE_L, y, _fClock, Fmt.clock(_m.nowHours), Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, Gfx.SAFE_L, y, _fClock, Fmt.hm(_m.nowHours), Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
         var t = _m.wTemp;
         if (t == null) {
             Gfx.text(dc, Gfx.SAFE_R, y, _fClock, "--°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);

@@ -25,7 +25,7 @@ not covered by this project's license.</sub>
 
 Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
 
-> **0.2.3, Garmin Edge 1050 only.** Don't make it your only navigation.
+> **0.2.3, Garmin Edge 1050 only.**
 
 ## Install
 

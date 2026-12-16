@@ -18,7 +18,7 @@ module Fmt {
         return h;
     }
 
-    // "H:MM" clock time of day (wraps at 24 h).
+    // Time of day, always 24 h whatever the device setting: "14:24".
     function hm(hours as Numeric) as String {
         var m = minutes(hours + 24.0) % 1440; // +24: tolerate small negative values
         return (m / 60).format("%d") + ":" + (m % 60).format("%02d");
@@ -32,16 +32,6 @@ module Fmt {
     function hms() as String {
         var c = System.getClockTime();
         return hmsOf(c.hour, c.min, c.sec);
-    }
-
-    // Time of day for the clock: "22:41" (24 h) or "10:41" (device set to 12 h).
-    function clock(hours as Numeric) as String {
-        var m = minutes(hours + 24.0) % 1440;
-        var h = m / 60;
-        if (!System.getDeviceSettings().is24Hour) {
-            h = (h % 12 == 0) ? 12 : h % 12;
-        }
-        return h.format("%d") + ":" + (m % 60).format("%02d");
     }
 
     // "H:MM" duration.
