@@ -1,0 +1,57 @@
+import Toybox.Lang;
+import Toybox.Test;
+
+(:test)
+function testSurfaceParse(logger as Test.Logger) as Boolean {
+    var s = Surface.parse("s1;A120R30A150G35T105G50A130U20A160", 80000);   // the runs add up to 8000 m
+    Test.assertMessage(s == null, "sum 8000 m is not 80000 m: invalid");
+    s = Surface.parse("s1;A120R30A150G35T105G50A130U20A160", 8000);
+    Test.assertMessage(s != null, "parses");
+    var q = s as Surface;
+    Test.assertEqualMessage(q.n, 9, "nine runs");
+    Test.assertEqualMessage(q.total(), 8000, "total");
+    Test.assertEqualMessage(q.cat[1], Surface.COBBLES, "R = cobbles");
+    Test.assertEqualMessage(q.cat[7], Surface.UNKNOWN, "U = unknown");
+    Test.assertEqualMessage(q.startM(1), 1200, "start of run 1");
+    Test.assertEqualMessage(q.runAt(0), 0, "at the start");
+    Test.assertEqualMessage(q.runAt(1200), 1, "run boundary belongs to the next run");
+    Test.assertEqualMessage(q.runAt(99999), 8, "clamped to the last run");
+    Test.assertEqualMessage(q.leftIn(1000), 200, "left in the run");
+    Test.assertEqualMessage(q.nextRun(1000), 1, "next run");
+    Test.assertEqualMessage(q.nextRun(7900), -1, "no run after the last");
+    return true;
+}
+
+(:test)
+function testSurfaceInvalid(logger as Test.Logger) as Boolean {
+    Test.assertMessage(Surface.parse(null, 1000) == null, "null");
+    Test.assertMessage(Surface.parse("", 1000) == null, "empty");
+    Test.assertMessage(Surface.parse("s2;A100", 1000) == null, "unknown version");
+    Test.assertMessage(Surface.parse("s1;", 1000) == null, "no runs");
+    Test.assertMessage(Surface.parse("s1;A100X5", 1050) == null, "unknown letter");
+    Test.assertMessage(Surface.parse("s1;100A", 1000) == null, "digits first");
+    Test.assertMessage(Surface.parse("s1;AG100", 1000) == null, "run without length");
+    Test.assertMessage(Surface.parse("s1;A0", 1000) == null, "zero length");
+    Test.assertMessage(Surface.parse("s1;A100", 0) == null, "no route length");
+    Test.assertMessage(Surface.parse("s1;A100", 1000) != null, "exact");
+    Test.assertMessage(Surface.parse("s1;A100", 1015) != null, "within 2 %");
+    Test.assertMessage(Surface.parse("s1;A100", 1100) == null, "10 % off");
+    return true;
+}
+
+(:test)
+function testSurfaceWindow(logger as Test.Logger) as Boolean {
+    var s = Surface.parse("s1;A1200R300A1500", 30000) as Surface;   // 0..12 km A, 12..15 R, 15..30 A
+    var w = s.clipped(0, 10000) as Array<Number>;
+    Test.assertEqualMessage(w[0], 0, "first run starts at the window start");
+    Test.assertEqualMessage(w[1], 2000, "first run clipped to the rest");
+    w = s.clipped(2, 10000) as Array<Number>;
+    Test.assertEqualMessage(w[0], 5000, "third run");
+    Test.assertEqualMessage(w[1], 20000, "clipped at 20 km");
+    Test.assertMessage(s.clipped(0, 13000) == null, "run behind the rider");
+    w = s.clipped(2, 20000) as Array<Number>;
+    Test.assertEqualMessage(w[1], 10000, "window cut at the route end");
+    Test.assertEqualMessage(s.leftIn(10000), 2000, "left");
+    Test.assertEqualMessage(s.lengthOf(1), 3000, "length of a run");
+    return true;
+}

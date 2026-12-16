@@ -9,14 +9,14 @@ layout of one Edge model, `server/` the route server, `tools/` build and test sc
    openssl pkcs8 -topk8 -inform PEM -outform DER -in /tmp/k.pem -out ~/.garmin/developer_key.der -nocrypt`.
 3. `make build-all` builds the three apps (or `make route|heart|daylight`); no route is baked unless
    `GPX=` is given (`make build-all GPX=path/to/route.gpx` bakes profile + elevation graphic).
-4. `make test` = Python tests + Monkey C unit tests on the simulator (started headless under Xvfb if no DISPLAY).
+4. `make test` = Python tests + Monkey C unit tests on the simulator (started headless under Xvfb if no DISPLAY; ~19 s, of which ~12 s is the compile and ~10 s simulator start-up, so the number of tests hardly matters). `make server-test` ~3 s (the test database runs without fsync).
 5. Sideload: connect the Edge by USB (MTP), open it once in the file manager so gvfs mounts it, then
    `make sideload-all` (or `make sideload-route` ...). Eject, then on the Edge add the field to a data page
    (1 field per page, full screen) from the Connect IQ fields list.
 6. Demo builds (`make demo-all`, optional `DEMO=<scenario>`; `make sideload-demo-all`): ignore real data and play a synthetic
    ride along the synthetic demo route (`tools/testdata/demo.gpx`, the default GPX of demo builds; 6 Dec, 13:00 start, synthetic HR, 2 km off-route detour in the middle).
    Scenarios: `loop` (default, ~1 km per 2 s), `route:0.47` (fixed point of the ride), `route:0.08` (early ride, <20 min), `minmax-big` (highest / lowest point 4808 / 1035 m, ~12 h 45 m left),
-   `off`, `noroute`, `small:0.45`; wind in the status row (ride of `route:0.47`): `wind:<from-degrees>` (28 km/h, 0 = in the face, 90 = from the right), `wind-long` (worst case: -12°, -15..-10°, 45 km/h, 100%), `wind-none`, `wind-nohead` (no heading: ring); every other scenario has 28 km/h from 20 degrees right of ahead; setup screen: `setup` (code + Skip / Done), `setup-wait`, `setup-error`, `setup-phone`, `setup-paired` (a paired rider tapped the checklist: QR for the next GPX), `skipped-paired` (a paired rider skipped this course: bar + "Tap to add elevation"); profile area: `waiting`, `waiting-phone`, `skipped`, `noprofile`; one checklist state each: `steps-phone`, `steps-code`, `steps-done`, `steps-upload`, `steps-error`, `steps-gps`, `steps-course`, `steps-away`, `steps-upload-new` (paired, away from the course: "Elevation: tap for QR"), `steps-waiting-new` (the same after Done on the QR: "Elevation: countdown"), `steps-match`. Taps on the demo screens work like on the Edge (nothing is stored). Normal builds contain no demo code (`:demo` annotation).
+   `off`, `noroute`, `small:0.45`; wind in the status row (ride of `route:0.47`): `wind:<from-degrees>` (28 km/h, 0 = in the face, 90 = from the right), `wind-long` (worst case: -12°, -15..-10°, 45 km/h, 100%), `wind-none`, `wind-nohead` (no heading: ring); every other scenario has 28 km/h from 20 degrees right of ahead; setup screen: `setup` (code + Skip / Done), `setup-wait`, `setup-error`, `setup-phone`, `setup-paired` (a paired rider tapped the checklist: QR for the next GPX), `skipped-paired` (a paired rider skipped this course: bar + "Tap to add elevation"); profile area: `waiting`, `waiting-phone`, `skipped`, `noprofile`; one checklist state each: `steps-phone`, `steps-code`, `steps-done`, `steps-upload`, `steps-error`, `steps-gps`, `steps-course`, `steps-away`, `steps-upload-new` (paired, away from the course: "Elevation: tap for QR"), `steps-waiting-new` (the same after Done on the QR: "Elevation: countdown"), `steps-match`. surface (Route; every other scenario has a synthetic surface string with all five categories): `surface-none` (no surface data: no band, no SURFACE block, taller profile), `surface-end` (the last 8 km: the window is cut at the route end), `surface-off` (off route: the strip stays at the last on-course position), `surface-short` (route start, many short pieces). Day & ride speed note: `slow` (14.2 km/h, below the average: red), `stopped`. Day & ride battery block (`make demo-daylight DEMO=...`): `batt:ok`, `batt:tight`, `batt:empty`, `batt:empty-long` (empty in 8 h 10 min), `batt:charge`, `batt:charge-full`, `batt:measure`, `batt:noroute`, `batt:off` (setting off); they replay a synthetic history through the real `Battery` model; `:nobattery` after any scenario switches the block off. Taps on the demo screens work like on the Edge (nothing is stored). Normal builds contain no demo code (`:demo` annotation).
 7. Screenshots: `bash tools/sim_shot.sh bin/EdgeUnfuckedDemo-Route.prg shot.png` (own Xvfb + simulator, 480x800 PNG).
 8. Route server: `server/` (FastAPI; see `server/README.md`). `make server-test`, `make server-run` (`server/.env` is optional;
    see `server/.env.example`). Normal, sideload and release builds bake the server URL `SERVER_URL`
@@ -35,6 +35,20 @@ Logic in `app/core/Wind.mc` (relative angle, component, colour hysteresis, arrow
 tests in `WindTest.mc`), data in `Wx.read` (stored in the `wx` entry), drawing in `EpField.drawStatus`. The Route build
 logs `EU t=<epoch> wind-cur|wind-hour|wind-none code=- phone=<0|1>` when the source changes (Heart and Daylight have no
 log helper). Fonts n28 (range) and t20 (low / high column) come from `python3 tools/mkfont.py n28 t20`.
+
+## Foreground route polling (Route)
+`RouteFetcher` (app/pairing) is the one place that talks to the route server (POST /v1/devices once, GET /v1/routes); the
+background `RouteServiceDelegate` and the foreground poll in `RouteApp.pollTick` both use it and hand the reply to
+`RouteApp.onBackgroundData`. The view calls `pollFg()` once per second from `compute()`; `FgPoll` (pure, tested in
+`FgPollTest.mc`) decides: wanted = server configured, window open and (unpaired, or paired without a matched route and with
+no route stored / a QR closed with Done <10 min ago / the rider away from the course); one request in flight (given up after
+45 s), 10 s between tries, 30 s after a failure. The temporal event stays the slow fallback. Needs `minApiLevel` 6.0.3
+(the Edge 1050's own level) in `manifest-route.xml`. Log: `EU t=.. fg-register|fg-routes|fg-fail code=..`.
+Local test: `make server-run` (or `DATA_DIR=/tmp/eu server/.venv/bin/uvicorn main:app --port 8000` in `server/`), build with
+`make route SERVER_URL=http://localhost:8000`, run in the simulator (`monkeydo bin/EdgeUnfucked-Route.prg edge1050`, console
+shows the `EU` lines; simulator storage lives in `/tmp/com.garmin.connectiq/GARMIN/APPS/DATA`, delete it for a fresh start).
+Read the code from the screen, `curl -c jar -H 'Origin: http://localhost:8000' -d code=XXXXXX localhost:8000/pair`, then
+`curl -b jar -H 'Origin: http://localhost:8000' --data-binary @tools/testdata/demo.gpx 'localhost:8000/routes?name=Demo'`.
 
 ## Off route
 Course known but `distanceToDestination` null: remaining distance/ascent are estimated, shown grey with `~` and an

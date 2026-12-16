@@ -1,0 +1,90 @@
+import Toybox.Application;
+import Toybox.Communications;
+import Toybox.Lang;
+import Toybox.System;
+import Toybox.Time;
+
+// One round trip to the route server, shared by the background service and the foreground poll so both handle the reply
+// identically: GET /v1/routes with the stored device token; without one first POST /v1/devices, then (same run) GET
+// /v1/routes with the new token. The result goes to the callback as a Dictionary: the server reply (+ "dev" when the token
+// was just registered), {"t":"neterr","c":code,"ph":0|1}, or {"t":"auth"} (401 on a stored token). Never logs a token.
+(:background)
+class RouteFetcher {
+    private var _cb as Method;
+    private var _tag as String;
+    private var _tok as String = "";            // token used for the routes request
+    private var _stored as Boolean = false;     // it is a stored device token (not a new one)
+    private var _fresh as Boolean = false;      // it was registered in this very run
+
+    // cb(result as Dictionary) as Void; tag = "bg" / "fg" for the log lines.
+    function initialize(cb as Method, tag as String) {
+        _cb = cb;
+        _tag = tag;
+    }
+
+    function start() as Void {
+        _tok = "";
+        _stored = false;
+        _fresh = false;
+        var d = Application.Storage.getValue("dev");
+        if (d instanceof String && d.length() > 0) {
+            _tok = d;
+            _stored = true;
+            fetchRoutes();
+        } else {
+            register();
+        }
+    }
+
+    private function register() as Void {
+        Communications.makeWebRequest(ServerConfig.URL + "/v1/devices", {},
+            {:method => Communications.HTTP_REQUEST_METHOD_POST,
+             :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON},
+            method(:onRegistered));
+    }
+
+    function onRegistered(code as Number, data as Dictionary or String or Null) as Void {
+        System.println(FetchSchedule.line(Time.now().value(), _tag + "-register", code, System.getDeviceSettings().phoneConnected));
+        if ((code == 200 || code == 201) && data instanceof Dictionary && data["token"] instanceof String
+                && (data["token"] as String).length() > 0) {
+            _tok = data["token"] as String;
+            _fresh = true;
+            data = null;
+            fetchRoutes();
+        } else {
+            fail(code);
+        }
+    }
+
+    private function fetchRoutes() as Void {
+        Communications.makeWebRequest(ServerConfig.URL + "/v1/routes?limit=8", null,
+            {:method => Communications.HTTP_REQUEST_METHOD_GET,
+             :headers => {"Authorization" => "Bearer " + _tok},
+             :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON},
+            method(:onRoutes));
+    }
+
+    function onRoutes(code as Number, data as Dictionary or String or Null) as Void {
+        System.println(FetchSchedule.line(Time.now().value(), _tag + "-routes", code, System.getDeviceSettings().phoneConnected));
+        if (code == 200 && data instanceof Dictionary) {
+            if (_fresh) {
+                data["dev"] = _tok;   // the foreground stores the new device token
+            }
+            _cb.invoke(data);
+        } else if (SetupLogic.reRegister(code, _stored)) {
+            _cb.invoke({"t" => "auth"});
+        } else {
+            fail(code);
+        }
+    }
+
+    // ph: did the Edge itself see the phone at that moment (1/0)? Tells "no BLE link" from "link but no proxy".
+    private function fail(code as Number) as Void {
+        System.println(FetchSchedule.line(Time.now().value(), _tag + "-fail", code, System.getDeviceSettings().phoneConnected));
+        var d = {"t" => "neterr", "c" => code, "ph" => System.getDeviceSettings().phoneConnected ? 1 : 0};
+        if (_fresh) {
+            d["dev"] = _tok;   // registered, only the fetch failed: keep the token
+        }
+        _cb.invoke(d);
+    }
+}

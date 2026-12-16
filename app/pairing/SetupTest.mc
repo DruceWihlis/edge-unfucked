@@ -352,7 +352,7 @@ function testStepMatchAndRight(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "tap for QR", "code known");
     Test.assertEqualMessage(Steps.rightText(pr, cur, c, false, 130), "tap for QR", "code known, nothing scheduled");
     c.ack = SetupLogic.ACK_DONE;
-    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "2:10", "after Done: the countdown");
+    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "waiting 2:10", "after Done: the countdown");
     Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 0), "checking", "after Done at 0");
     Test.assertEqualMessage(Steps.rightText(pr, cur, c, false, 130), "tap for QR", "after Done, nothing scheduled");
     c.code = false;
@@ -368,7 +368,7 @@ function testStepMatchAndRight(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 272), "tap for QR", "elevation: tap for QR, not the countdown");
     Test.assertEqualMessage(Steps.rightText(rt, cur, c, false, 272), "tap for QR", "elevation, nothing scheduled");
     c.waiting = true;
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 272), "4:32", "elevation after Done: countdown");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 272), "waiting 4:32", "elevation after Done: countdown");
     Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 0), "checking", "elevation after Done at 0");
     Test.assertEqualMessage(Steps.rightText(rt, cur, c, false, 272), "tap for QR", "after Done, nothing scheduled");
     c.failed = true;
@@ -385,7 +385,7 @@ function testStepMatchAndRight(logger as Test.Logger) as Boolean {
     c.active = false;
     Test.assertEqualMessage(Steps.rightText(mt, cur, c, true, 130), "not started", "no course");
     Test.assertEqualMessage(Steps.rightText(mt, Steps.ROW_PENDING, c, true, 130), "", "pending: empty");
-    Test.assertEqualMessage(Steps.eta(true, 130), "2:10", "eta");
+    Test.assertEqualMessage(Steps.eta(true, 130), "waiting 2:10", "eta");
     return true;
 }
 
@@ -506,16 +506,6 @@ function testTapAreas(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(SetupLogic.tapAction(false, sa, 240, 400, SetupFx.SKIP, null, SetupFx.HINT), none, "elsewhere: Garmin's");
     Test.assertEqualMessage(SetupLogic.tapAction(false, sn, 240, 180, SetupFx.SKIP, null, SetupFx.HINT), none, "no status, no tap");
     Test.assertEqualMessage(SetupLogic.tapAction(false, sn, 240, 700, SetupFx.SKIP, null, SetupFx.HINT), none, "Skip area is dead when hidden");
-    return true;
-}
-
-// The delegate declines taps that are not ours (Garmin's page controls keep working). The no-server test build
-// never shows the setup screen, so any tap is declined.
-(:test, :typecheck(false))
-function testDelegateDeclinesForeignTaps(logger as Test.Logger) as Boolean {
-    var d = new RouteInputDelegate(new RouteView());
-    Test.assertMessage(!d.onTap(new WatchUi.ClickEvent(240, 400, WatchUi.CLICK_TYPE_TAP)), "mid-screen tap");
-    Test.assertMessage(!d.onTap(new WatchUi.ClickEvent(240, 700, WatchUi.CLICK_TYPE_TAP)), "tap where the Skip button would be");
     return true;
 }
 
@@ -749,7 +739,6 @@ function testSetupLayout(logger as Test.Logger) as Boolean {
     Test.assertMessage(SetupLogic.uploadWaiting(1000, 1000) && SetupLogic.uploadWaiting(1000, 1599), "10 min after Done");
     Test.assertMessage(!SetupLogic.uploadWaiting(1000, 1600) && !SetupLogic.uploadWaiting(null, 1000) && !SetupLogic.uploadWaiting(1000, 999),
                        "over / never / clock back");
-    Test.assertEqualMessage(SetupLogic.tapAction(false, true, 240, 100, null, null, SetupFx.HINT), SetupLogic.TAP_OPEN, "paired checklist opens it");
     return true;
 }
 
@@ -823,7 +812,7 @@ function testPairedSkipFlow(logger as Test.Logger) as Boolean {
     Test.assertMessage(!m.show() && m.courseSkip, "paired Skip closes the screen and sets the flag");
     Test.assertMessage(m.skipAt == null && m.doneAt == null && m.seenAt == null && m.ack() == SetupLogic.ACK_NONE, "nothing written");
     Test.assertMessage(m.fetchAllowed(100000), "fetching goes on");
-    Test.assertEqualMessage(m.view(true, true, true, 111), Steps.VIEW_ADD_BAR, "course: bar + Tap to add elevation");
+    Test.assertEqualMessage(m.view(true, true, true, 111), Steps.VIEW_ADD_BAR, "course: hint Tap to add elevation & surface");
     Test.assertEqualMessage(m.view(true, false, false, 111), Steps.VIEW_ADD_BAR, "also before 30 s / without tracks");
     Test.assertEqualMessage(m.view(false, false, false, 111), Steps.VIEW_NOROUTE, "no course: No route");
     m.apply("HX7K2P", "example.org", SetupFx.QR_M, true);   // a fetch reply

@@ -16,9 +16,9 @@ fixed it.
 
 **What you get**
 
-| <img src="docs/images/route.png" height="400" alt="Route"> | <img src="docs/images/heart.png" height="400" alt="Heart"> | <img src="docs/images/daylight.png" height="400" alt="Daylight"> |
+| <img src="docs/images/route.png" height="400" alt="Route"> | <img src="docs/images/heart.png" height="400" alt="Heart"> | <img src="docs/images/daylight.png" height="400" alt="Day & ride"> |
 |:---:|:---:|:---:|
-| **Route:** distance, climbing and time left | **Heart:** zones and effort | **Daylight:** will you make it before dark? |
+| **Route:** elevation, surface, distance and climbing to go | **Heart:** zones and effort | **Day & ride:** riding time, speed, daylight, finish and battery |
 
 Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
 
@@ -46,13 +46,14 @@ In the store it's *Unf\*cked*. App stores have feelings.
 
 ## How to use it
 
-Each screen is a full-page data field. Heart and Daylight just work. Route works too, but needs one extra step if you
-want the elevation profile:
+Each screen is a full-page data field. Heart and Day & ride just work. Route works too, but needs one extra step if you
+want the elevation profile and the surface under your wheels:
 
 1. Start your route on the Edge and open the Route page.
 2. Scan the QR code. The first time it also pairs your phone. No account, no password.
-3. Add the GPX of the same route and tap **Done** on the Edge. The elevation usually shows up within 5 minutes, with your
-   phone nearby. (Garmin lets apps check for new data only once every 5 minutes. We would love it to be instant too.)
+3. Add the GPX of the same route and tap **Done** on the Edge. While the Route page is open and your phone is nearby, the
+   Edge asks the server every ~10 seconds, so the profile should show up within seconds. (Not yet verified on a real Edge:
+   the fallback is Garmin's background check, which runs only once every 5 minutes.)
 
 Every new route needs its GPX once. The QR code opens by itself only the first time; after that, tap the checklist at the
 top of the page to see it.
@@ -60,7 +61,9 @@ top of the page to see it.
 The checklist has four steps: Phone, Pairing, Elevation, Route. A cyan dot means done. The white one is what the Edge is
 waiting for, and the grey text next to it says why.
 
-Don't care? Tap **Skip**. Everything else works without it, and you can tap the same area later if you change your mind.
+Don't care? Tap **Skip**. Everything else works without it. The Route page then shows one grey line, **Tap to add
+elevation & surface**: tap it whenever you change your mind. It is all or nothing: with the route you get elevation and
+surface together, without it just distance and climbing to go.
 
 | Checklist | QR code | On your phone |
 |:---:|:---:|:---:|
@@ -68,7 +71,7 @@ Don't care? Tap **Skip**. Everything else works without it, and you can tap the 
 
 ## Why is there a server?
 
-Your Edge knows the elevation profile of your route. Garmin just doesn't let apps read it. So we calculate it ourselves:
+Your Edge knows the route, but Garmin doesn't let apps read its elevation or the surface. So we calculate them ourselves:
 
 ```mermaid
 flowchart LR
@@ -77,8 +80,13 @@ flowchart LR
   P -->|Bluetooth| E[Edge]
 ```
 
-The server never stores the GPX file. It keeps the route name, a compact profile and a rough 49-point outline, so the Edge
-can recognise the route, and deletes them after 30 days or when you press the button. Every Edge sees only its own routes.
+The server never stores the GPX file. It keeps the route name, a compact profile, a surface summary and a rough 49-point
+outline, so the Edge can recognise the route, and deletes them after 30 days or when you press the button. Every Edge sees
+only its own routes.
+
+**Surface privacy:** to find out whether a road is asphalt, gravel or trail, the server sends a thinned-out line of your
+route (no name, no account, no device id) to the public [FOSSGIS Valhalla](https://valhalla.openstreetmap.de/) service and,
+as a fallback, to [Overpass](https://overpass-api.de/) (OpenStreetMap data). The page on the site says so too.
 
 ## Supported devices
 

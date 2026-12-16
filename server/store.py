@@ -19,6 +19,8 @@ DEVICE_TTL = 90 * 24 * 3600
 MAX_ROUTES_PER_DEVICE = 20
 MAX_DEVICES = 10000
 ROUTE_EXTRA = ("hi", "lo")      # nullable route columns, added to existing databases at start
+ROUTE_TEXT = ("surface", "surface_status")   # nullable TEXT columns: run-length surface string, pending / ok / failed
+PENDING_TIMEOUT = 600           # s: a route still `pending` after this is reported as `failed`
 CODE_EXTRA = ("used",)          # nullable code column: epoch s of the pairing that used the code (kept until it expires)
 PAIR_OK, PAIR_SAME, PAIR_USED, PAIR_NONE = "ok", "same", "used", "none"   # results of Store.pair
 
@@ -66,11 +68,11 @@ class Store:
     def _migrate(db):
         """Additive and idempotent: columns added after the first release (routes.hi / lo: exact highest / lowest point,
         whole metres; codes.used: when the code was used; NULL for rows stored before). No row is changed or dropped."""
-        for table, cols in (("routes", ROUTE_EXTRA), ("codes", CODE_EXTRA)):
+        for table, cols in (("routes", ROUTE_EXTRA + ROUTE_TEXT), ("codes", CODE_EXTRA)):
             have = {r["name"] for r in db.execute("PRAGMA table_info(%s)" % table)}
             for col in cols:
                 if col not in have:
-                    db.execute("ALTER TABLE %s ADD COLUMN %s INTEGER" % (table, col))
+                    db.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, col, "TEXT" if col in ROUTE_TEXT else "INTEGER"))
 
     @contextmanager
     def _db(self):
@@ -203,19 +205,40 @@ class Store:
         with self._tx() as db:
             if db.execute("SELECT COUNT(*) FROM routes WHERE device_id=?", (device_id,)).fetchone()[0] >= MAX_ROUTES_PER_DEVICE:
                 raise Full("route limit")
-            db.execute("INSERT INTO routes(id,device_id,name,len,asc,p,e,t,created,hi,lo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            db.execute("INSERT INTO routes(id,device_id,name,len,asc,p,e,t,created,hi,lo,surface_status) "
+                       "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                        (rid, device_id, route["name"], route["len"], route["asc"], route["p"], route["e"], route["t"],
-                        route["changed"], route.get("hi"), route.get("lo")))
+                        route["changed"], route.get("hi"), route.get("lo"), route.get("surface_status")))
         return rid
 
-    def routes(self, device_id, limit=MAX_ROUTES_PER_DEVICE):
-        """Newest first, in the API shape used by the Edge."""
+    def set_surface(self, rid, surface, status):
+        """Result of the background surface task (a route deleted meanwhile is simply not found)."""
         with self._db() as db:
-            rows = db.execute("SELECT id,name,len,asc,p,e,t,created,hi,lo FROM routes WHERE device_id=? "
+            db.execute("UPDATE routes SET surface=?, surface_status=? WHERE id=?",
+                       (surface if status == "ok" else None, status, rid))
+
+    def routes(self, device_id, limit=MAX_ROUTES_PER_DEVICE, status=False):
+        """Newest first, in the API shape used by the Edge: `s` (surface string) only when its status is ok, `sp`=1 while it is pending. With `status`
+        also `surface_status` (the web page): NULL for routes stored before the feature, `pending` older than
+        PENDING_TIMEOUT counts as `failed` (the task died with a restart)."""
+        with self._db() as db:
+            rows = db.execute("SELECT id,name,len,asc,p,e,t,created,hi,lo,surface,surface_status FROM routes WHERE device_id=? "
                               "ORDER BY created DESC, rowid DESC LIMIT ?", (device_id, limit)).fetchall()
-        return [dict({"id": r["id"], "name": r["name"], "len": r["len"], "asc": r["asc"], "p": r["p"], "e": r["e"],
+        out = []
+        for r in rows:
+            d = dict({"id": r["id"], "name": r["name"], "len": r["len"], "asc": r["asc"], "p": r["p"], "e": r["e"],
                       "t": r["t"], "changed": r["created"]}, **{c: r[c] for c in ROUTE_EXTRA if r[c] is not None})
-                for r in rows]
+            ss = r["surface_status"]
+            if ss == "pending" and self.now() - r["created"] > PENDING_TIMEOUT:
+                ss = "failed"
+            if ss == "ok" and r["surface"]:
+                d["s"] = r["surface"]
+            elif ss == "pending":
+                d["sp"] = 1   # the surface is still being computed: the Edge keeps polling until `s` arrives
+            if status and ss:
+                d["surface_status"] = ss
+            out.append(d)
+        return out
 
     def delete_route(self, device_id, rid):
         with self._db() as db:

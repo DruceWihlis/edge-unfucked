@@ -33,7 +33,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     - Notes are completely grey (`Gfx.SUBTLE`), numbers included. White is for what is happening now; the one exception
       is the finish, which is cyan.
     - avg / max are always lowercase and grey, on every screen. Units are lowercase (km, m, bpm, km/h).
-    - Messages, states and buttons are sentence case: "No route", "Tap to add elevation", "Off route", "Skip", "Done".
+    - Messages, states and buttons are sentence case: "No route", "Tap to add elevation & surface", "Off route", "Skip", "Done".
 9. **Icons are filled, not outlined:** flag = pennant (`Gfx.ICON_FLAG`), climb = two solid peaks (`Gfx.ICON_MOUNTAIN`).
 10. **Glanceable progress.** Thin progress bars for route and climb completion.
 
@@ -46,6 +46,18 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     profile (dashed line + dot): it stands exactly on the profile line at x = fraction * 480 and may be cut by the
     screen edge (a clamped marker hangs in the air at the start and freezes at the end). Never re-layout when overlays appear or
     disappear: the layout is static (no jumping UI).
+11a. **Equal black gaps on every screen.** The free black space is shared equally between all blocks of a screen,
+    including the gap between the last block and the status row (clock + weather): no block may sit tight on the
+    status row. Measure from the last ink of one block to the first ink of the next (`tools/ink_rows.py`); gaps inside a
+    block stay clearly smaller than the gaps between blocks. The top margin is the minimum on every screen (no extra
+    black above the first block: the Edge bezel is black anyway): text from y 24 (pause frame), the Route profile graphic
+    may start higher (y 17).
+11b. **Label / value / note = one block with equal inner gaps.** In a block made of a label, a big value and a note
+    (TO GO, TO CLIMB, ESTIMATED FINISH, BATTERY, HEART RATE, ...) the gap from the label (incl. its icon) to the cap top
+    of the value equals the gap from the value's baseline to the top of the note, measured on the ink
+    (`tools/ink_rows.py`), about 16 px. Two blocks side by side share all three baselines. If a value has to step down
+    to fit its half, both halves step down together, so the blocks stay level and the gaps stay equal. Text length never
+    changes the vertical spacing.
 12. **Clock on every screen, same place:** bottom centre just above the safe line (`Gfx.CLOCK_BASE`), grey `0x9a9a9a`,
     36 px. Screen content ends above y 728.
 12a. **Status row = clock + weather + wind, same on all screens:** `14:28  <icon> 12° 8–15°  <arrow>28  <drop> 40%`,
@@ -82,17 +94,26 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     for 10 s). While a profile may still come (course active, waiting for data, no match yet) the profile area is the
     checklist of rule 29, never an anonymous spinner. On the course for 30 s with tracks stored and no match: "No profile
     for this route" + the plain progress bar. Matched: profile + "NN% done", or "<X> km to route" before the rider
-    reached it (marker at the start). Off the course the profile stays and the rider marker freezes at the last
+    reached it (marker at the start). **A course without server data shows no progress bar and no "% done"**: only one grey
+    hint line (the first block at the top, then TO GO / TO CLIMB, spread per rule 11a; `RouteLayout.topsBare`). Two states
+    only: a route with server data (profile + surface) or the hint. Off the course the profile stays and the rider marker freezes at the last
     on-course position ("Off route" pill). The position on the profile is the position on the matched route (length -
     distance to go), never the odometer. The marker is the point of the profile line at that fraction (y interpolated
     between the two neighbouring samples) and the ridden grey part ends exactly under it (`RouteShape.pointAt`).
-20. **Route = five blocks with equal gaps:** profile + done line, to go / to climb, riding time + speed, daylight, clock
-    + weather. About 36 px of black between blocks (baseline to the next cap top; the strip counts from the middle of
-    its cursor overhang), always clearly more than any gap inside a block (max about 20 px). Check with
-    `tools/ink_rows.py shot.png`.
-21. **Speed block:** current speed big and white ("Now km/h"); left of it a small table avg / max, all in the one grey,
-    as tall as the big digits, fixed in place. The words are l23, at least 6 px (`LABEL_GAP`) from the widest usual number ("00.0"). The riding line keeps all
-    three: share, stopped, total.
+20. **Route = three blocks with equal gaps:** profile (with the surface band) + done line, to go / to climb, SURFACE,
+    then the status row (rule 11a). The riding time + speed block and the daylight strip live on Day & ride. Without
+    surface data (no `s` for the matched route, no match) there is no SURFACE block and the profile is redrawn taller
+    (360 px instead of 260; never scaled: the rider dot stays round, the dashes keep their length); the two remaining
+    blocks share the space. Check with `tools/ink_rows.py shot.png`.
+21. **Surface = colour + hatching, never grey on grey.** asphalt ultramarine `0x3d5cff`, cobbles orchid `0xb47cff`,
+    gravel peach `0xe8a58a`, trail rust `0xc0612b`, unknown hatched grey. A band 10 px high under the profile (same x axis
+    as the profile, 8 px black above it) shows the whole route. The SURFACE strip (30 px, always a 20 km scale from the
+    rider, 2 px black between pieces, short pieces keep their true width, at least 4 px) shows the next 20 km. The km
+    inside a piece only if it fits (text + 10 px): the rest of the current piece, the full length of the others. The
+    category name (s22 grey, left edge of the piece) under a piece only if it fits (name <= piece + 6 px), never
+    overflowing. Where the road goes on, the last 56 px fade to black (slices, no alpha on the Edge); where the route
+    ends inside the window the strip stops there and a cyan finish flag follows. Names in text: asphalt, cobbles,
+    gravel, trail, unknown.
 22. **Time left:** grey "~1h 26m left" right-aligned in the "49% done" line = shown finish minus shown clock (including
     stops). Hidden while the finish is unknown. Its neighbour in the same line is the highest / lowest point of the
     route, "▲400 ▼4 m" (drawn triangles 12 px, 3 px to the number, 8 px between the two numbers; sub font, the one
@@ -102,15 +123,15 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     before the start and off route). Values: exact whole metres from the server (`hi` / `lo`), else the shape's
     min / max. Worst case: demo `minmax-big` (4808 / 1035, "~12h 46m left").
 23. **Finish on the 24 h scales = a plain cursor** in the finish colour (always cyan, never red; a finish after midnight
-    wraps to the left part of the scale), exactly the size and shape of the white "now" cursor (Route strip and
-    Daylight arc). No flag, no label. The "Estimated finish" block (label, time, "--") is all in the finish colour; only
+    wraps to the left part of the scale), exactly the size and shape of the white "now" cursor (the Day & ride strip). No flag, no label. The "Estimated finish" block (label, time, "--") is all in the finish colour; only
     its sub line is grey.
 24. **Values fit their column.** Each value group (tilde + number + unit) must fit its column box ("TO GO": `SAFE_L`..232,
     "TO CLIMB": 244..`SAFE_R`); it is centred on the label and shifted into the box, and if still too wide the numeral
     steps down n108 -> n84 -> n72 (`Gfx.valueFit`). Check worst cases with demo `wide:1` ("~69 km" + "~2440 m") and
     `wide:2` ("123 km" + "3450 m").
 25. **"Off route" pill** sits 24 px from the top and the right edge (same gap as `SAFE_R`; the pause frame is within
-    that 24 px safe margin) and may overlap the profile.
+    that 24 px safe margin) and may overlap the profile. It shows on all three screens under the same condition
+    (`RideModel.offRoute()`); the Route screen may also say "<X> km to route" while the rider rides to the start.
 
 ## Setup screen (before the ride)
 29. **Ask once, then stay quiet.** The setup screen opens by itself only until the rider has seen it: a code on
@@ -119,13 +140,13 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     401 re-registration, and never once the timer has run. From then on the profile area (y 18..228) says what is going on and a tap on it opens the screen
     again (while the Edge is not paired this restarts the 1 h window; a paired rider's tap writes nothing, see 32). A matched profile always wins. While no route
     is matched it shows one of these (pure function `Steps.view`, unit tested as a table): the setup screen if open;
-    without a server URL "No route", or the one-line MATCH text, or after 30 s "No elevation for this route" + bar; on the
-    course for 30 s with tracks stored and no match "No elevation for this route" + bar (+ "Tap for QR" and the
-    countdown when paired; the whole area is tappable then); not paired and skipped, or the 1 h window is over: with a course the bar at once + "Tap to
-    add elevation", without one "No route" + "Tap to add elevation"; otherwise (a course is active, or not paired with the
+    without a server URL "No route", or the one-line MATCH text, or after 30 s "No elevation for this route"; on the
+    course for 30 s with tracks stored and no match: one line, "No elevation for this route" (not paired) or "Tap to add elevation & surface"
+    (paired; the whole area is tappable then); not paired and skipped, or the 1 h window is over: with a course one line
+    "Tap to add elevation & surface", without one "No route" + "Tap to add elevation & surface"; otherwise (a course is active, or not paired with the
     window open) the **checklist**; paired without a course "No route". Paired always wins over an earlier Skip. A paired
     rider's Skip (`SetupModel.courseSkip`, memory only, nothing stored, fetching goes on) comes before all of these: with
-    a course the bar + "Tap to add elevation", without one "No route"; it is cleared by a tap on the area, Done, a matched
+    a course the one line "Tap to add elevation & surface", without one "No route"; it is cleared by a tap on the area, Done, a matched
     route and the end of the course (`RouteView.endCourse`).
     The checklist has four fixed rows (44 px pitch, l23, x 24..456) with fixed left words in every state: Phone, Pairing,
     Elevation, Route (our data is "elevation"; "route" is Garmin's course). A filled cyan dot alone means OK (no "OK" text).
@@ -140,9 +161,11 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     step is Phone (an upload needs it), else Elevation (`Steps.currentFor`, pure, tested). The stored count is not shown.
     The one-line MATCH view without a server URL keeps its sentences ("Start the route on your Edge", "Waiting for GPS",
     "Edge is loading the course", "No match yet, ride to the route", "Matching your route").
-    No text ever promises a check sooner than the 5 min platform limit. Skip and
-    Done never claim success: Done only means "I scanned it, continue in the background" and fetching goes on every
-    5 min for 1 h. The pairing rules are pure functions in `app/pairing/SetupLogic.mc`, the checklist in
+    While the field waits for the server (pairing, a route) it asks by itself every 10 s (30 s after a failure) from the
+    foreground (`app/pairing/FgPoll.mc`, `RouteFetcher.mc`): the status word is then "waiting" between tries and
+    "checking" while a request is out, never a 5 min countdown (it would be wrong). Without the poll (demo builds, nothing
+    awaited) the background event is the only check and the countdown shows the 5 min platform limit. Skip and
+    Done never claim success: Done only means "I scanned it, continue in the background" and fetching goes on for 1 h. The pairing rules are pure functions in `app/pairing/SetupLogic.mc`, the checklist in
     `app/pairing/Steps.mc`, both unit tested.
 30. **Looks like the product.** Black, Barlow, the accent cyan for the caption, white main text, one grey for the rest;
     everything inside the safe area (rule 11). Order: caption, one line why, QR, code in big digits, site address, button.
@@ -175,13 +198,15 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     code or -> phone=<0|1>`, `start` at launch and `step-<phone|pair|routes|match>` for each change of the current
     checklist step.
 
-## Daylight screen
-26. **Chronological timeline.** Arc at the top (centre 240,250, outer R 198, 24 px), countdown inside, then four rows in
-    time order ("First light", "Sunrise", "Sunset", "Last light"; 55 px pitch from y=288) with a colour chip of the arc
-    segment. Past events grey, the next one on a 0x222222 rounded highlight. Finish block below (n96 value).
+## Day & ride screen
+26. **Four blocks:** RIDING TIME (label, timer, the riding bar 12 px under it, the riding line); speed (AVG grey left,
+    SPEED KM/H white centre and bigger, MAX grey right, the cap tops level; under the current speed `▲ 5.8 above avg`
+    green, `▼ 4.3 below avg` always red, `at avg` grey, nothing while stopped); DAYLIGHT (label like RIDING TIME, the 00:00-24:00
+    strip 12 px under it with the now cursor white and the finish cursor cyan, the four sun times 10 px under the strip:
+    colour chip, label in caps, time; past ones grey; fixed column widths, the free width shared equally);
+    ESTIMATED FINISH | BATTERY (each half centred, no divider; no battery icon: the colour of the value says the state, the label reads CHARGING while charging). Big values n88; both halves step down to n72 together when needed (>= 24 px between the numbers).
 27. **Finish sub line only looks ahead:** "Xh Ym before sunset" when the finish is in daylight, otherwise "Xh Ym before
     sunrise" (time left to eat, dry, sleep). Never "after ...", always grey (`SunTimes.beforeText`).
-28. **Night texts must mean something:** at night show the next sunrise ("8:28 sunrise · in 10h 2m"), not "After dark".
 
 ## Typography
 - Condensed, tabular-figure sans font for numbers (Barlow Condensed, OFL), pre-rendered as bitmap fonts for Connect IQ.

@@ -188,7 +188,7 @@ class EpField extends WatchUi.DataField {
             return;
         }
         drawStatus(dc);
-        if (_m.approx) {
+        if (_m.offRoute()) {
             Gfx.offRoute(dc, w, h, _fLbl);
         }
     }

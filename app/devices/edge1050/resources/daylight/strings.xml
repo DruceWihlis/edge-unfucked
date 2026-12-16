@@ -1,1 +1,4 @@
-<resources><string id="AppName">Unf*cked: Daylight</string></resources>
+<resources>
+    <string id="AppName">Unf*cked: Daylight</string>
+    <string id="ShowBatteryTitle">Show battery</string>
+</resources>

@@ -11,6 +11,11 @@ class HeartView extends EpField {
     private var _fVerdict as Graphics.FontType = Graphics.FONT_XTINY; // 60
     private var _fUnit as Graphics.FontType = Graphics.FONT_XTINY;   // 44
 
+    private const H_HEAD = 162;      // heart rate block: icon top .. note descender
+    private const H_SPARK = 91;      // sparkline box
+    private const H_ZONES = 222;     // TIME IN ZONES label + five bars
+    private const H_VERDICT = 106;   // SO FAR THIS IS label, verdict, note
+
     function initialize() {
         EpField.initialize();
     }
@@ -36,26 +41,31 @@ class HeartView extends EpField {
     protected function drawScreen(dc as Dc) as Void {
         var hr = _m.hr;
         var cur = (hr != null) ? Zones.zoneOf(hr, _m.bounds) : -1;
-        drawHeader(dc, hr, cur);
-        drawSpark(dc, hr);
-        drawZones(dc, cur);
-        drawVerdict(dc);
+        // Four blocks with equal black gaps (rule 11a): heart rate, graph, time in zones, ride type; ink extents of
+        // the design (first ink row .. row after the last).
+        var t = RouteLayout.spread(24 - 1, RouteLayout.STATUS_TOP, [H_HEAD, H_SPARK, H_ZONES, H_VERDICT] as Array<Number>);
+        drawHeader(dc, hr, cur, t[0]);
+        drawSpark(dc, hr, t[1]);
+        drawZones(dc, cur, t[2]);
+        drawVerdict(dc, t[3]);
     }
 
-    private function drawHeader(dc as Dc, hr as Number or Null, cur as Number) as Void {
-        Gfx.iconLabel(dc, 24, 18, _fLbl, Gfx.ICON_HEART, "HEART RATE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.value(dc, 24, 46 + 109, _fHr, (hr != null) ? hr.format("%d") : "--", _fUnit, "bpm", Gfx.FG, Gfx.LABEL, false, 0,
+    // t = first ink row of the block (the heart icon). Rule 11b: label -> numeral top and numeral baseline -> note top
+    // are both 16 px; the zone on the right keeps its place relative to the numeral.
+    private function drawHeader(dc as Dc, hr as Number or Null, cur as Number, t as Number) as Void {
+        Gfx.iconLabel(dc, 24, t - 5, _fLbl, Gfx.ICON_HEART, "HEART RATE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.value(dc, 24, t + 126, _fHr, (hr != null) ? hr.format("%d") : "--", _fUnit, "bpm", Gfx.FG, Gfx.LABEL, false, 0,
                   Graphics.TEXT_JUSTIFY_LEFT);
         if (cur >= 0) {
             var zc = Zones.COLORS[cur];
-            Gfx.text(dc, 456, 80 + 44, _fZone, "Z" + (cur + 1).format("%d"), zc, Graphics.TEXT_JUSTIFY_RIGHT);
-            Gfx.text(dc, 456, 127 + 23, _fLbl, Zones.NAMES[cur], zc, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, 456, t + 95, _fZone, "Z" + (cur + 1).format("%d"), zc, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, 456, t + 121, _fLbl, Zones.NAMES[cur], zc, Graphics.TEXT_JUSTIFY_RIGHT);
         }
-        Gfx.text(dc, 24, 167 + 22, _fSub, Zones.hrNote(_m.hrAvg(), _m.hrMax), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, t + 158, _fSub, Zones.hrNote(_m.hrAvg(), _m.hrMax), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
-    // ---- sparkline 432x90 at (24, 232): whole ride, coloured by zone, white dot at the end
-    private function drawSpark(dc as Dc, hr as Number or Null) as Void {
+    // ---- sparkline 432x90 at (24, top): whole ride, coloured by zone, white dot at the end
+    private function drawSpark(dc as Dc, hr as Number or Null, top as Number) as Void {
         var n = _m.sparkN;
         var last = hr;
         if (last == null && n > 0) {
@@ -70,8 +80,8 @@ class HeartView extends EpField {
         }
         dc.setPenWidth(2);
         dc.setColor(0x222222, Gfx.BG);
-        for (var z = 1; z <= 4; z++) {
-            var y = sy(b[z], lo, span);
+        for (var z = 0; z <= 5; z++) {   // the zone limits, also the lower and upper edge of the box
+            var y = sy(b[z], lo, span, top);
             dc.drawLine(24, y, 456, y);
         }
         dc.setAntiAlias(true);
@@ -81,7 +91,7 @@ class HeartView extends EpField {
         for (var i = 0; i < total; i++) {
             var v = (i < n) ? _m.spark[i] : (last as Number);
             var x = (total > 1) ? 24 + i * 432 / (total - 1) : 456;
-            var y = sy(v, lo, span);
+            var y = sy(v, lo, span, top);
             if (i > 0) {
                 dc.setColor(Zones.COLORS[Zones.zoneOf(_m.spark[i - 1], b)], Gfx.BG);
                 dc.drawLine(px, py, x, y);
@@ -94,15 +104,15 @@ class HeartView extends EpField {
         dc.fillCircle(px, py, 7);
     }
 
-    private function sy(v as Number, lo as Number, span as Number) as Number {
+    private function sy(v as Number, lo as Number, span as Number, top as Number) as Number {
         var d = v - lo;
         d = (d < 0) ? 0 : ((d > span) ? span : d);
-        return 232 + 90 - d * 90 / span;
+        return top + 90 - d * 90 / span;
     }
 
     // ---- time in zones: Z5 .. Z1 rows
-    private function drawZones(dc as Dc, cur as Number) as Void {
-        Gfx.text(dc, 24, 362 + 23, _fLbl, "TIME IN ZONES", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+    private function drawZones(dc as Dc, cur as Number, t as Number) as Void {
+        Gfx.text(dc, 24, t + 16, _fLbl, "TIME IN ZONES", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
         var zt = _m.zoneMs;
         var longest = 1;
         for (var i = 0; i < 5; i++) {
@@ -110,7 +120,7 @@ class HeartView extends EpField {
         }
         for (var r = 0; r < 5; r++) {
             var z = 4 - r;
-            var top = 394 + 40 * r;
+            var top = t + 25 + 40 * r;
             var zc = Zones.COLORS[z];
             Gfx.text(dc, 24, top + 8 + 23, _fLbl, "Z" + (z + 1).format("%d"), zc, Graphics.TEXT_JUSTIFY_LEFT);
             dc.setColor(0x161616, Gfx.BG);
@@ -130,11 +140,11 @@ class HeartView extends EpField {
     }
 
     // ---- ride type so far
-    private function drawVerdict(dc as Dc) as Void {
+    private function drawVerdict(dc as Dc, t as Number) as Void {
         var k = Zones.verdictKind(_m.zoneMs, _m.surges, _m.timerMs);
-        Gfx.text(dc, 24, 630, _fLbl, "SO FAR THIS IS", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 24, 684, _fVerdict, Zones.verdictName(k), (k == Zones.V_NONE) ? 0x666666 : Gfx.FG,
+        Gfx.text(dc, 24, t + 16, _fLbl, "SO FAR THIS IS", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, t + 70, _fVerdict, Zones.verdictName(k), (k == Zones.V_NONE) ? 0x666666 : Gfx.FG,
                  Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 24, 716, _fSub, Zones.verdictWhy(k, _m.surges), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, t + 102, _fSub, Zones.verdictWhy(k, _m.surges), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
     }
 }

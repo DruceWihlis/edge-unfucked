@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option 2, round 2</title>
+<style>
+  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 44px 0 6px; border-top: 1px solid #333; padding-top: 20px; }
+  p.lead { color: #999; margin: 0 0 16px; max-width: 1100px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; }
+  figure { margin: 0; width: 330px; }
+  figure > svg { width: 330px; height: 550px; display: block; border-radius: 12px; outline: 1px solid #333; }
+  figcaption { margin-top: 8px; font-size: 14px; }
+  figcaption b { color: #fff; }
+  figcaption span { color: #999; display: block; }
+  text { font-family: B; }
+  .n { font-family: BC; }
+  .pal { display: flex; gap: 40px; margin: 8px 0 8px; flex-wrap: wrap; }
+  .pal div { font-size: 14px; color: #aaa; }
+  .pal i { display: inline-block; width: 34px; height: 16px; margin-right: 2px; vertical-align: -3px; }
+</style>
+</head>
+<body>
+<h1>Gravel colour vs the grade colours</h1>
+<p class="lead">Sand gravel (#f0c070) sits too close to the yellow grades. Options for gravel only; asphalt, cobbles,
+trail, unknown stay. Top: swatches next to the grade set; below: the Route screen with each option.</p>
+<div id="sw"></div>
+<div class="row" id="v"></div>
+<script>
+const GREY = '#8c8c8c', WHITE = '#fff', LABEL = '#e2e2e2', CYAN = '#33ccff', ORANGE = '#ff8f1f';
+const GRADE = ['#22e06a', '#c8f032', '#ffdd00', '#ff8f1f', '#ff3b30', '#ff2d95'];
+const PALS = {
+  blue3: { A: '#5aa0ff', R: '#b9a4ff', G: '#f0c070', T: '#c0612b', U: 'url(#hatch)' },
+  v1:    { A: '#4f7bff', R: '#a77bff', G: '#f0c070', T: '#c0612b', U: 'url(#hatch)' },
+  v2:    { A: '#3d5cff', R: '#b47cff', G: '#f0c070', T: '#c0612b', U: 'url(#hatch)' },
+  v3:    { A: '#5b6cff', R: '#c084fc', G: '#f0c070', T: '#c0612b', U: 'url(#hatch)' },
+};
+const NAMES = { A: 'asphalt', R: 'cobbles', G: 'gravel', T: 'trail', U: 'unknown' };
+const SEG = [['A', 0, 12], ['R', 12, 15], ['A', 15, 30], ['G', 30, 33.5], ['T', 33.5, 44], ['G', 44, 49],
+             ['A', 49, 62], ['U', 62, 64], ['A', 64, 80]];
+const LEN = 80, POS = 39.2;
+const segAt = km => SEG.find(s => km >= s[1] && km < s[2]) || SEG[SEG.length - 1];
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const t = (x, y, s, col, size = 22, anchor = 'start', cls = '') =>
+  `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${esc(s)}</text>`;
+const f1 = v => v.toFixed(1);
+const fig = (svg, title, note) => `<figure>${svg}<figcaption><b>${title}</b><span>${note}</span></figcaption></figure>`;
+const SRC = { route: 'img/route-v1.png', bat: 'img/daylight-battery.png' };
+const crop = (img, y0, y1, h) => ({ h: h || (y1 - y0), draw: y =>
+  `<svg x="0" y="${y}" width="480" height="${h || (y1 - y0)}" viewBox="0 ${y0} 480 ${y1 - y0}" preserveAspectRatio="none">
+     <image href="${SRC[img]}" width="480" height="800"/></svg>` });
+const drawn = (h, draw) => ({ h, draw });
+const big = (x, base, v, unit, size, col = WHITE) =>
+  `<g class="bk">${t(x, base, v, col, size, 'start', 'n')}${t(x, base, unit, col, Math.round(size * 0.41), 'start', 'n')}</g>`;
+const chip = (x, y, col) => `<rect x="${x}" y="${y}" width="10" height="22" rx="3" fill="${col}"/>`;
+const flag = (x, y, col) => `<rect x="${x}" y="${y}" width="4" height="22" fill="${col}"/><path d="M${x + 4} ${y} h14 l-5 6 l5 6 h-14 z" fill="${col}"/>`;
+const peaks = (x, y, col) => `<path d="M${x} ${y + 22} L${x + 9} ${y + 6} L${x + 14} ${y + 13} L${x + 18} ${y + 4} L${x + 26} ${y + 22} Z" fill="${col}"/>`;
+const divider = (y, h) => `<rect x="240" y="${y}" width="2" height="${h}" fill="#333"/>`;
+
+// ---- Route blocks ----
+// Profile (real screenshot, scaled to ph) + gap + surface band + done line.
+const profile = (ph, P) => drawn(ph + 45, y => {
+  let s = crop('route', 17, 228, ph).draw(y);
+  const by = y + ph + 8;
+  SEG.forEach(([c, a, b]) => s += `<rect x="${480 * a / LEN}" y="${by}" width="${480 * (b - a) / LEN + .5}" height="10" fill="${P[c]}"/>`);
+  return s + crop('route', 240, 257).draw(y + ph + 28);
+});
+// TO GO | TO CLIMB as halves (left-aligned, divider), same as Daylight.
+const goClimb = drawn(150, y =>
+  divider(y, 150) +
+  flag(26, y, CYAN) + t(54, y + 20, 'TO GO', CYAN, 21) + big(22, y + 114, '24.0', 'km', 96) + t(24, y + 146, '23.0 km ridden', GREY, 22) +
+  peaks(256, y, ORANGE) + t(290, y + 20, 'TO CLIMB', ORANGE, 21) + big(256, y + 114, '494', 'm', 96) + t(258, y + 146, '406 m climbed', GREY, 22));
+// TO GO | TO CLIMB centred, no divider (today's look), for comparison.
+const goClimbToday = crop('route', 292, 447);
+// Surface now | next halves.
+const nowNext = P => drawn(150, y => {
+  const s = segAt(POS), n = SEG[SEG.indexOf(s) + 1];
+  return divider(y, 150) +
+    chip(24, y, P[s[0]]) + t(46, y + 20, NAMES[s[0]].toUpperCase(), LABEL, 21) + big(22, y + 114, f1(s[2] - POS), 'km', 96) + t(24, y + 146, 'left', GREY, 22) +
+    chip(258, y, P[n[0]]) + t(280, y + 20, 'NEXT: ' + NAMES[n[0]].toUpperCase(), LABEL, 21) + big(256, y + 114, f1(n[2] - n[1]), 'km', 96) + t(258, y + 146, 'long', GREY, 22);
+});
+// Next 20 km strip.
+const next20 = P => drawn(122, y => {
+  let o = t(24, y + 17, 'NEXT 20 KM', LABEL, 23);
+  const x0 = 24, w = 432, by = y + 32, h = 64, span = 20;
+  SEG.forEach(([c, a, b]) => {
+    const A = Math.max(a, POS), Bk = Math.min(b, POS + span);
+    if (Bk <= A) return;
+    const xa = x0 + w * (A - POS) / span, xb = x0 + w * (Bk - POS) / span;
+    o += `<rect x="${xa}" y="${by}" width="${xb - xa - 2}" height="${h}" fill="${P[c]}"/>`;
+    const dark = ['#c9ced6', '#d9a35b', '#7fc8ff', '#f2f2f2', '#bdbdbd', '#8f9bb0', '#9b6bff', '#d24dff', '#4d7cff', '#8a8a8a'].includes(P[c]) && P[c] !== '#4d7cff';
+    if (xb - xa > 46) o += t((xa + xb) / 2 - 1, by + 44, f1(Bk - A), dark ? '#000' : '#fff', 34, 'middle', 'n');
+  });
+  [5, 10, 15].forEach(k => o += t(x0 + w * k / span, by + h + 26, k + '', GREY, 22, 'middle'));
+  return o + t(24, by + h + 26, 'now', GREY, 22) + t(456, by + h + 26, '20 km', GREY, 22, 'end');
+});
+
+// ---- Day & ride blocks ----
+const ride = crop('route', 481, 618);
+const finBat = crop('bat', 562, 703);
+// Daylight strip only (no note line under it): rows 640..677 of route.png.
+const dayStrip = crop('route', 644, 677);
+const SUN = [['FIRST LIGHT', '7:31', '#4d94ff'], ['SUNRISE', '8:02', '#ff8f1f'], ['SUNSET', '17:18', '#ff8f1f'], ['LAST LIGHT', '17:49', '#4d94ff']];
+// D1: strip + the four times in four columns (label above, time under).
+const sun4 = drawn(37 + 24 + 58, y => {
+  let s = dayStrip.draw(y);
+  SUN.forEach(([l, v, c], i) => {
+    const x = 24 + i * 112, yy = y + 37 + 24, past = i < 2;
+    s += `<rect x="${x}" y="${yy}" width="6" height="58" rx="3" fill="${c}"/>` +
+      t(x + 14, yy + 17, l, past ? GREY : LABEL, 17) + t(x + 14, yy + 56, v, past ? GREY : WHITE, 40, 'start', 'n');
+  });
+  return s;
+});
+// Sun left | light left as halves (big numbers), for the free space.
+const sunLeft = drawn(150, y =>
+  divider(y, 150) +
+  t(24, y + 20, 'SUN LEFT', LABEL, 21) + t(22, y + 114, '2:54', WHITE, 96, 'start', 'n') + t(24, y + 146, 'until 17:18 sunset', GREY, 22) +
+  t(258, y + 20, 'LIGHT LEFT', LABEL, 21) + t(256, y + 114, '3:25', WHITE, 96, 'start', 'n') + t(258, y + 146, 'until 17:49 dark', GREY, 22));
+// D2: the times written right under the strip at their place on the day scale; the sun left in the note.
+const sunOnStrip = drawn(37 + 64, y => {
+  let s = dayStrip.draw(y);
+  const X = h => 24 + 432 * h / 24;
+  s += t(X(7.52) - 6, y + 66, '7:31', GREY, 26, 'end', 'n') + t(X(8.03) + 2, y + 66, '8:02', WHITE, 26, 'start', 'n');
+  s += t(X(17.3) - 4, y + 66, '17:18', WHITE, 26, 'end', 'n') + t(X(17.82) + 4, y + 66, '17:49', WHITE, 26, 'start', 'n');
+  s += t(24, y + 98, 'first light · sunrise', GREY, 20) + t(456, y + 98, 'sunset · last light', GREY, 20, 'end');
+  return s;
+});
+
+function screen(blocks, TOP = 24) {
+  const STATUS = 735;   // equal gaps between blocks AND between the last block and the status row (rule 11a)
+  const gap = (STATUS - TOP - blocks.reduce((a, b) => a + b.h, 0)) / blocks.length;
+  let y = TOP, s = '';
+  blocks.forEach(b => { s += b.draw(y); y += b.h + gap; });
+  return `<svg viewBox="0 0 480 800"><defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#2a2a2a"/><rect width="3" height="8" fill="#6a6a6a"/></pattern></defs><rect width="480" height="800" fill="#000"/>${s}${crop('route', 718, 800).draw(718)}</svg>`;
+}
+// Compact surface strip (low, numbers inside) + "left / then" line; optional label above. No tick scale.
+const stripNote = (P, label, pos = POS) => drawn((label ? 32 : 0) + 62, y => {
+  let s = label ? t(24, y + 17, 'NEXT 20 KM', LABEL, 23) : '';
+  const y0 = y + (label ? 32 : 0), x0 = 24, w = 432, h = 30, span = 20;
+  SEG.forEach(([c, a, b]) => {
+    const A = Math.max(a, pos), Bk = Math.min(b, pos + span);
+    if (Bk <= A) return;
+    const xa = x0 + w * (A - pos) / span, xb = x0 + w * (Bk - pos) / span;
+    s += `<rect x="${xa}" y="${y0}" width="${xb - xa - 2}" height="${h}" fill="${P[c]}"/>`;
+    if (xb - xa > 40) s += t((xa + xb) / 2 - 1, y0 + 23, f1(Bk - A), (c === 'T' || P[c] === '#3d7bff') ? '#fff' : '#000', 26, 'middle', 'n');
+  });
+  const cur = segAt(pos), nx = SEG[SEG.indexOf(cur) + 1];
+  return s + t(24, y0 + 60, f1(cur[2] - pos) + ' km ' + NAMES[cur[0]] + ' left', GREY, 22) +
+    t(456, y0 + 60, 'then ' + f1(nx[2] - nx[1]) + ' km ' + NAMES[nx[0]], GREY, 22, 'end');
+});
+// Finish | battery centred in each half, no divider.
+const batIcon = (x, y, col) => `<rect x="${x + 1.25}" y="${y + 1.25}" width="29.5" height="15.5" rx="3" fill="none" stroke="${col}" stroke-width="2.5"/>
+  <rect x="${x + 33}" y="${y + 5}" width="3" height="8" rx="1" fill="${col}"/><rect x="${x + 4}" y="${y + 4}" width="${24 * 0.71}" height="10" rx="1" fill="${col}"/>`;
+const finBatCentred = drawn(146, y =>
+  flag(39, y, CYAN) + t(65, y + 20, 'ESTIMATED FINISH', CYAN, 19) +
+  t(132, y + 114, '15:51', CYAN, 88, 'middle', 'n') + t(132, y + 146, '1h 27m before sunset', GREY, 21, 'middle') +
+  batIcon(287, y + 3, GREY) + t(331, y + 20, 'BATTERY', LABEL, 19) +
+  t(348, y + 114, '~34%', WHITE, 88, 'middle', 'n') + t(348, y + 146, 'at finish · 71% now', GREY, 21, 'middle'));
+const heart = { h: 0, draw: () => '' };
+const full = img => `<svg viewBox="0 0 480 800"><image href="${img}" width="480" height="800"/></svg>`;
+const sw = P => ['A', 'R', 'G', 'T', 'U'].map(c => `<i style="display:inline-block;width:26px;height:12px;margin-right:2px;background:${P[c].startsWith('url') ? 'repeating-linear-gradient(45deg,#6a6a6a 0 3px,#2a2a2a 3px 8px)' : P[c]}"></i>`).join('');
+const blk = (c, label) => `<div style="display:inline-block;margin:0 10px 8px 0;text-align:center;font-size:12px;color:#aaa">
+  <div style="width:70px;height:40px;background:${c};border-radius:4px"></div>${label}</div>`;
+
+let P = PALS.v2;
+// opts: cue = fade | chevron | none; inside = bool (km in the runs); note = none | names | full | under
+// opts: cue = fade | chevron | none; inside = bool (km in the runs); note = none | names | full | under; seg/len/pos override
+const nameW = n => n.length * 10.5;   // ~22 px font
+const surf = (o, pos0 = POS) => drawn(32 + 30 + (o.note === 'none' ? 0 : 30), y => {
+  const SG = o.seg || SEG, L = o.len || LEN, pos = o.pos ?? pos0;
+  let s = t(24, y + 17, 'SURFACE', LABEL, 23);
+  const y0 = y + 32, x0 = 24, w = o.cue === 'chevron' ? 412 : 432, h = 30, span = 20;
+  const runs = [];
+  SG.forEach(([c, a, b]) => {
+    const A = Math.max(a, pos), Bk = Math.min(b, pos + span);
+    if (Bk <= A) return;
+    const xa = x0 + w * (A - pos) / span, xb = x0 + w * (Bk - pos) / span;
+    runs.push([c, xa, xb]);
+    s += `<rect x="${xa}" y="${y0}" width="${Math.max(xb - xa - 2, 4)}" height="${h}" fill="${P[c]}"/>`;
+    const km = b < pos + span ? Bk - A : b - A, lab = f1(km);
+    if (o.inside && xb - xa >= lab.length * 11 + 10) s += t((xa + xb) / 2 - 1, y0 + 23, lab, (c === 'T' || c === 'A') ? '#fff' : '#000', 26, 'middle', 'n');
+  });
+  const ends = pos + span >= L;
+  if (ends) { const xe = x0 + w * (L - pos) / span; s += flag(xe + 6, y0 + 4, CYAN); }
+  else if (o.cue === 'fade') s += `<defs><linearGradient id="fd${y0}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".95"/></linearGradient></defs><rect x="${x0 + w - 56}" y="${y0 - 1}" width="58" height="${h + 2}" fill="url(#fd${y0})"/>`;
+  else if (o.cue === 'chevron') s += `<path d="M${x0 + w + 6} ${y0 + 5} l12 10 l-12 10" stroke="${GREY}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const cur = SG.find(q => pos >= q[1] && pos < q[2]), nx = SG[SG.indexOf(cur) + 1];
+  const ny = y0 + h + 28;
+  if (o.note === 'names') s += t(24, ny, NAMES[cur[0]] + ' now', GREY, 22) + (nx && !ends ? t(456, ny, 'then ' + NAMES[nx[0]], GREY, 22, 'end') : '');
+  if (o.note === 'full') s += t(24, ny, f1(cur[2] - pos) + ' km ' + NAMES[cur[0]] + ' left', GREY, 22) + (nx && !ends ? t(456, ny, 'then ' + f1(nx[2] - nx[1]) + ' km ' + NAMES[nx[0]], GREY, 22, 'end') : '');
+  // names: under the start of the piece, only if the name fits in the piece (+ 6 px); never under another piece
+  if (o.note === 'under' && !o.overflow) runs.forEach(([c, xa, xb]) => { if (nameW(NAMES[c]) <= xb - xa + 6) s += t(xa, ny, NAMES[c], GREY, 22); });
+  // overflow: the widest pieces first; a name starts at its piece and may run past it, unless it would touch a name already placed
+  if (o.note === 'under' && o.overflow) {
+    const placed = [];
+    runs.map((r, i) => [r, i]).sort((p, q) => (q[0][2] - q[0][1]) - (p[0][2] - p[0][1])).forEach(([[c, xa, xb]]) => {
+      const a = xa, b = xa + nameW(NAMES[c]);
+      if (b > 456 || xb - xa < 8) return;
+      if (placed.some(([pa, pb]) => a < pb + 12 && b + 12 > pa)) return;
+      placed.push([a, b]); s += t(xa, ny, NAMES[c], GREY, 22);
+    });
+  }
+  return s;
+});
+const profileNoBand = ph => drawn(ph + 27, y => crop('route', 17, 228, ph).draw(y) + crop('route', 240, 257).draw(y + ph + 10));
+const RN = () => screen([profileNoBand(360), goClimbToday], 17);
+const R = (o, pos) => screen([profile(260, P), goClimbToday, surf(o, pos)], 17);
+const S2 = { cue: 'fade', inside: true, note: 'under' };
+const C = (seg, len) => R(Object.assign({ seg, len, pos: 0 }, S2));
+
+const OPTS = [
+  ['G0 · today: sand', '#f0c070'],
+  ['G1 · dusty khaki', '#b9a27a'],
+  ['G2 · pale stone', '#ddd3c0'],
+  ['G3 · tan brown', '#9c7a52'],
+  ['G4 · peach', '#e8a58a'],
+];
+const box = (c, l) => `<div style="display:inline-block;margin:0 6px 6px 0;text-align:center;font-size:12px;color:#aaa"><div style="width:58px;height:30px;background:${c};border-radius:3px"></div>${l}</div>`;
+const hatchCss = 'repeating-linear-gradient(45deg,#6a6a6a 0 3px,#2a2a2a 3px 8px)';
+let swH = '<div style="margin:6px 0 4px;color:#ddd;font-weight:600">Grades</div>' + GRADE.map((c, i) => box(c, ['0-3', '3-6', '6-9', '9-12', '12-15', '15+'][i] + '%')).join('') +
+  box('#33ccff', 'rain / to go') + box('#4d94ff', 'twilight') + box('#ff8f1f', 'golden');
+OPTS.forEach(([n, g]) => swH += `<div style="margin:10px 0 4px;color:#ddd;font-weight:600">${n}</div>` +
+  box('#3d5cff', 'asphalt') + box('#b47cff', 'cobbles') + box(g, 'gravel') + box('#c0612b', 'trail') + box(hatchCss, 'unknown') +
+  '<span style="display:inline-block;width:24px"></span>' + GRADE.slice(0, 4).map(c => box(c, '')).join('') + box(g, 'gravel'));
+document.getElementById('sw').innerHTML = swH;
+document.getElementById('v').innerHTML = OPTS.map(([n, g]) => { P = Object.assign({}, PALS.v2, { G: g });
+  return fig(R({ cue: 'fade', inside: true, note: 'under' }), n, g); }).join('');
+document.fonts.ready.then(() => document.querySelectorAll('g.bk').forEach(g => {
+  const [n, u] = g.querySelectorAll('text'); const b = n.getBBox(); u.setAttribute('x', b.x + b.width + 4);
+}));
+</script></body></html>

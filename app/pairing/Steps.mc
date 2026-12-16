@@ -9,8 +9,8 @@ module Steps {
     const VIEW_NOROUTE = 1;   // "No route"
     const VIEW_MATCHLINE = 2; // no server configured, course active: the MATCH text as one centred line
     const VIEW_NOPROFILE = 3; // "No elevation for this route" + progress bar (+ upload hint when paired)
-    const VIEW_ADD_BAR = 4;   // course active: progress bar + "Tap to add elevation"
-    const VIEW_ADD = 5;       // no course: "No route" + "Tap to add elevation"
+    const VIEW_ADD_BAR = 4;   // course active: progress bar + "Tap to add elevation & surface"
+    const VIEW_ADD = 5;       // no course: "No route" + "Tap to add elevation & surface"
     const VIEW_STEPS = 6;     // the checklist
 
     const STEP_PHONE = 0;
@@ -55,6 +55,12 @@ module Steps {
         return v == VIEW_ADD_BAR || v == VIEW_ADD || v == VIEW_STEPS || (v == VIEW_NOPROFILE && paired);
     }
 
+    // Views of a course without server data: no bar, no "% done", the profile area collapses to one hint line
+    // ("Tap to add elevation & surface" / "No elevation for this route") and the blocks are spread (RouteLayout.topsBare).
+    function bare(v as Number) as Boolean {
+        return v == VIEW_NOPROFILE || v == VIEW_ADD_BAR;
+    }
+
     // The current step = the first one not done. Stored data is enough: paired with routes needs no phone.
     function current(phone as Boolean, paired as Boolean, nRoutes as Number) as Number {
         if (paired && nRoutes > 0) {
@@ -93,6 +99,7 @@ module Steps {
         var ready as Boolean = false;     // the Edge reports a distance (to go or to the course)
         var away as Boolean = false;      // away from the course (off > OFF_MIN), nothing matched
         var url as Boolean = false;       // a route server is configured
+        var poll as Number = 0;           // FgPoll.POLL_*: the field asks the server every few seconds itself
         var waiting as Boolean = false;   // the rider closed the QR (Done) a short while ago: a GPX may be on its way
     }
 
@@ -107,6 +114,10 @@ module Steps {
     function currentFor(c as StepCtx) as Number {
         if (missing(c)) {
             return c.phone ? STEP_ROUTES : STEP_PHONE;
+        }
+        if (!c.paired && c.ack == SetupLogic.ACK_DONE && c.phone && c.nRoutes == 0) {
+            return STEP_ROUTES;   // Done = the rider scanned it: what is awaited now is the route (the Edge only learns that
+                                  // the phone paired from the next server check), not the pairing
         }
         return current(c.phone, c.paired, c.nRoutes);
     }
@@ -133,12 +144,21 @@ module Steps {
         return (row == STEP_PHONE) ? "Phone" : ((row == STEP_PAIR) ? "Pairing" : ((row == STEP_ROUTES) ? "Elevation" : "Route"));
     }
 
-    // Countdown to the next fetch, only while one is really scheduled; at 0 "checking". Empty when nothing is scheduled.
+    // The countdown to the next server check: "waiting 4:32"; at 0 "checking". Empty when nothing is scheduled.
     function eta(sched as Boolean, secs as Number) as String {
         if (!sched) {
             return "";
         }
-        return (secs <= 0) ? "checking" : FetchSchedule.countdown(secs);
+        return (secs <= 0) ? "checking" : "waiting " + FetchSchedule.countdown(secs);
+    }
+
+    // The status word of the checklist: with the foreground poll running no 5 min countdown (it would be wrong): "waiting"
+    // between tries, "checking" while a request is out; else eta().
+    function etaFor(c as StepCtx, sched as Boolean, secs as Number) as String {
+        if (c.poll != FgPoll.POLL_NONE) {
+            return (c.poll == FgPoll.POLL_BUSY) ? "checking" : "waiting";
+        }
+        return eta(sched, secs);
     }
 
     // Grey text at the right end of a row: only the current row and the phone row when the phone is gone (ROW_OFF); empty on
@@ -157,7 +177,7 @@ module Steps {
             if (c.failed) {
                 return "no server";
             }
-            var w = c.waiting ? eta(sched, secs) : "";
+            var w = c.waiting ? etaFor(c, sched, secs) : "";
             return (w.length() > 0) ? w : "tap for QR";
         }
         if (row == STEP_PAIR) {
@@ -167,7 +187,7 @@ module Steps {
             if (c.code && c.ack != SetupLogic.ACK_DONE) {
                 return "tap for QR";
             }
-            var e = (c.ack == SetupLogic.ACK_DONE) ? eta(sched, secs) : "";
+            var e = (c.ack == SetupLogic.ACK_DONE) ? etaFor(c, sched, secs) : "";
             return (e.length() > 0) ? e : (c.code ? "tap for QR" : "getting code");
         }
         if (!c.active) {

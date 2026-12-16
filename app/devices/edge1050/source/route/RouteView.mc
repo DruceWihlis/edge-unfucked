@@ -7,17 +7,16 @@ import Toybox.Time.Gregorian;
 import Toybox.System;
 import Toybox.WatchUi;
 
-// Screen 1 "Edge Unfucked: Route": elevation profile, to go / to climb,
-// riding time and average speed, daylight strip with finish ETA.
+// Screen 1 "Edge Unfucked: Route": elevation profile with the surface band, to go / to climb, the surface of the
+// next 20 km. Everything that needs no server (riding time, daylight) lives on "Day & ride".
 class RouteView extends EpField {
     private var _fBig as Graphics.FontType = Graphics.FONT_XTINY;   // Barlow Condensed Bold 108
     private var _fMid as Graphics.FontType = Graphics.FONT_XTINY;   // 84
     private var _fTime as Graphics.FontType = Graphics.FONT_XTINY;  // 72
-    private var _fTab as Graphics.FontType = Graphics.FONT_XTINY;   // 32 (avg / max)
-    private var _fTime2 as Graphics.FontType = Graphics.FONT_XTINY; // 60, 52: riding time from 10 h on
-    private var _fTime3 as Graphics.FontType = Graphics.FONT_XTINY;
     private var _fUnit as Graphics.FontType = Graphics.FONT_XTINY;  // 44
     private var _cur as Dictionary or Null = null;      // matched stored route (candidate), null = none
+    private var _surf as Surface or Null = null;         // surface of the matched route, null = none / invalid
+    private var _surfPend as Boolean = false;            // the server says the surface of the matched route is still being computed
     private var _matchKey as String or Null = null;      // identity of the loaded match (name + length), null = none
     private var _how as String = "";                     // how it was matched (GEO, LEN, PROV-GEO, PROV-NAME, NAME)
     private var _prov as Boolean = false;                // provisional: rider not on the course yet
@@ -39,53 +38,17 @@ class RouteView extends EpField {
     private var _fBtn as Graphics.FontType = Graphics.FONT_XTINY;    // 40: Skip / Done
     private var _setupFonts as Boolean = false;
     private var _ticks as Number = 0;
-    private var _lay as RouteLayout = new RouteLayout(true, true);   // which optional blocks show (settings) and where
     (:nodemo) private var _lastSetupState as Number = -1;
+    private var _poll as Number = 0;                      // FgPoll.POLL_*
     private const MATCH_EVERY_MS = 5000;
     private const IDLE_DROP_MS = 10000;
     private const NOPROFILE_MS = 30000;
-    private const LABEL_GAP = 6;   // least distance between the avg / max words and the widest number ("00.0")
 
     function initialize() {
         EpField.initialize();
         _su = new SetupModel(ServerConfig.URL.length() > 0);
         _su.load();
         demoSetup();
-        settingsChanged();
-    }
-
-    // The two on/off settings "Riding time" and "Daylight" (default on; anything that is not a Boolean counts as on).
-    // Called at start and by RouteApp.onSettingsChanged: the layout is recomputed, the profile gets its new height and the
-    // next onUpdate draws the new screen.
-    function settingsChanged() as Void {
-        var riding = flag("showRiding");
-        var daylight = flag("showDaylight");
-        var d = demoHide();   // demo builds: forced by the scenario, "" in normal builds
-        riding = riding && d.find("riding") == null;
-        daylight = daylight && d.find("daylight") == null;
-        _lay = new RouteLayout(riding, daylight);
-        _m.shape.setHeight(_lay.profileH());
-    }
-
-    private function flag(key as String) as Boolean {
-        var v = true;
-        try {
-            v = Application.Properties.getValue(key);
-        } catch (e) {
-            v = true;
-        }
-        return !(v instanceof Boolean) || v;
-    }
-
-    (:demo)
-    private function demoHide() as String {
-        var d = _demo;
-        return (d != null) ? d.hide : "";
-    }
-
-    (:nodemo)
-    private function demoHide() as String {
-        return "";
     }
 
     // New data from the background (server routes, pairing info): match again at once.
@@ -93,6 +56,44 @@ class RouteView extends EpField {
         _trkCache = {};
         _dirty = true;
         _su.load();
+        reloadSurface();
+    }
+
+    // The matched route may have got its surface string (or a new one) with the last reply.
+    private function reloadSurface() as Void {
+        var k = _matchKey;
+        if (_cur == null || k == null) {
+            return;
+        }
+        var c = candidates();
+        for (var i = 0; i < c.size(); i++) {
+            var n = c[i]["name"];
+            var key = ((n instanceof String) ? n : "?") + ":" + (c[i]["len"] as Number).format("%d");
+            if (key.equals(k)) {
+                _surf = surfaceOf(c[i]);
+                _surfPend = FgPoll.surfaceWait(true, _surf != null, c[i]["sp"] as Object or Null);
+                return;
+            }
+        }
+    }
+
+    // Surface data of a candidate route, validated against its length; null = none.
+    private function surfaceOf(pick as Dictionary) as Surface or Null {
+        var t = pick["s"];
+        var len = pick["len"];
+        return (t instanceof String && len instanceof Number) ? Surface.parse(t, len) : null;
+    }
+
+    // Demo builds: a synthetic surface string for the baked route (null = scenario "surface-none").
+    (:demo)
+    private function demoSurface(len as Number) as String or Null {
+        var d = _demo;
+        return (d != null) ? d.surface(len) : null;
+    }
+
+    (:nodemo)
+    private function demoSurface(len as Number) as String or Null {
+        return null;
     }
 
     // Demo builds: the setup scenarios. Fake code and example.org; nothing is read from or written to Storage.
@@ -233,7 +234,7 @@ class RouteView extends EpField {
         var lay = SetupLogic.buttons(_su.state());   // which buttons the setup screen has
         var v = noMatchView(now);
         var a = SetupLogic.tapAction(_su.show(), _su.urlSet && v >= 0 && Steps.tappable(v, _su.paired), x, y,
-                                     SetupScreen.skipRect(lay), SetupScreen.doneRect(lay), _lay.profileRect());
+                                     SetupScreen.skipRect(lay), SetupScreen.doneRect(lay), RouteLayout.profileRect());
         if (a == SetupLogic.TAP_NONE) {
             return false;
         }
@@ -256,6 +257,11 @@ class RouteView extends EpField {
         var app = Application.getApp() as RouteApp;
         _su.nextAt = app.nextTryAt();
         _su.sched = app.scheduled();
+        _poll = app.pollState();
+        if (_poll != FgPoll.POLL_NONE) {   // the foreground poll asks the server itself: its schedule is the real one
+            _su.sched = true;
+            _su.nextAt = Time.now().value() + app.pollNextIn();
+        }
         var st = _su.state();
         if (st != _lastSetupState) {
             _lastSetupState = st;
@@ -339,9 +345,30 @@ class RouteView extends EpField {
         }
         _m.setRoutePos(pos, pre);
         demoNoProfile();
+        pollFg();
         logState();
         logStep();
         return r;
+    }
+
+    // Ask the server from the foreground while something is awaited from it (rules: FgPoll.wanted; the reply is handled
+    // like a background one in RouteApp).
+    (:nodemo)
+    private function pollFg() as Void {
+        var off = _m.offDist;
+        var away = _active && _cur == null && off != null && off > RouteMatch.OFF_MIN;
+        var now = Time.now().value();
+        var want = FgPoll.wanted(_su.urlSet, _su.fetchAllowed(now), _su.paired, _cur != null, _su.nRoutes,
+                                 SetupLogic.uploadWaiting(_su.lastDone(), now), away, _su.courseSkip,
+                                 _cur != null && _surfPend);
+        (Application.getApp() as RouteApp).pollTick(want);
+    }
+
+    (:demo)
+    private function pollFg() as Void {
+        if (_surfPend) {   // (no polling in demo builds; reads the flag so it is not "unused" there)
+            return;
+        }
     }
 
     // The view of the profile area while no route is matched (Steps.VIEW_*); -1 = a route is matched.
@@ -366,6 +393,7 @@ class RouteView extends EpField {
         c.away = off != null && off > RouteMatch.OFF_MIN;
         c.url = _su.urlSet;
         c.waiting = SetupLogic.uploadWaiting(_su.lastDone(), Time.now().value());
+        c.poll = _poll;
         return c;
     }
 
@@ -472,6 +500,8 @@ class RouteView extends EpField {
         if (k != null && k.equals(key) && _cur != null) {
             _prov = prov;
             _how = how;
+            _surf = surfaceOf(pick);
+            _surfPend = FgPoll.surfaceWait(true, _surf != null, pick["sp"] as Object or Null);
             return;
         }
         var p = pick["p"];
@@ -483,6 +513,8 @@ class RouteView extends EpField {
             return;
         }
         _cur = pick;
+        _surf = surfaceOf(pick);
+        _surfPend = FgPoll.surfaceWait(true, _surf != null, pick["sp"] as Object or Null);
         _joined = false;
         _matchKey = key;
         _how = how;
@@ -498,6 +530,8 @@ class RouteView extends EpField {
             System.println(Fmt.hms() + " DROP (" + why + ")");
         }
         _cur = null;
+        _surf = null;
+        _surfPend = false;
         _matchKey = null;
         _how = "";
         _prov = false;
@@ -548,7 +582,7 @@ class RouteView extends EpField {
                     any = true;
                 }
                 c.add({"id" => rt["id"], "name" => rt["name"], "len" => rt["len"], "p" => rt["p"], "e" => rt["e"],
-                       "t" => t, "trk" => trk, "hi" => rt["hi"], "lo" => rt["lo"]});
+                       "t" => t, "trk" => trk, "hi" => rt["hi"], "lo" => rt["lo"], "s" => rt["s"], "sp" => rt["sp"]});
             }
         }
         _anyTrack = any;
@@ -566,7 +600,8 @@ class RouteView extends EpField {
         } catch (ex) {
         }
         var b = WatchUi.loadResource(Rez.Strings.RouteProfile) as String;
-        c.add({"name" => "baked", "len" => RouteMatch.profileLen(b), "p" => b,
+        var bl = RouteMatch.profileLen(b);
+        c.add({"name" => "baked", "len" => bl, "p" => b, "s" => demoSurface(bl),
                "e" => WatchUi.loadResource(Rez.Strings.RouteElevation) as String});
     }
 
@@ -575,9 +610,6 @@ class RouteView extends EpField {
         _fBig = WatchUi.loadResource(Rez.Fonts.n108) as Graphics.FontType;
         _fMid = WatchUi.loadResource(Rez.Fonts.n84) as Graphics.FontType;
         _fTime = WatchUi.loadResource(Rez.Fonts.n72) as Graphics.FontType;
-        _fTab = WatchUi.loadResource(Rez.Fonts.n32) as Graphics.FontType;
-        _fTime2 = WatchUi.loadResource(Rez.Fonts.t60) as Graphics.FontType;
-        _fTime3 = WatchUi.loadResource(Rez.Fonts.t52) as Graphics.FontType;
         _fUnit = WatchUi.loadResource(Rez.Fonts.u44) as Graphics.FontType;
     }
 
@@ -605,20 +637,6 @@ class RouteView extends EpField {
         SetupScreen.draw(dc, _su, _fLbl, _fSub, _fCode, _fBtn);
     }
 
-    // Grey "Tap to add elevation" (tap opens the setup screen).
-    private function drawAdd(dc as Dc, base as Number) as Void {
-        Gfx.text(dc, 240, base, _fLbl, "Tap to add elevation", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
-    }
-
-    // Paired, a course without a matching route: a tap shows the QR to upload it, and when the Edge looks again.
-    private function drawUpload(dc as Dc, base as Number) as Void {
-        Gfx.text(dc, 240, base, _fLbl, "Tap for QR", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
-        if (_su.sched) {
-            Gfx.text(dc, 240, base + 30, _fLbl, "Next check in " + FetchSchedule.countdown(_su.nextAt - Time.now().value()),
-                     Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
-        }
-    }
-
     protected function drawScreen(dc as Dc) as Void {
         if (_su.show()) {
             drawSetup(dc);
@@ -629,6 +647,18 @@ class RouteView extends EpField {
             _fBtn = Graphics.FONT_XTINY;
             _setupFonts = false;
         }
+        var surf = (_cur != null) ? _surf : null;   // surface band + NEXT 20 KM only with a matched route and its data
+        var ph = RouteLayout.profileH(surf != null);
+        if (_m.shape.profileH != ph) {
+            _m.shape.setHeight(ph);   // redrawn at the new height (never scaled): the dot stays round, the dashes keep their length
+        }
+        var tt = togoTexts();
+        var tk = togoK(dc, tt);
+        var togoH = RouteLayout.TOGO_H - (CAPS[0] - CAPS[tk]);
+        var vNo = noMatchView(Time.now().value());
+        var bare = _cur == null && vNo >= 0 && Steps.bare(vNo);   // a course without server data: nothing in the profile area
+        var tops = bare ? RouteLayout.topsBare(togoH) : RouteLayout.tops(surf != null, togoH);
+        var base = RouteLayout.lineBase(surf != null);
         if (_cur != null) {
             var pct = _m.routeFraction();
             drawProfile(dc, pct);
@@ -637,22 +667,22 @@ class RouteView extends EpField {
             if (_m.preStart && off != null && off > 0) {   // matched, the rider is still on the way to the route
                 txt = ((off >= 1000) ? Fmt.km1(off) + " km" : off.toNumber().format("%d") + " m") + " to route";
             }
-            drawDone(dc, txt);
+            drawDone(dc, txt, base);
+        } else if (bare) {
+            drawHint(dc, tops[0] + RouteLayout.LINE_H, vNo);
         } else {
-            drawNoMatch(dc);
+            drawNoMatch(dc, base);
         }
-        drawToGo(dc);
-        if (_lay.showRiding) {
-            drawTime(dc, _lay.dy(RouteLayout.B_RIDING));
-        }
-        if (_lay.showDaylight) {
-            drawStrip(dc, _lay.dy(RouteLayout.B_DAYLIGHT));
+        drawToGo(dc, tops[1], tt, tk);
+        if (surf != null) {
+            drawBand(dc, surf);
+            drawNext(dc, surf, tops[2]);
         }
     }
 
     // Top of the plain progress bar: the middle of the profile area.
     private function barY() as Number {
-        return RouteLayout.PROFILE_TOP + _lay.profileH() / 2 - 5;
+        return RouteLayout.PROFILE_TOP + RouteLayout.PROFILE_H_PLAIN / 2 - 5;
     }
 
     // Plain progress bar in the profile area (no profile of this course).
@@ -665,10 +695,19 @@ class RouteView extends EpField {
         dc.fillRoundedRectangle(24, y, (w < 10) ? 10 : w, 10, 5);   // stays inside 24..456
     }
 
+    // A course without server data: no bar, no "% done", only this one hint line (a tap opens the QR where it says so).
+    private function drawHint(dc as Dc, base as Number, v as Number) as Void {
+        var t = "Tap to add elevation & surface";
+        if (v == Steps.VIEW_NOPROFILE) {
+            t = _su.paired ? "Tap to add elevation & surface" : "No elevation for this route";
+        }
+        Gfx.text(dc, 240, base, _fLbl, t, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
     // The profile area without a matched route: see Steps.view for which of these shows.
-    private function drawNoMatch(dc as Dc) as Void {
+    private function drawNoMatch(dc as Dc, base as Number) as Void {
         var v = noMatchView(Time.now().value());
-        var mid = RouteLayout.PROFILE_TOP + _lay.profileH() / 2;   // 123 with the design height
+        var mid = RouteLayout.PROFILE_TOP + RouteLayout.PROFILE_H_PLAIN / 2;
         var noRoute = mid + 11;
         if (v == Steps.VIEW_STEPS) {
             var c = stepCtx();
@@ -676,27 +715,15 @@ class RouteView extends EpField {
                              _su.nextAt - Time.now().value(), mid - 123);
         } else if (v == Steps.VIEW_MATCHLINE) {
             Gfx.text(dc, 240, noRoute, _fLbl, Steps.matchText(stepCtx()), Gfx.DIM, Graphics.TEXT_JUSTIFY_CENTER);
-        } else if (v == Steps.VIEW_NOPROFILE || v == Steps.VIEW_ADD_BAR) {
-            var pct = (_m.routeFraction() * 100 + 0.5).toNumber().format("%d") + "% done";
-            if (v == Steps.VIEW_NOPROFILE) {
-                Gfx.text(dc, 240, mid - 23, _fLbl, "No elevation for this route", Gfx.DIM, Graphics.TEXT_JUSTIFY_CENTER);
-            }
-            drawBar(dc, _m.routeFraction());
-            if (v == Steps.VIEW_ADD_BAR) {
-                drawAdd(dc, mid + 67);
-            } else if (_su.paired) {
-                drawUpload(dc, mid + 67);
-            }
-            drawDone(dc, pct);
         } else {
             Gfx.text(dc, 240, noRoute, _fLbl, "No route", Gfx.DIM, Graphics.TEXT_JUSTIFY_CENTER);
             if (v == Steps.VIEW_ADD) {
-                drawAdd(dc, mid + 57);
+                Gfx.text(dc, 240, mid + 57, _fLbl, "Tap to add elevation & surface", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
             }
         }
     }
 
-    // ---- 1. elevation profile 480 x 210 at y=18: grade colours, ridden part grey, dashed position line + dot. The marker
+    // ---- 1. elevation profile 480 x 260 at y=17: grade colours, ridden part grey, dashed position line + dot. The marker
     // sits on the line at x = fraction * 480 (no clamp, the screen edge may cut it) with y interpolated between the
     // samples; the grey part ends exactly there and the colour runs go on from the same point.
     private function drawProfile(dc as Dc, pct as Float) as Void {
@@ -766,111 +793,133 @@ class RouteView extends EpField {
         }
     }
 
-    // ---- 2. to go / to climb (centred columns) + ridden / climbed
-    private function drawToGo(dc as Dc) as Void {
-        var cl = 141;
-        var cr = 357;
-        var dy = _lay.dy(RouteLayout.B_TOGO);
-        Gfx.iconLabel(dc, cl, 290 + dy, _fLbl, Gfx.ICON_FLAG, "TO GO", Gfx.DIST, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.iconLabel(dc, cr, 290 + dy, _fLbl, Gfx.ICON_MOUNTAIN, "TO CLIMB", Gfx.CLIMB, Graphics.TEXT_JUSTIFY_CENTER);
+    // ---- 2. to go / to climb (centred columns) + ridden / climbed. top = first ink row of the block (the icons).
+    // Rule 11b: label -> numeral top and numeral baseline -> note top are both 16 px; the numerals step down together
+    // (the block gets shorter, the inner gaps stay).
+    private function togoTexts() as Array<String> {
         var approx = _m.estimate();
-        var c = approx ? Gfx.DIM : Gfx.FG;
-        var uc = approx ? Gfx.DIM : Gfx.LABEL;
-        var base = 410 + dy;
         var rem = _m.remaining;
+        var asc = _m.ascentRemaining;
         var remS = "--";
         if (rem != null) {
             remS = approx ? ((rem / 1000.0 + 0.5).toNumber()).format("%d") : Fmt.km1(rem);
         }
-        var asc = _m.ascentRemaining;
         var ascS = "--";
         if (asc != null) {
             ascS = approx ? (((asc + 5) / 10) * 10).format("%d") : asc.format("%d");
         }
+        return [remS, ascS] as Array<String>;
+    }
+
+    private const CAPS = [76, 59, 51] as Array<Number>;   // numeral cap heights of n108 / n84 / n72
+
+    // Numeral size of both columns (index into n108 / n84 / n72).
+    private function togoK(dc as Dc, t as Array<String>) as Number {
+        var approx = _m.estimate();
         var fonts = [_fBig, _fMid, _fTime] as Array<Graphics.FontType>;
-        var caps = [76, 59, 51] as Array<Number>;   // numeral cap heights of n108 / n84 / n72
-        Gfx.valueFit(dc, cl, Gfx.SAFE_L, 232, base, fonts, caps, remS, _fUnit, rem != null ? "km" : null, _fUnit, c, uc,
+        var k1 = Gfx.fitK(dc, Gfx.SAFE_L, 232, fonts, t[0], _fUnit, _m.remaining != null ? "km" : null, _fUnit,
+                          approx && _m.remaining != null);
+        var k2 = Gfx.fitK(dc, 244, Gfx.SAFE_R, fonts, t[1], _fUnit, _m.ascentRemaining != null ? "m" : null, _fUnit,
+                          approx && _m.ascentRemaining != null);
+        return (k1 > k2) ? k1 : k2;
+    }
+
+    private function drawToGo(dc as Dc, top as Number, t as Array<String>, k as Number) as Void {
+        var cl = 141;
+        var cr = 357;
+        Gfx.iconLabel(dc, cl, top - 3, _fLbl, Gfx.ICON_FLAG, "TO GO", Gfx.DIST, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.iconLabel(dc, cr, top - 3, _fLbl, Gfx.ICON_MOUNTAIN, "TO CLIMB", Gfx.CLIMB, Graphics.TEXT_JUSTIFY_CENTER);
+        var approx = _m.estimate();
+        var c = approx ? Gfx.DIM : Gfx.FG;
+        var uc = approx ? Gfx.DIM : Gfx.LABEL;
+        var rem = _m.remaining;
+        var asc = _m.ascentRemaining;
+        var fonts = [_fBig, _fMid, _fTime] as Array<Graphics.FontType>;
+        var base = top + 41 + CAPS[k];
+        Gfx.valueFit(dc, cl, Gfx.SAFE_L, 232, base, fonts[k], CAPS[k], t[0], _fUnit, rem != null ? "km" : null, _fUnit, c, uc,
                      approx && rem != null);
-        Gfx.valueFit(dc, cr, 244, Gfx.SAFE_R, base, fonts, caps, ascS, _fUnit, asc != null ? "m" : null, _fUnit, c, uc,
+        Gfx.valueFit(dc, cr, 244, Gfx.SAFE_R, base, fonts[k], CAPS[k], t[1], _fUnit, asc != null ? "m" : null, _fUnit, c, uc,
                      approx && asc != null);
-        Gfx.text(dc, cl, 446 + dy, _fSub, Fmt.km1(_m.done) + " km ridden", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, cr, 446 + dy, _fSub, _m.ascentDone.toNumber().format("%d") + " m climbed", Gfx.SUBTLE,
+        Gfx.text(dc, cl, base + 33, _fSub, Fmt.km1(_m.done) + " km ridden", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, cr, base + 33, _fSub, _m.ascentDone.toNumber().format("%d") + " m climbed", Gfx.SUBTLE,
                  Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    // ---- 3. riding time, average speed, riding / total bar
-    private function drawTime(dc as Dc, dy as Number) as Void {
-        Gfx.text(dc, 24, 498 + dy, _fLbl, "RIDING TIME", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 456, 498 + dy, _fLbl, "NOW KM/H", Gfx.LABEL, Graphics.TEXT_JUSTIFY_RIGHT);
-        var base = 564 + dy;
-        var room = drawSpeed(dc, base) - 6 - 24;   // 6: "0:00:00" at full size must fit beside the avg / max words
-        // "1:14:05" fits at full size; "12:34:56" (10 h+) steps down. Measured with zeros, so the size never flickers.
-        var tm = Fmt.timer(_m.timerMs);
-        var wide = (tm.length() > 7) ? "00:00:00" : ((tm.length() > 5) ? "0:00:00" : "00:00");
-        var tf = _fTime;
-        if (Gfx.textW(dc, wide, tf) > room) {
-            tf = (Gfx.textW(dc, wide, _fTime2) > room) ? _fTime3 : _fTime2;
+    // ---- 3. surface band under the profile: one colour per run, x = fraction of the route over the full 480 px
+    private function drawBand(dc as Dc, surf as Surface) as Void {
+        var total = surf.total();
+        var y = RouteLayout.bandTop();
+        for (var i = 0; i < surf.n; i++) {
+            var x1 = surf.startM(i) * 480 / total;
+            var x2 = surf.endM[i] * 480 / total;
+            Gfx.surfaceRect(dc, surf.cat[i], x1, y, x2 - x1, RouteLayout.BAND_H, 256);
         }
-        Gfx.text(dc, 24, base, tf, tm, Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
-        var total = _m.elapsedMs;
-        var f = (total > 0) ? _m.timerMs / total.toFloat() : 0.0;
-        f = (f > 1.0) ? 1.0 : f;
-        dc.setColor(0x4a4a4a, Gfx.BG);
-        dc.fillRoundedRectangle(24, 577 + dy, 432, 10, 5);
-        dc.setColor(Gfx.FG, Gfx.BG);
-        var bw = (432 * f).toNumber();
-        if (bw > 0) {
-            dc.fillRoundedRectangle(24, 577 + dy, (bw < 10) ? 10 : bw, 10, 5);
-        }
-        Gfx.text(dc, 24, 613 + dy, _fSub, Fmt.ridingNote(_m.timerMs, total), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
-    private function kmh(v as Float or Null) as String {
-        return (v != null) ? (v * 3.6).format("%.1f") : "--";
-    }
-
-    // Current speed big and white; left of it a small grey table avg / max, as tall as the big digits. The table keeps its
-    // place (room for "00.0" is reserved), so it does not jump while the speed changes; only 100+ km/h pushes it left.
-    // Returns the left edge of the table.
-    private function drawSpeed(dc as Dc, base as Number) as Number {
-        var now = kmh(_m.speed);
-        Gfx.text(dc, 456, base, _fTime, now, Gfx.FG, Graphics.TEXT_JUSTIFY_RIGHT);
-        var x = 456 - Gfx.textW(dc, (now.length() > 4) ? "000.0" : "00.0", _fTime) - 15;
-        var mx = _m.maxSpeed;
-        var avg = (_m.timerMs > 0) ? kmh(_m.avgSpeedMoving()) : "--";
-        var max = (mx != null && mx > 0.0) ? kmh(mx) : "--";
-        var wa = Gfx.textW(dc, avg, _fTab);
-        var wm = Gfx.textW(dc, max, _fTab);
-        var w0 = Gfx.textW(dc, "00.0", _fTab);
-        var w = (wa > wm) ? wa : wm;
-        var xl = x - ((w > w0) ? w : w0) - LABEL_GAP;   // labels: one left-aligned column
-        var lw = Gfx.textW(dc, "max", _fLbl);
-        Gfx.text(dc, xl - lw, base - 29, _fLbl, "avg", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, xl - lw, base, _fLbl, "max", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, x, base - 29, _fTab, avg, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
-        Gfx.text(dc, x, base, _fTab, max, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
-        return xl - lw;
+    // ---- 4. SURFACE: the surface of the next 20 km from the rider (a 30 px strip on a fixed 20 km scale), the category
+    // name under the pieces where it fits, and the km inside pieces where they fit. The road goes on: the last 56 px fade
+    // to black; the route ends inside the window: the strip ends there and a cyan finish flag follows. top = first ink row.
+    private function drawNext(dc as Dc, surf as Surface, top as Number) as Void {
+        var pos = _m.routePos;
+        Gfx.text(dc, 24, top + 16, _fLbl, "SURFACE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        var y0 = top + 32;
+        var cur = surf.runAt(pos);
+        var goesOn = surf.total() > pos + Surface.WINDOW;
+        var fadeX = 456 - 56;
+        for (var i = cur; i < surf.n; i++) {
+            var w = surf.clipped(i, pos);
+            if (w == null) {
+                break;
+            }
+            var xa = 24 + 432 * w[0] / Surface.WINDOW;
+            var xb = 24 + 432 * w[1] / Surface.WINDOW;
+            var last = (i + 1 >= surf.n) || w[1] >= Surface.WINDOW;
+            var wd = xb - xa - (last ? 0 : 2);   // 2 px black between pieces; a short piece keeps at least 4 px
+            wd = (wd < 4) ? 4 : wd;
+            var cat = surf.cat[i];
+            var xe = (goesOn && xa + wd > fadeX) ? ((xa > fadeX) ? xa : fadeX) : xa + wd;   // end of the unfaded part
+            Gfx.surfaceRect(dc, cat, xa, y0, xe - xa, 30, 256);
+            for (var sx = xe; sx < xa + wd; sx += 4) {   // the fade: slices, darker step by step
+                var f = 256 * (456 - sx - 2) / 56;
+                Gfx.surfaceRect(dc, cat, sx, y0, (sx + 4 > xa + wd) ? xa + wd - sx : 4, 30, (f < 12) ? 12 : f);
+            }
+            // km inside: the rest of this piece, the full length of the others (also of the last one cut by the window)
+            var km = (i == cur) ? surf.leftIn(pos) : surf.lengthOf(i);
+            var s = Fmt.km1(km);
+            var cx = (xa + xe) / 2 - 1;
+            if (xe - xa >= Gfx.textW(dc, s, _fRange) + 10) {
+                var dark = (cat == Surface.COBBLES || cat == Surface.GRAVEL);   // black text on the light fills
+                Gfx.text(dc, cx, y0 + 25, _fRange, s, dark ? Gfx.BG : Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+            }
+            var nm = Surface.NAMES[cat];   // the name at the left of its piece, only if it fits in the piece with >= 10 px to spare (names never touch)
+            if (Gfx.textW(dc, nm, _fSub) <= xb - xa - 10) {
+                Gfx.text(dc, xa, y0 + 58, _fSub, nm, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+            }
+            if (!goesOn && last && w[1] < Surface.WINDOW) {   // the route ends here: the finish flag
+                var fx = xb + 6;
+                Gfx.icon(dc, Gfx.ICON_FLAG, (fx > 428) ? 428 : fx, y0 + 1, Gfx.DIST);
+            }
+        }
     }
 
     // Grey line under the profile: "49% done" left, "~1h 26m left" right, and with a matched route the highest and
     // lowest point ("▲400 ▼4 m") between them.
-    private function drawDone(dc as Dc, txt as String) as Void {
+    private function drawDone(dc as Dc, txt as String, base as Number) as Void {
         var left = _m.timeLeftText();
         var rs = 456;
-        var dy = _lay.dy(RouteLayout.B_LINE);
         if (left != null) {
-            Gfx.text(dc, 456, 257 + dy, _fSub, left, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, 456, base, _fSub, left, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             rs -= Gfx.textW(dc, left, _fSub);
         }
-        Gfx.text(dc, 24, 257 + dy, _fSub, txt, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, base, _fSub, txt, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         if (_cur != null) {
-            drawMinMax(dc, 24 + Gfx.textW(dc, txt, _fSub), rs, dy);
+            drawMinMax(dc, 24 + Gfx.textW(dc, txt, _fSub), rs, base);
         }
     }
 
     // Highest and lowest point as one block: drawn triangles, number, number + " m", on the baseline of the line. Centred
     // between the widest left and right texts (no jitter), dropped when it would come closer than 12 px to a neighbour.
-    private function drawMinMax(dc as Dc, leftEnd as Number, rightStart as Number, dy as Number) as Void {
+    private function drawMinMax(dc as Dc, leftEnd as Number, rightStart as Number, base as Number) as Void {
         var hi = _m.routeHi;
         var lo = _m.routeLo;
         if (hi == null || lo == null) {
@@ -887,56 +936,12 @@ class RouteView extends EpField {
         }
         var t = MinMax.TRI;
         dc.setColor(Gfx.SUBTLE, Gfx.BG);
-        dc.fillPolygon([[x + t / 2, 243 + dy], [x + t, 255 + dy], [x, 255 + dy]] as Array<Graphics.Point2D>);
+        dc.fillPolygon([[x + t / 2, base - 14], [x + t, base - 2], [x, base - 2]] as Array<Graphics.Point2D>);
         x += t + MinMax.GAP_TRI;
-        Gfx.text(dc, x, 257 + dy, _fSub, sHi, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, x, base, _fSub, sHi, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         x += wHi + MinMax.GAP_MID;
         dc.setColor(Gfx.SUBTLE, Gfx.BG);
-        dc.fillPolygon([[x + t / 2, 256 + dy], [x + t, 244 + dy], [x, 244 + dy]] as Array<Graphics.Point2D>);
-        Gfx.text(dc, x + t + MinMax.GAP_TRI, 257 + dy, _fSub, sLo, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-    }
-
-    // Whole day: 00:00 left, 24:00 right (night riding must show its real share).
-    private function hx(t as Float) as Number {
-        var c = (t < 0.0) ? 0.0 : ((t > 24.0) ? 24.0 : t);
-        return 24 + (c * 432.0 / 24.0 + 0.5).toNumber();
-    }
-
-    // ---- 4. daylight strip 00:00-24:00, now marker, finish cursor, sunset / finish line
-    private function drawStrip(dc as Dc, dy as Number) as Void {
-        var by = 654 + dy;
-        var bh = 16;
-        var sun = _m.sun;
-        var nowX = hx(_m.nowHours);
-        if (sun.valid) {
-            var t = [0.0, sun.dawn, sun.rise, sun.rise + 1.0, sun.set - 1.0, sun.set, sun.dusk, 24.0] as Array<Float>;
-            var col = [Gfx.NIGHT, Gfx.TWILIGHT, Gfx.GOLDEN, Gfx.DAY, Gfx.GOLDEN, Gfx.TWILIGHT, Gfx.NIGHT] as Array<Number>;
-            for (var i = 0; i < 7; i++) {
-                var x1 = hx(t[i]);
-                var x2 = hx(t[i + 1]);
-                if (x2 <= x1) {
-                    continue;
-                }
-                dc.setColor(col[i], Gfx.BG);
-                dc.fillRectangle(x1, by, x2 - x1, bh);
-            }
-        } else {
-            dc.setColor(0x222222, Gfx.BG);
-            dc.fillRectangle(24, by, 432, bh);
-        }
-        dc.setColor(Gfx.FG, Gfx.BG);
-        dc.fillRectangle(nowX - 2, by - 8, 4, bh + 16);
-
-        var eta = _m.finishEta();
-        var fc = Gfx.DIST;   // the finish is always blue, also after sunset / midnight
-        if (eta != null) {
-            var ex = hx(Fmt.dayHour(eta));   // after midnight: wraps to the left part
-            dc.setColor(fc, Gfx.BG);   // plain cursor, same size as the white "now" one
-            dc.fillRectangle(ex - 2, by - 8, 4, bh + 16);
-        }
-        Gfx.text(dc, 24, 702 + dy, _fSub, sun.note(_m.nowHours), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-        if (_m.hasCourse) {   // no route -> no finish
-            Gfx.text(dc, 456, 702 + dy, _fSub, Fmt.finishNote(eta), fc, Graphics.TEXT_JUSTIFY_RIGHT);
-        }
+        dc.fillPolygon([[x + t / 2, base - 1], [x + t, base - 13], [x, base - 13]] as Array<Graphics.Point2D>);
+        Gfx.text(dc, x + t + MinMax.GAP_TRI, base, _fSub, sLo, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
     }
 }

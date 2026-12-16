@@ -13,9 +13,17 @@ import Toybox.System;
 // "loading": course selected, the Edge is not ready (0 m to go, off 0, name "--") -> the checklist ("Edge is loading the course").
 // "toroute": rider 1.1 km from the course start, route matched provisionally by name -> "1.1 km to route".
 // "steps-phone" | "steps-code" | "steps-done" | "steps-upload" | "steps-error" | "steps-gps" | "steps-course" | "steps-away" | "steps-upload-new" (paired, away from the course: "Elevation: tap for QR") | "steps-waiting-new" (the same after Done on the QR: "Elevation: countdown") | "steps-match": one state of the checklist each (the view sets pairing and course details).
-// "setup" | "setup-wait" | "setup-error" | "setup-phone": the pairing screen (fake code, example.org); "setup-paired": the same screen opened by a paired rider (QR for the next GPX); "skipped-paired": a paired rider skipped adding a route for the course ("Tap to add elevation"); "skipped" | "waiting" | "waiting-phone": the profile area without a course; "noprofile": paired, course without a route.
-// ":noriding" and / or ":nodaylight" after any scenario (e.g. "route:0.47:noriding:nodaylight") switch the Route settings
-// "Riding time" / "Daylight" off.
+// "setup" | "setup-wait" | "setup-error" | "setup-phone": the pairing screen (fake code, example.org); "setup-paired": the same screen opened by a paired rider (QR for the next GPX); "skipped-paired": a paired rider skipped adding a route for the course ("Tap to add elevation & surface"); "skipped" | "waiting" | "waiting-phone": the profile area without a course; "noprofile": paired, course without a route.
+// "batt:ok" | "batt:tight" | "batt:empty" | "batt:empty-long" | "batt:charge" | "batt:charge-full" | "batt:measure" | "batt:noroute" | "batt:off": the Daylight
+// battery block in one state each (the ride of route:0.47, "noroute" without a course); the battery input is faked by replaying a
+// synthetic history through the real Battery model. "batt:off" = the "Show battery" setting off.
+// ":nobattery" (Day & ride) after any scenario switches the "Show battery" setting off.
+// "surface-none" (the ride of route:0.47 without surface data: no band, no NEXT 20 KM) | "surface-end" (the last 8 km of the route: the
+// window is cut at the route end) | "surface-off" (the ride of "off": off route, the strip stays at the last on-course position).
+// "surface-short" (route start, many short pieces: A 1.2, R 0.4, A 0.8, G 2.0, U 0.3, T 6.3, A ...).
+// "offstart" (a course is loaded and the rider is off it from the start: the "Off route" pill must show on every screen).
+// "slow" (the ride of route:0.47 at 14.2 km/h, below the 18.5 average: red note on Day & ride) | "stopped" (0.3 km/h).
+// Every other scenario has a synthetic surface string covering all five categories (see surface()).
 // <f> in 0..1 = fixed fraction of the ride (screenshots). Fixed scenarios replay the ride in 30 s steps up to that
 // point so zone times, surges and the sparkline are filled exactly like on a real ride.
 // "loop" (default) runs at 500 m/s (~1 km per 2 s) and restarts at the end.
@@ -42,7 +50,13 @@ class DemoRide {
     var fixed as Float = -1.0;
     var wideV as Number = 0;
     var windMode as String = "";    // "", "wind", "wind-long", "wind-none", "wind-nohead"
-    var hide as String = "";        // optional ":noriding" / ":nodaylight" at the end of any scenario (Route settings off)
+    var hide as String = "";        // optional ":nobattery" at the end of any scenario (setting off)
+    var noSurface as Boolean = false;   // "surface-none"
+    var endMode as Boolean = false;     // "surface-end"
+    var offStart as Boolean = false;    // "offstart": a course is loaded, the rider is off it and never was on it
+    var shortMode as Boolean = false;   // "surface-short"
+    var speedMs as Float = 6.75;        // current speed of the replayed ride (24.3 km/h; "slow", "stopped")
+    var battMode as String = "ok";  // "batt:<mode>" (Daylight battery block)
     var bigMinMax as Boolean = false;   // "minmax-big"
     var windFrom as Number = 20;    // degrees right of ahead
     private var _e as Number = 0;        // simulated odometer, m
@@ -64,20 +78,47 @@ class DemoRide {
             fixed = 0.47;
             var d = (parts.size() > 1) ? parts[1].toNumber() : null;
             windFrom = (d != null) ? d : windFrom;
+        } else if (scenario.equals("surface-none") || scenario.equals("surface-end")) {
+            noSurface = scenario.equals("surface-none");
+            endMode = !noSurface;
+            scenario = "route";
+            fixed = 0.47;
+        } else if (scenario.equals("offstart")) {
+            offStart = true;
+            scenario = "route";
+            fixed = 0.47;
+        } else if (scenario.equals("surface-short")) {
+            shortMode = true;
+            scenario = "route";
+            fixed = 0.0;
+        } else if (scenario.equals("slow") || scenario.equals("stopped")) {
+            speedMs = scenario.equals("slow") ? 3.944 : 0.083;
+            scenario = "route";
+            fixed = 0.47;
+        } else if (scenario.equals("surface-off")) {
+            scenario = "off";
         } else if (scenario.equals("minmax-big")) {
             bigMinMax = true;
             scenario = "route";
             fixed = 0.47;
+        } else if (scenario.equals("batt")) {
+            battMode = (parts.size() > 1) ? parts[1] : "ok";
+            scenario = battMode.equals("noroute") ? "noroute" : "route";
+            fixed = battMode.equals("noroute") ? 0.45 : 0.47;
+            if (battMode.equals("off")) {
+                hide += "nobattery";
+                battMode = "ok";
+            }
         } else if (scenario.equals("noprofile")) {
             scenario = "route";     // a course on the way (the view then shows "no profile for this route")
             fixed = 0.3;
         }
         for (var i = 1; i < parts.size(); i++) {
-            if (parts[i].equals("noriding") || parts[i].equals("nodaylight")) {
+            if (parts[i].equals("nobattery")) {
                 hide += parts[i];
             }
         }
-        if (parts.size() > 1 && windMode.length() == 0) {
+        if (parts.size() > 1 && windMode.length() == 0 && !label.equals("batt")) {
             var f = parts[1].toFloat();
             if (f != null) {
                 fixed = f;
@@ -119,6 +160,8 @@ class DemoRide {
         var target = 0;
         if (isScenario("off")) {
             target = len / 2 + DETOUR_M / 2;
+        } else if (endMode) {
+            target = len - 8000 + DETOUR_M;   // 8 km before the end (the detour is over)
         } else if (fixed >= 0.0) {
             target = (fixed * total).toNumber();
         } else {
@@ -139,6 +182,69 @@ class DemoRide {
             sample(m, len, _e);
         }
         return true;
+    }
+
+    // Synthetic surface string for a route of len m: the runs of an 80 km ride scaled to len, all five categories
+    // (asphalt, cobbles, gravel, trail, unknown); null for "surface-none".
+    function surface(len as Number) as String or Null {
+        if (noSurface) {
+            return null;
+        }
+        if (shortMode) {   // A 1.2, R 0.4, A 0.8, G 2.0, U 0.3, T 6.3 km, then asphalt to the end
+            var sh = "s1;A120R40A80G200U30T630A";
+            return sh + (len / 10 - 1100).format("%d");
+        }
+        var cats = "ARAGTGAUA";
+        var ends = [12.0, 15.0, 30.0, 33.5, 44.0, 49.0, 62.0, 64.0, 80.0] as Array<Float>;
+        var units = len / 10;
+        var s = "s1;";
+        var prev = 0;
+        for (var i = 0; i < 9; i++) {
+            var e = (i == 8) ? units : (ends[i] * units / 80.0 + 0.5).toNumber();
+            s += cats.substring(i, i + 1) + (e - prev).format("%d");
+            prev = e;
+        }
+        return s;
+    }
+
+    // Daylight battery block: a fresh Battery model that went through a synthetic history of the scenario's state
+    // (level now, drain / charging rate, minutes of history), so the real code derives the state. hoursLeft = hours to the finish.
+    function battery(hoursLeft as Float or Null) as Battery {
+        var hl = (hoursLeft == null || hoursLeft < 0.3) ? 1.45 : hoursLeft;
+        var level = 71.0;      // level now
+        var rate = (71.0 - 34.0) / hl;   // %/h, negative = charging
+        var minutes = 30;      // history length
+        var plugged = false;
+        var left = hoursLeft;
+        if (battMode.equals("tight")) {
+            level = 46.0;
+            rate = (46.0 - 12.0) / hl;
+        } else if (battMode.equals("empty")) {
+            level = 38.0;
+            rate = 40.7;
+        } else if (battMode.equals("empty-long")) {   // empty in about 8 h 10 min, a 12 h ride left
+            level = 38.0;
+            rate = 4.65;
+            left = 12.0;
+        } else if (battMode.equals("charge")) {
+            level = 88.0;
+            rate = -144.0;
+            minutes = 5;
+            plugged = true;
+        } else if (battMode.equals("charge-full")) {
+            level = 100.0;
+            minutes = 0;
+            plugged = true;
+        } else if (battMode.equals("measure")) {
+            minutes = 0;
+        } else if (battMode.equals("noroute")) {
+            left = null;
+        }
+        var b = new Battery();
+        for (var i = 0; i <= minutes; i++) {
+            b.update(1000000 + i * 60, level + rate * (minutes - i) / 60.0, plugged, left);
+        }
+        return b;
     }
 
     // Called right before drawing (after the view's own matching): force the "wide" and wind scenario values.
@@ -177,8 +283,10 @@ class DemoRide {
     private function sample(m as RideModel, len as Number, e as Number) as Void {
         var s0 = len / 2;
         var s = e;
-        var onCourse = true;
-        if (e >= s0 + DETOUR_M) {
+        var onCourse = !offStart;
+        if (offStart) {
+            s = s0;
+        } else if (e >= s0 + DETOUR_M) {
             s = e - DETOUR_M;
         } else if (e >= s0) {
             s = s0;
@@ -190,7 +298,7 @@ class DemoRide {
         if (onCourse && !isScenario("noroute")) {
             dtd = ((len - s < 1) ? 1 : len - s).toFloat();   // the Edge still reports a few metres at the finish
         }
-        m.speed = 6.75;        // 24.3 km/h
+        m.speed = speedMs;     // 24.3 km/h
         m.maxSpeed = 14.556;   // 52.4 km/h
         m.offDist = (onCourse || isScenario("noroute")) ? null : 800.0;   // off the course the Edge reports the distance
         m.destName = isScenario("noroute") ? null : "baked";   // lets the view re-match by name (no phone position)

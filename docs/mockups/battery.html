@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Battery at finish: mockups v3</title>
+<style>
+  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 40px 0 6px; border-top: 1px solid #333; padding-top: 20px; }
+  p.lead { color: #999; margin: 0 0 16px; max-width: 1000px; }
+  .row { display: flex; flex-wrap: wrap; gap: 28px; }
+  figure { margin: 0; width: 360px; }
+  figure svg { width: 360px; height: 600px; display: block; border-radius: 14px; outline: 1px solid #333; }
+  figcaption { margin-top: 8px; font-size: 14px; }
+  figcaption b { color: #fff; }
+  figcaption span { color: #999; display: block; }
+  text { font-family: B; }
+  .n { font-family: BC; }
+</style>
+</head>
+<body>
+<h1>Battery at finish: Halves, final</h1>
+<p class="lead">Daylight only, finish left, battery right. The icon fill is the level <b>now</b>. The label sits in one
+fixed place in every state. Colour: green / yellow / red paint the icon <b>and</b> the big number; grey icon = white
+number. Clock in every example 14:24, estimated finish 15:51.</p>
+
+<h2>1. Charging</h2>
+<div class="row" id="charge"></div>
+
+<h2>2. Not enough to the finish</h2>
+<p class="lead">38% now, draining ~40%/h: empty at ~15:20, before the 15:51 finish. The label becomes EMPTY AT (same
+place), the note says how long it has left.</p>
+<div class="row" id="dies"></div>
+
+<h2>3. The other states</h2>
+<div class="row" id="rest"></div>
+
+<script>
+const GREY = '#8c8c8c', WHITE = '#fff', CYAN = '#33ccff', YEL = '#ffc21a', RED = '#ff3b30', GREEN = '#22e06a', LABEL = '#e2e2e2';
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const t = (x, y, s, col, size = 22, anchor = 'start', cls = '') =>
+  `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${esc(s)}</text>`;
+const cover = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#000"/>`;
+const screen = body => `<svg viewBox="0 0 480 800"><image href="../images/daylight.png" width="480" height="800"/>${body}</svg>`;
+const fig = (svg, title, note) => `<figure>${svg}<figcaption><b>${title}</b><span>${note}</span></figcaption></figure>`;
+const flag = (x, base, col) =>
+  `<rect x="${x}" y="${base - 22}" width="4" height="22" fill="${col}"/><path d="M${x + 4} ${base - 22} h14 l-5 6 l5 6 h-14 z" fill="${col}"/>`;
+
+// Battery icon, fill = level now. mark: 'bolt' (black bolt over the fill), 'plus' (small + right of the nub).
+function batt(x, base, col, now, mark, h = 18) {
+  const w = Math.round(h * 1.75), y = base - h;
+  let s = `<rect x="${x + 1.25}" y="${y + 1.25}" width="${w - 2.5}" height="${h - 2.5}" rx="3" fill="none" stroke="${col}" stroke-width="2.5"/>
+           <rect x="${x + w + 1}" y="${y + h / 2 - 4}" width="3" height="8" rx="1" fill="${col}"/>
+           <rect x="${x + 4}" y="${y + 4}" width="${Math.max(2, (w - 8) * now)}" height="${h - 8}" rx="1" fill="${col}"/>`;
+  if (mark === 'bolt') {
+    const cx = x + w / 2, cy = y + h / 2;
+    s += `<path d="M${cx + 2} ${cy - 8} L${cx - 5} ${cy + 1} H${cx} L${cx - 2} ${cy + 8} L${cx + 5} ${cy - 1} H${cx} Z"
+           fill="#000" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>
+           <path d="M${cx + 2} ${cy - 8} L${cx - 5} ${cy + 1} H${cx} L${cx - 2} ${cy + 8} L${cx + 5} ${cy - 1} H${cx} Z" fill="${now > .5 ? '#000' : col}"/>`;
+  }
+  if (mark === 'plus') {
+    const px = x + w + 9, py = y + h / 2;
+    s += `<rect x="${px}" y="${py - 1.5}" width="10" height="3" fill="${col}"/><rect x="${px + 3.5}" y="${py - 5}" width="3" height="10" fill="${col}"/>`;
+  }
+  return s;
+}
+
+// Big value with a small top-aligned tilde (rule 15).
+function big(x, base, s, col, size) {
+  const tilde = s.startsWith('~'), v = tilde ? s.slice(1) : s;
+  return `<g data-big="1" data-tilde="${tilde}" data-size="${size}" data-col="${col}">${t(x, base, v, col, size, 'start', 'n')}</g>`;
+}
+function fixTildes() {
+  document.querySelectorAll('g[data-big]').forEach(g => {
+    if (g.dataset.tilde !== 'true') return;
+    const txt = g.querySelector('text'), size = +g.dataset.size, ts = Math.round(size * 0.52);
+    const x0 = +txt.getAttribute('x');
+    txt.setAttribute('x', x0 + ts * 0.55);
+    const top = +txt.getAttribute('y') - size * 0.70;
+    g.insertAdjacentHTML('beforeend',
+      `<text x="${x0 + ts * 0.55 - 2}" y="${top + ts * 0.62}" fill="${g.dataset.col}" font-size="${ts}" text-anchor="end">~</text>`);
+  });
+}
+
+// st: { icon, now, mark, big, bigCol, note, noteCol, label }
+function halves(st) {
+  const col = st.icon === GREY ? WHITE : st.icon;
+  let s = cover(0, 520, 480, 200) + `<rect x="241" y="556" width="2" height="150" fill="#333"/>`;
+  s += flag(26, 586, CYAN) + t(52, 584, 'ESTIMATED FINISH', CYAN, 19);
+  if (st.noRoute) s += big(25, 672, '--', CYAN, 88);
+  else s += big(25, 672, '15:51', CYAN, 88) + t(25, 701, '1h 27m before sunset', GREY, 21);
+  s += batt(258, 584, st.icon, st.now, st.mark) + t(322, 584, st.label || 'BATTERY', LABEL, 19);
+  s += big(258, 672, st.big, col, 88) + t(258, 701, st.note, GREY, 21);
+  return s;
+}
+const row = (id, list) => document.getElementById(id).innerHTML =
+  list.map(([st, a, b]) => fig(screen(halves(st)), a, b)).join('');
+
+row('charge', [
+  [{ icon: GREEN, now: .88, mark: 'plus', big: '88%', note: '~10 min to full' }, 'Almost full', 'Green icon with +, green number.'],
+  [{ icon: GREEN, now: .52, mark: 'plus', big: '52%', note: '~1h 10m to full' }, 'Half', 'Same, longer.'],
+  [{ icon: GREEN, now: .12, mark: 'plus', big: '12%', note: '~2h to full' }, 'Nearly empty, plugged in', 'Same.'],
+  [{ icon: GREEN, now: 1, mark: 'plus', big: '100%', note: 'full' }, 'Full, still plugged in', 'Same, the note says "full".'],
+]);
+
+row('dies', [
+  [{ icon: RED, now: .38, big: '~15:20', note: '~56 min left', label: 'EMPTY AT' }, 'Dies before the finish',
+    'Red icon, red time, label EMPTY AT.'],
+  [{ icon: RED, now: .06, big: '~14:33', note: '~9 min left', label: 'EMPTY AT' }, 'About to die', 'Same, a few minutes left.'],
+]);
+
+row('rest', [
+  [{ icon: GREY, now: .71, big: '~34%', note: 'at finish · 71% now' }, 'Normal', 'Grey icon, white number.'],
+  [{ icon: YEL, now: .46, big: '~12%', note: 'at finish · 46% now' }, 'Tight', 'Under 20% at the finish: yellow icon, yellow number.'],
+  [{ icon: GREY, now: .71, big: '71%', note: 'now · forecast ~20 min' }, 'Measuring', 'First ~30 min or after unplugging.'],
+  [{ icon: GREY, now: .71, big: '71%', note: 'now · no route', noRoute: true }, 'No route', 'No finish ("--" on the left), only the level now.'],
+]);
+document.fonts.ready.then(fixTildes);
+</script>
+</body>
+</html>

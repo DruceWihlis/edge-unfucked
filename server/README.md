@@ -12,6 +12,11 @@ files, and the Edge fetches compact route profiles. The profile code is `gpxprof
   dropped). Unknown token -> 401.
 - `hi` / `lo` are the exact highest and lowest elevation of the route in whole metres, taken from the GPX elevations
   before resampling (the 121-sample shape `e` cuts sharp peaks). Both are left out for routes stored before they existed.
+- `s` is the road surface, `s1;A120R30G35T105U20...`: category letter + run length in 10 m units from the route start (same
+  distance axis as `len`; the units sum to `len/10`). `A` asphalt, `R` cobbles (rough paved), `G` gravel, `T` trail, `U` unknown.
+  At most 400 bytes (shortest runs are merged into neighbours; runs under 50 m never appear). Left out while the route's
+  `surface_status` is `pending` or `failed` and for routes stored before the feature (never computed later: the GPX is not kept).
+  When the 4500-byte budget is tight, `s` is taken off the oldest routes first (the newest keeps it longest), only then routes are dropped.
 - `t` is the coarse track `t1;<n>;<lat0>,<lon0>;<data>` (see `gpxprofile.encode_track`).
 
 ## Web
@@ -19,6 +24,18 @@ files, and the Edge fetches compact route profiles. The profile code is `gpxprof
 `POST /routes/{id}/delete`, `POST /delete-all`, `POST /logout`. Session cookie: random, hashed in the DB, HttpOnly, Secure
 (except on localhost), SameSite=Strict, 30 days. State-changing requests must carry a same-site `Origin`. CSP with nonces,
 `Cache-Control: no-store`. Upload needs JavaScript (fetch); everything else works without.
+
+## Surface
+`POST /routes` answers as before; afterwards one process-wide background worker (`surface.py`, one job at a time, queue of 50)
+computes the surface from ~1 point per 120 m kept in memory (the raw GPX is never stored or logged). Valhalla `trace_attributes`
+(`https://valhalla1.openstreetmap.de`, bicycle, map_snap) in chunks of at most 800 points, at least 1.1 s between requests,
+30 s timeout, 2 retries with backoff on 5xx / 429 / network errors; a chunk Valhalla cannot do goes to an Overpass matcher
+(`overpass-api.de`, tags -> category), and a chunk neither can do is `U`. All `U` or all chunks failed -> `failed`.
+Columns `routes.surface` and `routes.surface_status` (`pending` / `ok` / `failed`) are added at start, idempotently. A `pending`
+route older than 10 minutes counts as `failed` (the process restarted). The routes page shows "surface: ok / pending / failed".
+Privacy: the downsampled route coordinates (no name, no elevation) go to the public FOSSGIS Valhalla instance and bbox queries to
+Overpass; `GET /privacy` says so. Descriptive User-Agent, no personal data. Manual check: `python3 tools/surface_probe.py <gpx>`.
+Tests never reach the public services (`tests/conftest.py` blocks the HTTP function).
 
 ## Pairing codes
 Single use, valid for 24 h. A used code is not deleted but marked (`codes.used`) and remembered until its original expiry, so
@@ -42,7 +59,7 @@ header, otherwise the TCP peer.
 
 ## Storage
 SQLite at `$DATA_DIR/app.db` (WAL; default `./data`): `devices`, `codes`, `sessions`, `routes`, all keyed by device with
-`ON DELETE CASCADE`. Columns added later (`routes.hi`, `routes.lo`, `codes.used`, nullable) are added to an existing database at
+`ON DELETE CASCADE`. Columns added later (`routes.hi`, `routes.lo`, `routes.surface`, `routes.surface_status`, `codes.used`, nullable) are added to an existing database at
 start, idempotently; no row is touched. Run a single instance.
 
 ## Config (env)

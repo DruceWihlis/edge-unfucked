@@ -123,6 +123,58 @@ class RouteApp extends Application.AppBase {
     (:demo)
     function byPhone() as Void {}
 
+    // Foreground poll: while the field waits for the server (pairing, route) the same request the background makes is sent
+    // from here every FgPoll.OK_S seconds (FgPoll.ERR_S after a failure), one in flight at most. The reply is handled by
+    // onBackgroundData() like a background one. The temporal event stays the slow fallback. Called once per second by the view.
+    (:nodemo) private var _flightAt as Number or Null = null;   // ms the request in flight started
+    (:nodemo) private var _lastAt as Number or Null = null;     // ms the last request started
+    (:nodemo) private var _fails as Number = 0;
+    (:nodemo) private var _polling as Boolean = false;
+
+    (:nodemo)
+    function pollTick(wanted as Boolean) as Void {
+        _polling = wanted;
+        var ms = System.getTimer();
+        if (!FgPoll.due(wanted, _flightAt, _lastAt, _fails, ms)) {
+            return;
+        }
+        _lastAt = ms;
+        _flightAt = ms;
+        new RouteFetcher(method(:onFgResult), "fg").start();   // the pending callback keeps the fetcher alive
+    }
+
+    (:nodemo)
+    function onFgResult(data as Dictionary) as Void {
+        _flightAt = null;
+        _fails = FgPoll.failsAfter(_fails, data["t"] as Object or Null);
+        onBackgroundData(data as Application.PersistableType);
+    }
+
+    // FgPoll.POLL_*
+    (:nodemo)
+    function pollState() as Number {
+        return FgPoll.pollState(_polling, _flightAt != null);
+    }
+
+    // Seconds until the next foreground try.
+    (:nodemo)
+    function pollNextIn() as Number {
+        return FgPoll.nextIn(_lastAt, _fails, System.getTimer());
+    }
+
+    (:demo)
+    function pollTick(wanted as Boolean) as Void {}
+
+    (:demo)
+    function pollState() as Number {
+        return FgPoll.POLL_NONE;
+    }
+
+    (:demo)
+    function pollNextIn() as Number {
+        return 0;
+    }
+
     (:typecheck(false))
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         var v = new RouteView();
@@ -156,13 +208,15 @@ class RouteApp extends Application.AppBase {
                 if (r instanceof Dictionary && r["p"] instanceof String && r["len"] instanceof Number) {
                     keep.add({"id" => r["id"], "name" => r["name"], "len" => r["len"], "p" => r["p"],
                               "e" => r["e"], "t" => r["t"], "changed" => r["changed"],
-                              "hi" => r["hi"], "lo" => r["lo"]});
+                              "hi" => r["hi"], "lo" => r["lo"], "s" => r["s"], "sp" => r["sp"]});
                 }
             }
             Storage.setValue("routes", keep);
             Storage.setValue("net", {"at" => now, "n" => keep.size()});
             Storage.setValue("su", {"c" => data["code"], "s" => data["site"], "q" => data["qr"], "p" => data["paired"], "at" => now});
-            Background.registerForTemporalEvent(new Time.Duration(SetupLogic.FETCH_S));   // periodic from now on
+            if (Background.getTemporalEventRegisteredTime() == null) {   // (the foreground poll must not push a pending event back)
+                Background.registerForTemporalEvent(new Time.Duration(SetupLogic.FETCH_S));   // periodic from now on
+            }
             byPhone();
             System.println(FetchSchedule.line(now, "fetch-ok", 200, System.getDeviceSettings().phoneConnected));
         } else if ("neterr".equals(data["t"])) {
@@ -188,17 +242,10 @@ class RouteApp extends Application.AppBase {
         syncSchedule();
     }
 
-    // On-device settings (data fields allow it since API 3.2.0): shown from the Edge's data field configuration.
-    (:typecheck(false))
-    function getSettingsView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] or Null {
-        return [new RouteSettingsMenu(), new RouteSettingsDelegate()];
-    }
-
     (:typecheck(false))
     function onSettingsChanged() as Void {
         var v = _view;
         if (v != null) {
-            v.settingsChanged();
             v.refresh();
         }
         WatchUi.requestUpdate();
@@ -211,76 +258,17 @@ class RouteServiceDelegate extends System.ServiceDelegate {
         ServiceDelegate.initialize();
     }
 
-    private var _tok as String = "";            // token used for the routes request
-    private var _stored as Boolean = false;     // it is a stored device token (not a new one)
-    private var _fresh as Boolean = false;      // it was registered in this very run
-
-    // GET /v1/routes with the stored device token; without one first POST /v1/devices, then (same run) GET /v1/routes with the new token. The parsed reply goes to the foreground
+    // The request / parsing code is RouteFetcher (shared with the foreground poll). The parsed reply goes to the foreground
     // unchanged (not copied here: background memory is 32 KB).
     function onTemporalEvent() as Void {
         if (!SetupLogic.fetchAllowed(ServerConfig.URL.length() > 0, SetupLogic.storedPaired(), SetupLogic.storedWindow(), Time.now().value())) {
             Background.exit({"t" => "idle"});
             return;
         }
-        var d = Application.Storage.getValue("dev");
-        if (d instanceof String && d.length() > 0) {
-            _tok = d;
-            _stored = true;
-            fetchRoutes();
-        } else {
-            register();
-        }
+        new RouteFetcher(method(:onResult), "bg").start();   // the pending callback keeps the fetcher alive
     }
 
-    private function register() as Void {
-        Communications.makeWebRequest(ServerConfig.URL + "/v1/devices", {},
-            {:method => Communications.HTTP_REQUEST_METHOD_POST,
-             :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON},
-            method(:onRegistered));
-    }
-
-    function onRegistered(code as Number, data as Dictionary or String or Null) as Void {
-        System.println(FetchSchedule.line(Time.now().value(), "bg-register", code, System.getDeviceSettings().phoneConnected));
-        if ((code == 200 || code == 201) && data instanceof Dictionary && data["token"] instanceof String
-                && (data["token"] as String).length() > 0) {
-            _tok = data["token"] as String;
-            _fresh = true;
-            data = null;
-            fetchRoutes();
-        } else {
-            fail(code);
-        }
-    }
-
-    private function fetchRoutes() as Void {
-        Communications.makeWebRequest(ServerConfig.URL + "/v1/routes?limit=8", null,
-            {:method => Communications.HTTP_REQUEST_METHOD_GET,
-             :headers => {"Authorization" => "Bearer " + _tok},
-             :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON},
-            method(:onRoutes));
-    }
-
-    function onRoutes(code as Number, data as Dictionary or String or Null) as Void {
-        System.println(FetchSchedule.line(Time.now().value(), "bg-routes", code, System.getDeviceSettings().phoneConnected));
-        if (code == 200 && data instanceof Dictionary) {
-            if (_fresh) {
-                data["dev"] = _tok;   // the foreground stores the new device token
-            }
-            Background.exit(data as Application.PersistableType);
-        } else if (SetupLogic.reRegister(code, _stored)) {
-            Background.exit({"t" => "auth"});
-        } else {
-            fail(code);
-        }
-    }
-
-    // ph: did the Edge itself see the phone at that moment (1/0)? Tells "no BLE link" from "link but no proxy".
-    private function fail(code as Number) as Void {
-        System.println(FetchSchedule.line(Time.now().value(), "bg-fail", code, System.getDeviceSettings().phoneConnected));
-        var d = {"t" => "neterr", "c" => code, "ph" => System.getDeviceSettings().phoneConnected ? 1 : 0};
-        if (_fresh) {
-            d["dev"] = _tok;   // registered, only the fetch failed: keep the token
-        }
-        Background.exit(d);
+    function onResult(data as Dictionary) as Void {
+        Background.exit(data as Application.PersistableType);
     }
 }

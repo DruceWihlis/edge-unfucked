@@ -48,31 +48,11 @@ function testSunBeforeText(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function testSunNote(logger as Test.Logger) as Boolean {
-    var s = new SunTimes();
-    Test.assertEqualMessage(s.note(12.0), "", "no sun times");
-    s.valid = true;
-    s.dawn = 7.5;
-    s.rise = 8.0 + 28.0 / 60.0;
-    s.set = 17.0 + 18.0 / 60.0;
-    s.dusk = 18.0 + 8.0 / 60.0;
-    Test.assertEqualMessage(s.note(14.4), "17:18 sunset · 2h 54m of sun", "day");
-    Test.assertEqualMessage(s.note(17.5), "18:08 last light", "dusk");
-    Test.assertEqualMessage(s.note(22.0), "8:28 sunrise · in 10h 28m", "evening");
-    Test.assertEqualMessage(s.note(0.4), "8:28 sunrise · in 8h 4m", "after midnight");
-    Test.assertEqualMessage(s.note(22.43), "8:28 sunrise · in 10h 2m", "night");
-    return true;
-}
-
-(:test)
 function testNotes(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Fmt.ridingNote(4480000, 5080000), "88% riding · 10m stopped · 1h 25m total", "riding");
     Test.assertEqualMessage(Fmt.ridingNote(0, 0), "--% riding · 0m stopped · 0m total", "start");
     Test.assertEqualMessage(Fmt.ridingNote(1000, 5000), "20% riding · 0m stopped · 0m total", "short");
     Test.assertEqualMessage(Fmt.ridingNote(45240000, 62460000), "72% riding · 4h 47m stopped · 17h 21m total", "longest");
-    Test.assertEqualMessage(Fmt.finishNote(15.85), "~15:51 finish", "finish");
-    Test.assertEqualMessage(Fmt.finishNote(26.5), "~2:30 finish", "after midnight");
-    Test.assertEqualMessage(Fmt.finishNote(null), "-- finish", "unknown finish");
     Test.assertEqualMessage(Zones.hrNote(120, 168), "120 avg · 168 max", "heart note");
     Test.assertEqualMessage(Zones.hrNote(0, 0), "-- avg · -- max", "no heart data");
     return true;
@@ -85,7 +65,6 @@ function testFmt(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Fmt.hm(14.4), "14:24", "hm always 24 h");
     Test.assertMessage(near(Fmt.dayHour(15.5), 15.5, 0.001) && near(Fmt.dayHour(26.0), 2.0, 0.001)
                        && near(Fmt.dayHour(24.0), 0.0, 0.001), "dayHour wraps");
-    Test.assertEqualMessage(Fmt.dur(1.3333), "1:20", "dur");
     Test.assertEqualMessage(Fmt.timer(0), "00:00", "timer 0");
     Test.assertEqualMessage(Fmt.timer(125000), "02:05", "timer mm:ss");
     Test.assertEqualMessage(Fmt.timer(82000), "01:22", "timer 01:22");
@@ -244,11 +223,10 @@ function testRouteShape(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function testWxFreshAndHms(logger as Test.Logger) as Boolean {
+function testWxFresh(logger as Test.Logger) as Boolean {
     Test.assertMessage(Wx.fresh(1000, 1000 + 3 * 3600), "3 h old is fresh");
     Test.assertMessage(!Wx.fresh(1000, 1000 + 3 * 3600 + 1), "older than 3 h is stale");
     Test.assertMessage(!Wx.fresh(2000, 1000), "future timestamp is stale");
-    Test.assertEqualMessage(Fmt.hmsOf(7, 5, 9), "07:05:09", "hmsOf");
     return true;
 }
 

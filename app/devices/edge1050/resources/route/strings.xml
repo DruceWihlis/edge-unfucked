@@ -1,6 +1,4 @@
 <resources>
     <string id="AppName">Unf*cked: Route</string>
-    <string id="ShowRidingTitle">Riding time</string>
-    <string id="ShowDaylightTitle">Daylight</string>
     <string id="RouteProfileTitle">Route profile (gpx2profile.py output, or total ascent in m)</string>
 </resources>

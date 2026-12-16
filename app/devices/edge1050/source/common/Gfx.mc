@@ -22,6 +22,10 @@ module Gfx {
     const SUNNY = 0xffdd00;
     const RAIN_TXT = 0x33ccff;
     const HEADWIND = 0xff3b30;   // wind arrow against the rider (tailwind: GRADE[0])
+    // Road surface (docs/design-principles.md, Route): five clearly different colours; unknown is hatched.
+    const SURF = [0x3d5cff, 0xb47cff, 0xe8a58a, 0xc0612b] as Array<Number>;   // asphalt, cobbles, gravel, trail
+    const SURF_UNKNOWN_BG = 0x2a2a2a;
+    const SURF_UNKNOWN_HATCH = 0x6a6a6a;
     const GRADE = [0x22e06a, 0xc8f032, 0xffdd00, 0xff8f1f, 0xff3b30, 0xff2d95] as Array<Number>;
 
     // Safe area (docs/design-principles.md "Garmin overlays"): Garmin's pause frame (red / amber) eats the screen edges
@@ -80,31 +84,72 @@ module Gfx {
         }
     }
 
-    // Value group ("~" + number + unit) fitted into the column box [boxL, boxR]: centred on cx, shifted into the box,
-    // and the numeral steps down through `fonts` (largest first) until the group fits. All on one baseline; the "~" is drawn
-    // in `tildeFont`, top-aligned with the numeral (capH = cap height of each numeral font, same order as `fonts`).
-    function valueFit(dc as Dc, cx as Number, boxL as Number, boxR as Number, baseline as Number,
-                      fonts as Array<Graphics.FontType>, capH as Array<Number>, num as String,
-                      unitFont as Graphics.FontType, unit as String or Null, tildeFont as Graphics.FontType,
-                      color as Number, unitColor as Number, approx as Boolean) as Void {
+    // Index into `fonts` (largest first) of the numeral that makes the value group ("~" + number + unit) fit the column
+    // box [boxL, boxR]. Two blocks side by side take the larger index of both, so they step down together (rule 11b).
+    function fitK(dc as Dc, boxL as Number, boxR as Number, fonts as Array<Graphics.FontType>, num as String,
+                  unitFont as Graphics.FontType, unit as String or Null, tildeFont as Graphics.FontType,
+                  approx as Boolean) as Number {
         var tw = approx ? textW(dc, "~", tildeFont) + 1 : 0;
         var uw = (unit != null) ? textW(dc, unit, unitFont) + 4 : 0;
         var k = 0;
         while (k < fonts.size() - 1 && tw + textW(dc, num, fonts[k]) + uw > boxR - boxL) {
             k++;
         }
-        var nw = textW(dc, num, fonts[k]);
+        return k;
+    }
+
+    // Value group ("~" + number + unit) in `font`, centred on cx and shifted into the box [boxL, boxR]. All on one
+    // baseline; the "~" is drawn in `tildeFont`, top-aligned with the numeral (capH = cap height of `font`).
+    function valueFit(dc as Dc, cx as Number, boxL as Number, boxR as Number, baseline as Number,
+                      font as Graphics.FontType, capH as Number, num as String,
+                      unitFont as Graphics.FontType, unit as String or Null, tildeFont as Graphics.FontType,
+                      color as Number, unitColor as Number, approx as Boolean) as Void {
+        var tw = approx ? textW(dc, "~", tildeFont) + 1 : 0;
+        var uw = (unit != null) ? textW(dc, unit, unitFont) + 4 : 0;
+        var nw = textW(dc, num, font);
         var total = tw + nw + uw;
         var x0 = cx - total / 2;
         x0 = (x0 + total > boxR) ? boxR - total : x0;
         x0 = (x0 < boxL) ? boxL : x0;
         if (tw > 0) {
-            text(dc, x0, baseline - capH[k] + 30, tildeFont, "~", color, Graphics.TEXT_JUSTIFY_LEFT);
+            text(dc, x0, baseline - capH + 30, tildeFont, "~", color, Graphics.TEXT_JUSTIFY_LEFT);
         }
-        text(dc, x0 + tw, baseline, fonts[k], num, color, Graphics.TEXT_JUSTIFY_LEFT);
+        text(dc, x0 + tw, baseline, font, num, color, Graphics.TEXT_JUSTIFY_LEFT);
         if (uw > 0 && unit != null) {
             text(dc, x0 + tw + nw + 4, baseline, unitFont, unit, unitColor, Graphics.TEXT_JUSTIFY_LEFT);
         }
+    }
+
+    // Colour c scaled to f/256 (f = 256: unchanged, 0: black). The Edge has no alpha blending: fades are drawn in slices.
+    function dim(c as Number, f as Number) as Number {
+        var r = ((c >> 16) & 0xff) * f / 256;
+        var g = ((c >> 8) & 0xff) * f / 256;
+        var b = (c & 0xff) * f / 256;
+        return (r << 16) | (g << 8) | b;
+    }
+
+    // Filled rectangle in the colour of a surface category (0..4, see Surface); unknown = diagonal stripes. f = brightness
+    // 0..256 (the fade at the right end of the SURFACE strip darkens both stripe colours).
+    function surfaceRect(dc as Dc, cat as Number, x as Number, y as Number, w as Number, h as Number, f as Number) as Void {
+        if (w <= 0) {
+            return;
+        }
+        if (cat < 4) {
+            dc.setColor(dim(SURF[cat], f), BG);
+            dc.fillRectangle(x, y, w, h);
+            return;
+        }
+        dc.setColor(dim(SURF_UNKNOWN_BG, f), BG);
+        dc.fillRectangle(x, y, w, h);
+        dc.setClip(x, y, w, h);
+        dc.setColor(dim(SURF_UNKNOWN_HATCH, f), BG);
+        dc.setPenWidth(3);
+        // stripes at fixed phase (x multiple of 8 from the left edge of the screen), so slices of one run line up
+        for (var sx = (x - h) / 8 * 8; sx < x + w; sx += 8) {
+            dc.drawLine(sx, y + h, sx + h, y);
+        }
+        dc.setPenWidth(1);
+        dc.clearClip();
     }
 
     // Icon + label as one group; anchor x with just (LEFT / CENTER / RIGHT). top = top of the 28 px label box.

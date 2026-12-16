@@ -34,12 +34,6 @@ module Fmt {
         return hmsOf(c.hour, c.min, c.sec);
     }
 
-    // "H:MM" duration.
-    function dur(hours as Numeric) as String {
-        var m = minutes(hours);
-        return (m / 60).format("%d") + ":" + (m % 60).format("%02d");
-    }
-
     // Ride timer, always with seconds: "02:05", from an hour on "1:07:59".
     function timer(ms as Number) as String {
         var s = (ms < 0) ? 0 : ms / 1000;
@@ -68,11 +62,6 @@ module Fmt {
         }
         return share + " riding · " + durTxt((elapsedMs - timerMs) / 3600000.0) + " stopped · "
             + durTxt(elapsedMs / 3600000.0) + " total";
-    }
-
-    // "~15:51 finish" ("-- finish" while unknown); hours may run past midnight.
-    function finishNote(eta as Float or Null) as String {
-        return ((eta != null) ? "~" + hm(eta) : "--") + " finish";
     }
 
     function km1(meters as Numeric) as String {

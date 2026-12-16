@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Surface screen: v2</title>
+<style>
+  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 40px 0 6px; border-top: 1px solid #333; padding-top: 20px; }
+  p.lead { color: #999; margin: 0 0 16px; max-width: 1000px; }
+  .row { display: flex; flex-wrap: wrap; gap: 28px; }
+  figure { margin: 0; width: 360px; }
+  figure svg { width: 360px; height: 600px; display: block; border-radius: 14px; outline: 1px solid #333; }
+  figcaption { margin-top: 8px; font-size: 14px; }
+  figcaption b { color: #fff; }
+  figcaption span { color: #999; display: block; }
+  text { font-family: B; }
+  .n { font-family: BC; }
+  .legend { display: flex; gap: 18px; margin: 8px 0 16px; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+</style>
+</head>
+<body>
+<h1>Surface screen, v5</h1>
+<p class="lead">Three blocks: <b>now</b> (top), <b>next 20 km</b> strip, <b>whole route</b> bar + mix; the free black space
+is shared equally between them. Same 80 km example route; two moments: on trail (km 36.2) and on asphalt (km 27).</p>
+<div class="legend" id="legend"></div>
+
+<h2>Now | Next, equal gaps</h2>
+<p class="lead">The colour chip + the surface you are on, and how far until it changes.</p>
+<div class="row" id="top"></div>
+
+<script>
+const GREY = '#8c8c8c', WHITE = '#fff', LABEL = '#e2e2e2';
+const CAT = {
+  A: { name: 'ASPHALT', short: 'asphalt', col: '#22e06a' },
+  R: { name: 'ROUGH PAVED', short: 'rough paved', tiny: 'rough', col: '#ffdd00' },
+  G: { name: 'GRAVEL', short: 'gravel', col: '#ff8f1f' },
+  T: { name: 'TRAIL', short: 'trail', col: '#ff3b30' },
+  U: { name: 'UNKNOWN', short: 'unknown', col: '#5a5a5a' },
+};
+const SEG = [['A', 0, 12], ['R', 12, 15], ['A', 15, 30], ['G', 30, 33.5], ['T', 33.5, 44], ['G', 44, 49],
+             ['A', 49, 62], ['U', 62, 64], ['A', 64, 80]];
+const LEN = 80;
+const segAt = km => SEG.find(s => km >= s[1] && km < s[2]) || SEG[SEG.length - 1];
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const t = (x, y, s, col, size = 22, anchor = 'start', cls = '') =>
+  `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${esc(s)}</text>`;
+const f1 = v => v.toFixed(1);
+const screen = body => `<svg viewBox="0 0 480 800"><image href="../images/daylight.png" width="480" height="800"/>
+  <rect width="480" height="718" fill="#000"/>${body}</svg>`;
+const fig = (svg, title, note) => `<figure>${svg}<figcaption><b>${title}</b><span>${note}</span></figcaption></figure>`;
+const chip = (x, y, col, w = 10, h = 22) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${col}"/>`;
+const bigKm = (x, base, v, size, anchor = 'start') =>
+  `<g class="bk" data-a="${anchor}">${t(x, base, v, WHITE, size, anchor, 'n')}${t(x, base, 'km', WHITE, Math.round(size * 0.37), 'start', 'n')}</g>`;
+
+// Each block: (y) => [svg, height]. layout() spreads the free space equally.
+function layout(blocks) {
+  // Three equal black gaps: under the top block, under the strip, under the whole-route block (down to the cap top
+  // of the status row, y 735).
+  const TOP = 24, STATUS = 735;
+  const hs = blocks.map(b => b(0)[1]);
+  const gap = (STATUS - TOP - hs.reduce((a, b) => a + b, 0)) / blocks.length;
+  let y = TOP, s = '';
+  blocks.forEach((b, i) => { s += b(y)[0]; y += hs[i] + gap; });
+  return s;
+}
+
+// ---- top block variants ----
+const nextChange = pos => { const s = segAt(pos); return [s, SEG[SEG.indexOf(s) + 1]]; };
+const asphaltIn = pos => SEG.find(x => x[0] === 'A' && x[1] > pos)[1] - pos;
+
+// T1: chip + surface name, big = km left on it, note = what comes next
+function T1(pos) {
+  return y => {
+    const [s, n] = nextChange(pos), c = CAT[s[0]];
+    let o = chip(24, y, c.col) + t(46, y + 20, c.name, c.col, 23);
+    o += bigKm(22, y + 22 + 90, f1(s[2] - pos), 120);
+    o += t(24, y + 22 + 90 + 32, 'left · then ' + CAT[n[0]].short + ' ' + f1(n[2] - n[1]) + ' km', GREY, 22);
+    return [o, 22 + 90 + 32];
+  };
+}
+// T2: halves like Daylight. Left: the surface now + km left on it. Right: distance to asphalt (or the next unpaved
+// stretch when on asphalt). paint = colour the label words in their surface colour (else white labels, chips only).
+function T2(pos, paint) {
+  return y => {
+    const [s, n] = nextChange(pos), c = CAT[s[0]];
+    const LB = 20, BIG = LB + 18 + 74;          // label baseline, big baseline (18 px between label and cap top)
+    const lc = col => paint ? col : LABEL;
+    let o = `<rect x="240" y="${y}" width="2" height="${BIG + 34}" fill="#333"/>`;
+    o += chip(24, y, c.col) + t(46, y + LB, c.name, lc(c.col), 21);
+    o += bigKm(22, y + BIG, f1(s[2] - pos), 104);
+    o += t(24, y + BIG + 32, 'left · then ' + CAT[n[0]].short, GREY, 22);
+    if (s[0] !== 'A') {
+      o += chip(258, y, CAT.A.col) + t(280, y + LB, 'ASPHALT IN', lc(CAT.A.col), 21);
+      o += bigKm(256, y + BIG, f1(asphaltIn(pos)), 104);
+      o += t(258, y + BIG + 32, 'back on asphalt', GREY, 22);
+    } else {
+      const u = SEG.find(x => x[1] >= pos && (x[0] === 'G' || x[0] === 'T'));
+      const end = SEG.find(x => x[0] === 'A' && x[1] > u[1])[1];
+      o += chip(258, y, CAT.T.col) + t(280, y + LB, 'THEN UNPAVED', lc(CAT.T.col), 21);
+      o += bigKm(256, y + BIG, f1(end - u[1]), 104);
+      o += t(258, y + BIG + 32, 'worst: trail', GREY, 22);
+    }
+    return [o, BIG + 34];
+  };
+}
+// T4: halves with one rule each. mode 'next': left = now, right = the next surface.
+// mode 'unpaved': left = now, right = the whole unpaved stretch (left of it, or coming).
+function T4(pos, mode) {
+  return y => {
+    const [s, n] = nextChange(pos), c = CAT[s[0]];
+    const LB = 20, BIG = LB + 18 + 74;
+    let o = `<rect x="240" y="${y}" width="2" height="${BIG + 34}" fill="#333"/>`;
+    o += chip(24, y, c.col) + t(46, y + LB, c.name, LABEL, 21);
+    o += bigKm(22, y + BIG, f1(s[2] - pos), 104) + t(24, y + BIG + 32, 'left', GREY, 22);
+    let lab, chipCol, v, note;
+    if (mode === 'next') {
+      lab = 'NEXT: ' + CAT[n[0]].name; chipCol = CAT[n[0]].col; v = n[2] - n[1]; note = 'long';
+    } else {
+      const un = x => x[0] === 'G' || x[0] === 'T';
+      let a, e;
+      if (un(s)) { a = pos; lab = 'UNPAVED LEFT'; }
+      else { a = SEG.find(x => x[1] >= pos && un(x))[1]; lab = 'UNPAVED NEXT'; }
+      e = SEG.find(x => x[0] === 'A' && x[1] > a)[1];
+      const kinds = [...new Set(SEG.filter(x => x[2] > a && x[1] < e && un(x)).map(x => CAT[x[0]].short))];
+      chipCol = kinds.includes('trail') ? CAT.T.col : CAT.G.col; v = e - a; note = kinds.join(' + ');
+    }
+    o += chip(258, y, chipCol) + t(280, y + LB, lab, LABEL, 21);
+    o += bigKm(256, y + BIG, f1(v), 104) + t(258, y + BIG + 32, note, GREY, 22);
+    return [o, BIG + 34];
+  };
+}
+// T3: one line sentence on top + big: "TRAIL · 7.8 km more", second line the next one smaller.
+function T3(pos) {
+  return y => {
+    const [s, n] = nextChange(pos), c = CAT[s[0]], cn = CAT[n[0]];
+    let o = t(24, y + 20, 'NOW', LABEL, 23);
+    o += chip(24, y + 36, c.col, 14, 86) + bigKm(50, y + 36 + 84, f1(s[2] - pos), 120);
+    o += t(456, y + 36 + 40, c.name, c.col, 26, 'end') + t(456, y + 36 + 74, 'left on it', GREY, 22, 'end');
+    o += chip(24, y + 140, cn.col, 14, 26) + t(50, y + 162, 'then ' + cn.short + ' ' + f1(n[2] - n[1]) + ' km', GREY, 22);
+    return [o, 166];
+  };
+}
+
+// ---- next 20 km strip ----
+function strip(pos, span = 20) {
+  return y => {
+    let o = t(24, y + 17, 'NEXT 20 KM', LABEL, 23);
+    const x0 = 24, w = 432, by = y + 32, h = 64;
+    SEG.forEach(([c, a, b]) => {
+      const A = Math.max(a, pos), Bk = Math.min(b, pos + span);
+      if (Bk <= A) return;
+      const xa = x0 + w * (A - pos) / span, xb = x0 + w * (Bk - pos) / span;
+      o += `<rect x="${xa}" y="${by}" width="${xb - xa - 2}" height="${h}" fill="${CAT[c].col}"/>`;
+      if (xb - xa > 46) o += t((xa + xb) / 2 - 1, by + h / 2 + 12, f1(Bk - A), '#000', 34, 'middle', 'n');
+    });
+    [5, 10, 15].forEach(k => o += t(x0 + w * k / span, by + h + 26, k + '', GREY, 22, 'middle'));
+    o += t(24, by + h + 26, 'now', GREY, 22) + t(456, by + h + 26, '20 km', GREY, 22, 'end');
+    return [o, 32 + h + 26];
+  };
+}
+
+// ---- whole route: bar + mix, legend variants ----
+const totals = () => { const r = {}; SEG.forEach(([c, a, b]) => r[c] = (r[c] || 0) + b - a); return r; };
+function whole(pos, legend = 'grid') {
+  return y => {
+    let o = t(24, y + 17, 'WHOLE ROUTE', LABEL, 23);
+    const x0 = 24, w = 432, by = y + 32;
+    SEG.forEach(([c, a, b]) => o += `<rect x="${x0 + w * a / LEN}" y="${by}" width="${w * (b - a) / LEN + .5}" height="22" fill="${CAT[c].col}"/>`);
+    const px = x0 + w * pos / LEN;
+    o += `<rect x="${px - 5}" y="${by - 8}" width="10" height="38" fill="#000"/><rect x="${px - 2.5}" y="${by - 6}" width="5" height="34" rx="2" fill="#fff"/>`;
+    const tot = totals(), keys = ['A', 'R', 'G', 'T', 'U'];
+    const pct = c => Math.round(100 * tot[c] / LEN) + '%';
+    let h = 32 + 22;
+    if (legend === 'grid') {                 // 3 + 2, names
+      keys.forEach((c, i) => {
+        const col = i < 3 ? 0 : 1, row = i < 3 ? i : i - 3;
+        const x = 24 + col * 230, yy = by + 58 + row * 32;
+        o += `<rect x="${x}" y="${yy - 16}" width="16" height="16" rx="3" fill="${CAT[c].col}"/>` + t(x + 26, yy, pct(c) + ' ' + CAT[c].short, GREY, 22);
+      });
+      h += 36 + 2 * 32 + 6;
+    } else if (legend === 'cols') {          // 5 columns: colour line, big % white, name
+      keys.forEach((c, i) => {
+        const x = 24 + i * 88;
+        o += `<rect x="${x}" y="${by + 38}" width="80" height="5" rx="2" fill="${CAT[c].col}"/>`;
+        o += t(x, by + 82, pct(c), WHITE, 40, 'start', 'n') + t(x, by + 108, CAT[c].tiny || CAT[c].short, GREY, 20);
+      });
+      h += 108 - 22;
+    } else if (legend === 'under') {         // big % white, name, colour line under
+      keys.forEach((c, i) => {
+        const x = 24 + i * 88;
+        o += t(x, by + 84, pct(c), WHITE, 40, 'start', 'n') + t(x, by + 108, CAT[c].tiny || CAT[c].short, GREY, 20);
+        o += `<rect x="${x}" y="${by + 118}" width="80" height="5" rx="2" fill="${CAT[c].col}"/>`;
+      });
+      h += 123 - 22;
+    } else if (legend === 'colour') {        // no line: the % itself in the surface colour, name grey
+      keys.forEach((c, i) => {
+        const x = 24 + i * 88;
+        o += t(x, by + 84, pct(c), c === 'U' ? GREY : CAT[c].col, 40, 'start', 'n') + t(x, by + 108, CAT[c].tiny || CAT[c].short, GREY, 20);
+      });
+      h += 108 - 22;
+    } else if (legend === 'sorted') {        // a second bar sorted by surface, % inside
+      let x = x0;
+      o += t(24, by + 58, 'mix', GREY, 22);
+      keys.forEach(c => {
+        const ww = w * tot[c] / LEN;
+        o += `<rect x="${x}" y="${by + 68}" width="${ww - 2}" height="40" fill="${CAT[c].col}"/>`;
+        if (ww > 44) o += t(x + ww / 2 - 1, by + 98, pct(c), '#000', 28, 'middle', 'n');
+        x += ww;
+      });
+      h += 108 - 22;
+    }
+    return [o, h];
+  };
+}
+
+const ON_TRAIL = 36.2, ON_ASPH = 27.0;
+const put = (id, list) => document.getElementById(id).innerHTML = list.map(([b, a, n]) => fig(screen(layout(b)), a, n)).join('');
+document.getElementById('legend').innerHTML = ['A', 'R', 'G', 'T', 'U'].map(c =>
+  `<span><i style="background:${CAT[c].col}"></i>${CAT[c].short}</span>`).join('');
+
+put('top', [
+  [[T4(ON_TRAIL, 'next'), strip(ON_TRAIL), whole(ON_TRAIL, 'colour')], 'On trail', '7.8 km of trail left; next: 5.0 km of gravel.'],
+  [[T4(ON_ASPH, 'next'), strip(ON_ASPH), whole(ON_ASPH, 'colour')], 'On asphalt', '3.0 km of asphalt left; next: 3.5 km of gravel.'],
+]);
+document.fonts.ready.then(() => document.querySelectorAll('g.bk').forEach(g => {
+  const [n, u] = g.querySelectorAll('text'); const b = n.getBBox(); u.setAttribute('x', b.x + b.width + 6);
+}));
+</script>
+</body>
+</html>

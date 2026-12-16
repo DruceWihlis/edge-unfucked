@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Screens as a system: one QR</title>
+<style>
+  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 44px 0 6px; border-top: 1px solid #333; padding-top: 20px; }
+  p.lead { color: #999; margin: 0 0 16px; max-width: 1100px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; }
+  figure { margin: 0; width: 300px; }
+  figure svg { width: 300px; height: 500px; display: block; border-radius: 12px; outline: 1px solid #333; }
+  figcaption { margin-top: 8px; font-size: 14px; }
+  figcaption b { color: #fff; }
+  figcaption span { color: #999; display: block; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 9px; margin-left: 6px; background: #2a4; color: #000; }
+  .tag.s { background: #33ccff; }
+  text { font-family: B; }
+  .n { font-family: BC; }
+  ul { color: #aaa; margin: 4px 0 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<h1>All screens as one system: one QR</h1>
+<p class="lead">Rule: everything that needs our server (elevation profile, TO CLIMB, surface) lives in the <b>Route</b> app,
+the only one that is paired. Everything else (riding time, speed, heart, sun, finish, battery) is computed on the Edge
+and can move freely. Blocks are the real ones, cut from the current screens; only their place changes.
+<span class="tag s">server</span> = needs the pairing.</p>
+
+<h2>1 · Minimal change (3 screens)</h2>
+<p class="lead">Route keeps its layout; the daylight strip (a copy of the Daylight screen) becomes the surface of the
+next 20 km, and a thin surface band runs under the profile. Heart and Daylight unchanged.</p>
+<div class="row" id="o1"></div>
+<ul><li>Lost: the big "now | next" surface numbers and the whole-route % mix (the band shows the whole route as colour).</li>
+<li>Without surface data Route looks exactly like today.</li></ul>
+
+<h2>2 · Route + surface, ride stats move to Daylight (3 screens)</h2>
+<p class="lead">Route becomes "where am I on the route and what is under my wheels": profile (lower) with the surface
+band, TO GO / TO CLIMB, the surface now | next and the next 20 km. Riding time + speed move to the Daylight screen, which
+becomes "Day & ride": riding time, the daylight strip, the sun times, finish | battery.</p>
+<div class="row" id="o2"></div>
+<ul><li>Lost: the sun arc with the big SUN LEFT (the daylight strip and the sun list keep the same information), the
+whole-route % mix.</li>
+<li>Route's profile is about 40% lower.</li></ul>
+
+<h2>3 · Route with two views, tap to switch (3 screens)</h2>
+<p class="lead">The Route app draws either the Route screen (with the surface strip, as in option 1) or the full
+Surface screen we designed; a tap on the screen flips it. Nothing is lost, but Surface is not its own page in the
+swipe order.</p>
+<div class="row" id="o3"></div>
+
+<script>
+const GREY = '#8c8c8c', WHITE = '#fff', LABEL = '#e2e2e2';
+const CAT = {
+  A: { name: 'ASPHALT', short: 'asphalt', col: '#22e06a' }, R: { name: 'ROUGH PAVED', short: 'rough', col: '#ffdd00' },
+  G: { name: 'GRAVEL', short: 'gravel', col: '#ff8f1f' }, T: { name: 'TRAIL', short: 'trail', col: '#ff3b30' },
+  U: { name: 'UNKNOWN', short: 'unknown', col: '#5a5a5a' },
+};
+const SEG = [['A', 0, 12], ['R', 12, 15], ['A', 15, 30], ['G', 30, 33.5], ['T', 33.5, 44], ['G', 44, 49],
+             ['A', 49, 62], ['U', 62, 64], ['A', 64, 80]];
+const LEN = 80, POS = 39.2;   // the route screenshot shows 49% done
+const segAt = km => SEG.find(s => km >= s[1] && km < s[2]) || SEG[SEG.length - 1];
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const t = (x, y, s, col, size = 22, anchor = 'start', cls = '') =>
+  `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${esc(s)}</text>`;
+const f1 = v => v.toFixed(1);
+const fig = (svg, title, note) => `<figure>${svg}<figcaption><b>${title}</b><span>${note}</span></figcaption></figure>`;
+
+// A crop of a real screenshot: rows y0..y1 of img, drawn at dy with height h (default: unscaled).
+const SRC = { route: 'img/route-v1.png', heart: '../images/heart.png', day: '../images/daylight.png', bat: 'img/daylight-battery.png' };
+const crop = (img, y0, y1, h) => ({ h: h || (y1 - y0), draw: y =>
+  `<svg x="0" y="${y}" width="480" height="${h || (y1 - y0)}" viewBox="0 ${y0} 480 ${y1 - y0}" preserveAspectRatio="none">
+     <image href="${SRC[img]}" width="480" height="800"/></svg>` });
+const drawn = (h, fn) => ({ h, draw: fn });
+
+const band = (y, h = 10) => SEG.map(([c, a, b]) =>
+  `<rect x="${480 * a / LEN}" y="${y}" width="${480 * (b - a) / LEN + .5}" height="${h}" fill="${CAT[c].col}"/>`).join('');
+
+// Profile + done line as one block; profile squeezed to ph px; surface band on its bottom.
+const profile = (ph = 213) => drawn(ph + 34, y =>
+  crop('route', 14, 228, ph).draw(y) + `<rect x="0" y="${y + ph - 12}" width="480" height="2" fill="#000"/>` + band(y + ph - 10) +
+  crop('route', 236, 260).draw(y + ph + 10));
+
+// Surface strip of the next 20 km + "now / then" line (same height as the daylight block).
+const stripNote = drawn(62, y => {
+  let s = '';
+  const x0 = 24, w = 432, h = 28, span = 20;
+  SEG.forEach(([c, a, b]) => {
+    const A = Math.max(a, POS), Bk = Math.min(b, POS + span);
+    if (Bk <= A) return;
+    const xa = x0 + w * (A - POS) / span, xb = x0 + w * (Bk - POS) / span;
+    s += `<rect x="${xa}" y="${y}" width="${xb - xa - 2}" height="${h}" fill="${CAT[c].col}"/>`;
+    if (xb - xa > 40) s += t((xa + xb) / 2 - 1, y + 22, f1(Bk - A), '#000', 24, 'middle', 'n');
+  });
+  const cur = segAt(POS), nx = SEG[SEG.indexOf(cur) + 1];
+  return s + t(24, y + 58, f1(cur[2] - POS) + ' km ' + CAT[cur[0]].short + ' left', GREY, 22) +
+    t(456, y + 58, 'then ' + f1(nx[2] - nx[1]) + ' km ' + CAT[nx[0]].short, GREY, 22, 'end');
+});
+
+// The approved Surface blocks.
+const bigKm = (x, base, v, size) =>
+  `<g class="bk">${t(x, base, v, WHITE, size, 'start', 'n')}${t(x, base, 'km', WHITE, Math.round(size * 0.37), 'start', 'n')}</g>`;
+const chip = (x, y, col) => `<rect x="${x}" y="${y}" width="10" height="22" rx="3" fill="${col}"/>`;
+const nowNext = drawn(146, y => {
+  const s = segAt(POS), n = SEG[SEG.indexOf(s) + 1];
+  return `<rect x="240" y="${y}" width="2" height="146" fill="#333"/>` +
+    chip(24, y, CAT[s[0]].col) + t(46, y + 20, CAT[s[0]].name, LABEL, 21) + bigKm(22, y + 112, f1(s[2] - POS), 104) + t(24, y + 144, 'left', GREY, 22) +
+    chip(258, y, CAT[n[0]].col) + t(280, y + 20, 'NEXT: ' + CAT[n[0]].name, LABEL, 21) + bigKm(256, y + 112, f1(n[2] - n[1]), 104) + t(258, y + 144, 'long', GREY, 22);
+});
+const next20 = drawn(122, y => {
+  let o = t(24, y + 17, 'NEXT 20 KM', LABEL, 23);
+  const x0 = 24, w = 432, by = y + 32, h = 64, span = 20;
+  SEG.forEach(([c, a, b]) => {
+    const A = Math.max(a, POS), Bk = Math.min(b, POS + span);
+    if (Bk <= A) return;
+    const xa = x0 + w * (A - POS) / span, xb = x0 + w * (Bk - POS) / span;
+    o += `<rect x="${xa}" y="${by}" width="${xb - xa - 2}" height="${h}" fill="${CAT[c].col}"/>`;
+    if (xb - xa > 46) o += t((xa + xb) / 2 - 1, by + 44, f1(Bk - A), '#000', 34, 'middle', 'n');
+  });
+  [5, 10, 15].forEach(k => o += t(x0 + w * k / span, by + h + 26, k + '', GREY, 22, 'middle'));
+  return o + t(24, by + h + 26, 'now', GREY, 22) + t(456, by + h + 26, '20 km', GREY, 22, 'end');
+});
+const whole = drawn(140, y => {
+  let o = t(24, y + 17, 'WHOLE ROUTE', LABEL, 23) + band(y + 32, 22);
+  const px = 480 * POS / LEN * 432 / 480 + 24;
+  o = t(24, y + 17, 'WHOLE ROUTE', LABEL, 23);
+  SEG.forEach(([c, a, b]) => o += `<rect x="${24 + 432 * a / LEN}" y="${y + 32}" width="${432 * (b - a) / LEN + .5}" height="22" fill="${CAT[c].col}"/>`);
+  o += `<rect x="${px - 5}" y="${y + 24}" width="10" height="38" fill="#000"/><rect x="${px - 2.5}" y="${y + 26}" width="5" height="34" rx="2" fill="#fff"/>`;
+  const tot = {}; SEG.forEach(([c, a, b]) => tot[c] = (tot[c] || 0) + b - a);
+  ['A', 'R', 'G', 'T', 'U'].forEach((c, i) => {
+    const x = 24 + i * 88;
+    o += t(x, y + 116, Math.round(100 * tot[c] / LEN) + '%', c === 'U' ? GREY : CAT[c].col, 40, 'start', 'n') + t(x, y + 140, CAT[c].short, GREY, 20);
+  });
+  return o;
+});
+
+// Screen: blocks spread with equal gaps between y 17 and 701, status row from the real screenshot.
+function screen(blocks, gapsBelowLast = false) {
+  const TOP = 17, BOT = 701;
+  const sum = blocks.reduce((a, b) => a + b.h, 0);
+  const gap = (BOT - TOP - sum) / (blocks.length - 1 + (gapsBelowLast ? 1 : 0));
+  let y = TOP, s = '';
+  blocks.forEach(b => { s += b.draw(y); y += b.h + gap; });
+  return `<svg viewBox="0 0 480 800"><rect width="480" height="800" fill="#000"/>${s}${crop('route', 718, 800).draw(718)}</svg>`;
+}
+const full = img => `<svg viewBox="0 0 480 800"><image href="${SRC[img]}" width="480" height="800"/></svg>`;
+
+const R = { goClimb: crop('route', 286, 452), ride: crop('route', 476, 622), dayBar: crop('route', 640, 704),
+            sunList: crop('day', 282, 500), finBat: crop('bat', 556, 704) };
+const tag = '<span class="tag s">server</span>';
+
+// Option 1: today's Route, daylight block -> surface strip, band under the profile.
+const route1 = screen([profile(), R.goClimb, R.ride, stripNote]);
+document.getElementById('o1').innerHTML =
+  fig(route1, 'Route ' + tag, 'Profile + surface band, TO GO / TO CLIMB, riding time + speed, next 20 km surface.') +
+  fig(full('heart'), 'Heart', 'Unchanged.') +
+  fig(full('bat'), 'Daylight', 'Unchanged (with the battery).');
+
+document.getElementById('o2').innerHTML =
+  fig(screen([profile(120), R.goClimb, nowNext, next20]), 'Route ' + tag, 'Profile (lower) + band, TO GO / TO CLIMB, surface now | next, next 20 km.') +
+  fig(full('heart'), 'Heart', 'Unchanged.') +
+  fig(screen([R.ride, R.dayBar, R.sunList, R.finBat]), 'Day & ride', 'Riding time + speed, daylight strip, sun times, finish | battery.');
+
+document.getElementById('o3').innerHTML =
+  fig(route1, 'Route, view 1 ' + tag, 'As in option 1. Tap →') +
+  fig(screen([nowNext, next20, whole], true), 'Route, view 2: Surface ' + tag, 'The approved Surface screen. Tap → back.') +
+  fig(full('heart'), 'Heart', 'Unchanged.') +
+  fig(full('bat'), 'Daylight', 'Unchanged.');
+
+document.fonts.ready.then(() => document.querySelectorAll('g.bk').forEach(g => {
+  const [n, u] = g.querySelectorAll('text'); const b = n.getBBox(); u.setAttribute('x', b.x + b.width + 6);
+}));
+</script>
+</body>
+</html>

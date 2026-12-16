@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option 2, round 2</title>
+<style>
+  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 44px 0 6px; border-top: 1px solid #333; padding-top: 20px; }
+  p.lead { color: #999; margin: 0 0 16px; max-width: 1100px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; }
+  figure { margin: 0; width: 330px; }
+  figure > svg { width: 330px; height: 550px; display: block; border-radius: 12px; outline: 1px solid #333; }
+  figcaption { margin-top: 8px; font-size: 14px; }
+  figcaption b { color: #fff; }
+  figcaption span { color: #999; display: block; }
+  text { font-family: B; }
+  .n { font-family: BC; }
+  .pal { display: flex; gap: 40px; margin: 8px 0 8px; flex-wrap: wrap; }
+  .pal div { font-size: 14px; color: #aaa; }
+  .pal i { display: inline-block; width: 34px; height: 16px; margin-right: 2px; vertical-align: -3px; }
+</style>
+</head>
+<body>
+<h1>Battery icon: what does the fill show?</h1>
+<p class="lead">The big number is the charge AT THE FINISH, the note says the charge NOW. Today the icon is filled to NOW
+(71%) next to a big 34%. Four ways to draw the fill; three states in each row. Shown 1.5x.</p>
+<div id="v"></div>
+<script>
+const GREY = '#8c8c8c', WHITE = '#fff', LABEL = '#e2e2e2', CYAN = '#33ccff', ORANGE = '#ff8f1f';
+const GRADE = ['#22e06a', '#c8f032', '#ffdd00', '#ff8f1f', '#ff3b30', '#ff2d95'];
+const PALS = {
+  blue3: { A: '#5aa0ff', R: '#b9a4ff', G: '#f0c070', T: '#c0612b', U: 'url(#hatch)' },
+  v1:    { A: '#4f7bff', R: '#a77bff', G: '#f0c070', T: '#c0612b', U: 'url(#hatch)' },
+  v2:    { A: '#3d5cff', R: '#b47cff', G: '#f0c070', T: '#c0612b', U: 'url(#hatch)' },
+  v3:    { A: '#5b6cff', R: '#c084fc', G: '#f0c070', T: '#c0612b', U: 'url(#hatch)' },
+};
+const NAMES = { A: 'asphalt', R: 'cobbles', G: 'gravel', T: 'trail', U: 'unknown' };
+const SEG = [['A', 0, 12], ['R', 12, 15], ['A', 15, 30], ['G', 30, 33.5], ['T', 33.5, 44], ['G', 44, 49],
+             ['A', 49, 62], ['U', 62, 64], ['A', 64, 80]];
+const LEN = 80, POS = 39.2;
+const segAt = km => SEG.find(s => km >= s[1] && km < s[2]) || SEG[SEG.length - 1];
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const t = (x, y, s, col, size = 22, anchor = 'start', cls = '') =>
+  `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${esc(s)}</text>`;
+const f1 = v => v.toFixed(1);
+const fig = (svg, title, note) => `<figure>${svg}<figcaption><b>${title}</b><span>${note}</span></figcaption></figure>`;
+const SRC = { route: 'img/route-v1.png', bat: 'img/daylight-battery.png' };
+const crop = (img, y0, y1, h) => ({ h: h || (y1 - y0), draw: y =>
+  `<svg x="0" y="${y}" width="480" height="${h || (y1 - y0)}" viewBox="0 ${y0} 480 ${y1 - y0}" preserveAspectRatio="none">
+     <image href="${SRC[img]}" width="480" height="800"/></svg>` });
+const drawn = (h, draw) => ({ h, draw });
+const big = (x, base, v, unit, size, col = WHITE) =>
+  `<g class="bk">${t(x, base, v, col, size, 'start', 'n')}${t(x, base, unit, col, Math.round(size * 0.41), 'start', 'n')}</g>`;
+const chip = (x, y, col) => `<rect x="${x}" y="${y}" width="10" height="22" rx="3" fill="${col}"/>`;
+const flag = (x, y, col) => `<rect x="${x}" y="${y}" width="4" height="22" fill="${col}"/><path d="M${x + 4} ${y} h14 l-5 6 l5 6 h-14 z" fill="${col}"/>`;
+const peaks = (x, y, col) => `<path d="M${x} ${y + 22} L${x + 9} ${y + 6} L${x + 14} ${y + 13} L${x + 18} ${y + 4} L${x + 26} ${y + 22} Z" fill="${col}"/>`;
+const divider = (y, h) => `<rect x="240" y="${y}" width="2" height="${h}" fill="#333"/>`;
+
+// ---- Route blocks ----
+// Profile (real screenshot, scaled to ph) + gap + surface band + done line.
+const profile = (ph, P) => drawn(ph + 45, y => {
+  let s = crop('route', 17, 228, ph).draw(y);
+  const by = y + ph + 8;
+  SEG.forEach(([c, a, b]) => s += `<rect x="${480 * a / LEN}" y="${by}" width="${480 * (b - a) / LEN + .5}" height="10" fill="${P[c]}"/>`);
+  return s + crop('route', 240, 257).draw(y + ph + 28);
+});
+// TO GO | TO CLIMB as halves (left-aligned, divider), same as Daylight.
+const goClimb = drawn(150, y =>
+  divider(y, 150) +
+  flag(26, y, CYAN) + t(54, y + 20, 'TO GO', CYAN, 21) + big(22, y + 114, '24.0', 'km', 96) + t(24, y + 146, '23.0 km ridden', GREY, 22) +
+  peaks(256, y, ORANGE) + t(290, y + 20, 'TO CLIMB', ORANGE, 21) + big(256, y + 114, '494', 'm', 96) + t(258, y + 146, '406 m climbed', GREY, 22));
+// TO GO | TO CLIMB centred, no divider (today's look), for comparison.
+const goClimbToday = crop('route', 292, 447);
+// Surface now | next halves.
+const nowNext = P => drawn(150, y => {
+  const s = segAt(POS), n = SEG[SEG.indexOf(s) + 1];
+  return divider(y, 150) +
+    chip(24, y, P[s[0]]) + t(46, y + 20, NAMES[s[0]].toUpperCase(), LABEL, 21) + big(22, y + 114, f1(s[2] - POS), 'km', 96) + t(24, y + 146, 'left', GREY, 22) +
+    chip(258, y, P[n[0]]) + t(280, y + 20, 'NEXT: ' + NAMES[n[0]].toUpperCase(), LABEL, 21) + big(256, y + 114, f1(n[2] - n[1]), 'km', 96) + t(258, y + 146, 'long', GREY, 22);
+});
+// Next 20 km strip.
+const next20 = P => drawn(122, y => {
+  let o = t(24, y + 17, 'NEXT 20 KM', LABEL, 23);
+  const x0 = 24, w = 432, by = y + 32, h = 64, span = 20;
+  SEG.forEach(([c, a, b]) => {
+    const A = Math.max(a, POS), Bk = Math.min(b, POS + span);
+    if (Bk <= A) return;
+    const xa = x0 + w * (A - POS) / span, xb = x0 + w * (Bk - POS) / span;
+    o += `<rect x="${xa}" y="${by}" width="${xb - xa - 2}" height="${h}" fill="${P[c]}"/>`;
+    const dark = ['#c9ced6', '#d9a35b', '#7fc8ff', '#f2f2f2', '#bdbdbd', '#8f9bb0', '#9b6bff', '#d24dff', '#4d7cff', '#8a8a8a'].includes(P[c]) && P[c] !== '#4d7cff';
+    if (xb - xa > 46) o += t((xa + xb) / 2 - 1, by + 44, f1(Bk - A), dark ? '#000' : '#fff', 34, 'middle', 'n');
+  });
+  [5, 10, 15].forEach(k => o += t(x0 + w * k / span, by + h + 26, k + '', GREY, 22, 'middle'));
+  return o + t(24, by + h + 26, 'now', GREY, 22) + t(456, by + h + 26, '20 km', GREY, 22, 'end');
+});
+
+// ---- Day & ride blocks ----
+const ride = crop('route', 481, 618);
+const finBat = crop('bat', 562, 703);
+// Daylight strip only (no note line under it): rows 640..677 of route.png.
+const dayStrip = crop('route', 644, 677);
+const SUN = [['FIRST LIGHT', '7:31', '#4d94ff'], ['SUNRISE', '8:02', '#ff8f1f'], ['SUNSET', '17:18', '#ff8f1f'], ['LAST LIGHT', '17:49', '#4d94ff']];
+// D1: strip + the four times in four columns (label above, time under).
+
+const YEL = '#ffdd00', RED2 = '#ff3b30';
+const W0 = 24;   // inner fill width
+// mode: now | finish | both | none
+const icon = (x, y, col, now, fin, mode) => {
+  let s = `<rect x="${x + 1.25}" y="${y + 1.25}" width="29.5" height="15.5" rx="3" fill="none" stroke="${col}" stroke-width="2.5"/>
+    <rect x="${x + 33}" y="${y + 5}" width="3" height="8" rx="1" fill="${col}"/>`;
+  const r = (a, b, c, op = 1) => b > a ? `<rect x="${x + 4 + W0 * a}" y="${y + 4}" width="${W0 * (b - a)}" height="10" fill="${c}" opacity="${op}"/>` : '';
+  if (mode === 'now') s += r(0, now, col);
+  if (mode === 'finish') s += r(0, Math.max(fin, 0.06), col);
+  if (mode === 'both') s += r(0, Math.max(fin, 0.0), col) + `<rect x="${x + 4 + W0 * fin + .75}" y="${y + 4.75}" width="${Math.max(W0 * (now - fin) - 1.5, 0)}" height="8.5" fill="none" stroke="${col}" stroke-width="1.5"/>`;
+  return s;
+};
+const STATES = [
+  { lab: 'BATTERY', big: '~34%', note: 'at finish · 71% now', col: GREY, vc: WHITE, now: .71, fin: .34 },
+  { lab: 'BATTERY', big: '~8%', note: 'at finish · 40% now', col: YEL, vc: YEL, now: .40, fin: .08 },
+  { lab: 'EMPTY AT', big: '~15:20', note: '~56 min left · 30% now', col: RED2, vc: RED2, now: .30, fin: 0 },
+];
+const cell = (st, mode) => {
+  const y = 20, base = y + 20 + 16 + 62;
+  const svg = icon(287 - 240, y + 3, st.col, st.now, st.fin, mode) + t(331 - 240, y + 20, st.lab, LABEL, 19) +
+    t(108, base, st.big, st.vc, 80, 'middle', 'n') + t(108, base + 31, st.note, GREY, 21, 'middle');
+  return `<svg viewBox="0 0 240 150" width="360" height="225" style="background:#000;border-radius:10px;margin:0 10px 10px 0">${svg}</svg>`;
+};
+const ROWS = [
+  ['now', 'A · Fill = now (today)', 'Like a phone: the icon is the battery now. Contradicts the big number next to it (71% fill under "34%").'],
+  ['finish', 'B · Fill = at finish', 'Matches the big number. But a near-empty icon while the battery is at 71% now can scare.'],
+  ['both', 'C · Solid = at finish, outlined = spent on the ride', 'The whole fill is now (71%); the solid part is what is left at the finish (34%); the outlined part is what the ride will use. Both numbers are visible in the icon.'],
+  ['none', 'D · No fill', 'The icon is only a symbol; the colour says ok / tight / empty, the numbers say the rest.'],
+];
+document.getElementById('v').innerHTML = ROWS.map(([m, h, n]) =>
+  `<h3 style="margin:18px 0 4px">${h}</h3><p class="lead" style="margin:0 0 8px">${n}</p>` + STATES.map(s => cell(s, m)).join('')).join('');
+document.fonts.ready.then(() => document.querySelectorAll('g.bk').forEach(g => {
+  const [n, u] = g.querySelectorAll('text'); const b = n.getBBox(); u.setAttribute('x', b.x + b.width + 4);
+}));
+</script></body></html>

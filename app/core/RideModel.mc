@@ -337,6 +337,19 @@ class RideModel {
         return (g < 0.0) ? 0.0 : ((g > 1.0) ? 1.0 : g);
     }
 
+    // Show the "Off route" pill: the rider left the course after being on it (approx), or a course is loaded and the Edge
+    // reports him more than LEAVE_OFF from it (the field may have started while he was already off it, so approx never
+    // became true) -- on every screen alike (the Route screen may also say "<X> km to route").
+    function offRoute() as Boolean {
+        var off = offDist;
+        return approx || (off != null && off > LEAVE_OFF);
+    }
+
+    // A course is loaded on the Edge (on it, off it, or not reached yet).
+    function courseLoaded() as Boolean {
+        return hasCourse || offDist != null;
+    }
+
     // Remaining distance / ascent are estimates: off the course or the course not reached yet.
     function estimate() as Boolean {
         return approx || preStart;

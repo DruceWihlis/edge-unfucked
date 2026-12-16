@@ -1,87 +1,77 @@
 import Toybox.Lang;
 
-// Vertical layout of the Route screen for the two optional blocks (settings "Riding time" and "Daylight"), 480x800.
-// Blocks top to bottom: profile, grey line under it ("49% done"), TO GO / TO CLIMB, RIDING TIME, DAYLIGHT, status row.
-// The profile, the grey line and the status row stay where they are. A hidden block frees its slot and the freed
-// height is shared equally between the gaps around the blocks that are left (every block keeps its size and order).
-// Pure and device independent: the drawing code asks it for offsets, RouteLayoutTest checks the numbers.
+// Vertical layout (480x800), shared by the three screens (design-principles 11a): the blocks of a screen share the free
+// black space equally, including the gap between the last block and the status row; the top margin is the minimum.
+// The Route screen has three blocks: profile (+ surface band) + grey line, TO GO / TO CLIMB, NEXT 20 KM; the surface
+// parts exist only when the matched route has surface data. Pure and device independent (RouteLayoutTest).
 class RouteLayout {
-    // Design coordinates (both blocks shown): top of the profile and its height.
-    static const PROFILE_TOP = 18;
-    static const PROFILE_H = 210;
-    // Baselines of the last text line of the three blocks above the daylight block (the slot of a hidden block ends there).
-    static const TOGO_END = 446;
-    static const RIDING_END = 613;
-    static const DAYLIGHT_END = 702;
-    // Extent [top, bottom] of every block in design coordinates (for the overlap test; includes text above / below the
-    // baseline). Order = order on the screen.
-    static const BLOCK_TOP = [18, 241, 272, 480, 646, 728] as Array<Number>;
-    static const BLOCK_BOTTOM = [228, 263, 452, 619, 708, 768] as Array<Number>;
-    static const B_PROFILE = 0;
-    static const B_LINE = 1;
-    static const B_TOGO = 2;
-    static const B_RIDING = 3;
-    static const B_DAYLIGHT = 4;
-    static const B_STATUS = 5;
+    static const PROFILE_TOP = 17;      // the profile graphic starts here (text starts at y 24 elsewhere)
+    static const PROFILE_H = 260;       // with the surface band + SURFACE block
+    static const PROFILE_H_PLAIN = 360; // without surface data the profile takes that room (redrawn, never stretched)
+    static const STATUS_TOP = 735;      // first ink of the status row (clock + weather)
+    static const BAND_GAP = 8;          // profile -> surface band
+    static const BAND_H = 10;
+    static const LINE_H = 16;           // ink height of the grey "49% done" line (cap top .. baseline)
+    static const LINE_GAP_BAND = 11;    // surface band -> the grey line
+    static const LINE_GAP_PLAIN = 13;   // profile -> the grey line when there is no band
+    static const TOGO_H = 150;          // TO GO / TO CLIMB block (icon top .. baseline of the note)
+    static const NEXT_H = 94;           // SURFACE block (label top .. descender of the names under the strip)
 
-    var showRiding as Boolean;
-    var showDaylight as Boolean;
-
-    function initialize(riding as Boolean, daylight as Boolean) {
-        showRiding = riding;
-        showDaylight = daylight;
-    }
-
-    // Height of the slot the riding block / the daylight block frees when hidden (0 while shown).
-    function freedRiding() as Number {
-        return showRiding ? 0 : RIDING_END - TOGO_END;
-    }
-
-    function freedDaylight() as Number {
-        return showDaylight ? 0 : DAYLIGHT_END - RIDING_END;
-    }
-
-    // How far a block moves down from its design position. The profile, the grey line under it and the status row never
-    // move. The space a hidden block frees is shared equally between the gaps around the blocks still shown between
-    // the grey line and the status row (TO GO, riding, daylight): more black space, the same blocks.
-    function dy(block as Number) as Number {
-        if (block == B_PROFILE || block == B_LINE || block == B_STATUS) {
-            return 0;
+    // Tops of consecutive blocks with equal gaps: `top` = first ink of the first block, `end` = first ink of what follows
+    // (the status row). n blocks -> n gaps (the last one above `end`); the remainder pixels go to the lower gaps.
+    static function spread(top as Number, end as Number, heights as Array<Number>) as Array<Number> {
+        var n = heights.size();
+        var sum = 0;
+        for (var i = 0; i < n; i++) {
+            sum += heights[i];
         }
-        var n = 1 + (showRiding ? 1 : 0) + (showDaylight ? 1 : 0);   // blocks shown in the middle
-        var idx = 1;                                                   // gaps above this block
-        if (block == B_RIDING) {
-            idx = 2;
-        } else if (block == B_DAYLIGHT) {
-            idx = showRiding ? 3 : 2;
+        var free = end - top - sum;
+        var tops = new [n] as Array<Number>;
+        var acc = top;
+        for (var i = 0; i < n; i++) {
+            tops[i] = acc + (i * free) / n;
+            acc += heights[i];
         }
-        var freed = freedRiding() + freedDaylight();
-        var extra = 0;
-        for (var k = 0; k < idx; k++) {
-            extra += freed / (n + 1) + ((k < freed % (n + 1)) ? 1 : 0);
+        return tops;
+    }
+
+    // Height of the first Route block: profile + grey line, with the surface band between them when surf.
+    static function profileH(surf as Boolean) as Number {
+        return surf ? PROFILE_H : PROFILE_H_PLAIN;
+    }
+
+    static function firstH(surf as Boolean) as Number {
+        return profileH(surf) + (surf ? BAND_GAP + BAND_H + LINE_GAP_BAND : LINE_GAP_PLAIN) + LINE_H;
+    }
+
+    // Tops [profile, to go, surface] of the Route blocks (the last one is only there with surface data). togoH = height
+    // of the TO GO block: TOGO_H, less what a smaller numeral loses (the inner gaps stay 16 px, rule 11b).
+    static function tops(surf as Boolean, togoH as Number) as Array<Number> {
+        var h = [firstH(surf), togoH] as Array<Number>;
+        if (surf) {
+            h.add(NEXT_H);
         }
-        return extra - ((block == B_DAYLIGHT) ? freedRiding() : 0);
+        return spread(PROFILE_TOP, STATUS_TOP, h);
     }
 
-    // The profile never changes size.
-    function profileH() as Number {
-        return PROFILE_H;
+    // Tops [hint line, to go] when there is no server data: the one-line hint ("Tap to add elevation & surface", LINE_H ink height)
+    // and TO GO / TO CLIMB are the two blocks, with equal gaps (rule 11a). The hint baseline is tops[0] + LINE_H.
+    static function topsBare(togoH as Number) as Array<Number> {
+        return spread(PROFILE_TOP, STATUS_TOP, [LINE_H, togoH] as Array<Number>);
     }
 
-    // [x, y, w, h] of the profile area (the placeholder / checklist / profile; also its tap area).
-    function profileRect() as Array<Number> {
-        return [24, PROFILE_TOP, 432, profileH()] as Array<Number>;
+    // Baseline of the grey "49% done" line.
+    static function lineBase(surf as Boolean) as Number {
+        return PROFILE_TOP + firstH(surf);
     }
 
-    function top(block as Number) as Number {
-        return BLOCK_TOP[block] + dy(block);
+    // Top of the surface band.
+    static function bandTop() as Number {
+        return PROFILE_TOP + PROFILE_H + BAND_GAP;
     }
 
-    function bottom(block as Number) as Number {
-        return (block == B_PROFILE) ? PROFILE_TOP + profileH() : BLOCK_BOTTOM[block] + dy(block);
-    }
-
-    function shown(block as Number) as Boolean {
-        return (block == B_RIDING) ? showRiding : ((block == B_DAYLIGHT) ? showDaylight : true);
+    // [x, y, w, h] of the profile area while no route is matched (the placeholder / checklist; also its tap area).
+    static function profileRect() as Array<Number> {
+        return [24, PROFILE_TOP, 432, PROFILE_H_PLAIN] as Array<Number>;
     }
 }

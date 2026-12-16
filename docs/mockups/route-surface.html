@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Surface inside Route: mockups</title>
+<style>
+  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 40px 0 6px; border-top: 1px solid #333; padding-top: 20px; }
+  p.lead { color: #999; margin: 0 0 16px; max-width: 1000px; }
+  .row { display: flex; flex-wrap: wrap; gap: 28px; }
+  figure { margin: 0; width: 360px; }
+  figure svg { width: 360px; height: 600px; display: block; border-radius: 14px; outline: 1px solid #333; }
+  figcaption { margin-top: 8px; font-size: 14px; }
+  figcaption b { color: #fff; }
+  figcaption span { color: #999; display: block; }
+  text { font-family: B; }
+  .n { font-family: BC; }
+  .legend { display: flex; gap: 18px; margin: 8px 0 16px; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+</style>
+</head>
+<body>
+<h1>Surface inside Route: one app, one QR</h1>
+<p class="lead">Route already gets the route from the server, so it can get the surface too: no new app, no second QR.
+The question is only where it fits on the Route screen. The daylight strip on Route repeats what the Daylight screen
+shows, so it is the natural place to give up. Example: on trail, 4.8 km of it left, then 5.0 km of gravel.</p>
+<div class="legend" id="legend"></div>
+
+<h2>Options</h2>
+<div class="row" id="opts"></div>
+
+<h2>States of option 2</h2>
+<div class="row" id="states"></div>
+
+<script>
+const GREY = '#8c8c8c', WHITE = '#fff', LABEL = '#e2e2e2';
+const CAT = {
+  A: { short: 'asphalt', col: '#22e06a' }, R: { short: 'rough paved', col: '#ffdd00' },
+  G: { short: 'gravel', col: '#ff8f1f' }, T: { short: 'trail', col: '#ff3b30' }, U: { short: 'unknown', col: '#5a5a5a' },
+};
+// 80 km route; the screenshot shows 49% done -> km 39.2.
+const SEG = [['A', 0, 12], ['R', 12, 15], ['A', 15, 30], ['G', 30, 33.5], ['T', 33.5, 44], ['G', 44, 49],
+             ['A', 49, 62], ['U', 62, 64], ['A', 64, 80]];
+const LEN = 80;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const t = (x, y, s, col, size = 22, anchor = 'start', cls = '') =>
+  `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${esc(s)}</text>`;
+const f1 = v => v.toFixed(1);
+const screen = body => `<svg viewBox="0 0 480 800"><image href="../images/route.png" width="480" height="800"/>${body}</svg>`;
+const fig = (svg, title, note) => `<figure>${svg}<figcaption><b>${title}</b><span>${note}</span></figcaption></figure>`;
+const segAt = km => SEG.find(s => km >= s[1] && km < s[2]) || SEG[SEG.length - 1];
+
+// A: whole-route surface band along the bottom of the elevation profile (x = route fraction, same axis as the profile).
+function band() {
+  let s = `<rect x="0" y="216" width="480" height="13" fill="#000"/>`;
+  SEG.forEach(([c, a, b]) => s += `<rect x="${480 * a / LEN}" y="218" width="${480 * (b - a) / LEN + .5}" height="10" fill="${CAT[c].col}"/>`);
+  return s;
+}
+
+// B: the daylight block (y 640..706) becomes the surface block: next-20-km strip + "now / next" line.
+function block(pos, span = 20) {
+  const cur = segAt(pos), nx = SEG[SEG.indexOf(cur) + 1];
+  let s = `<rect x="0" y="636" width="480" height="72" fill="#000"/>`;
+  const x0 = 24, w = 432, by = 646, h = 28;
+  SEG.forEach(([c, a, b]) => {
+    const A = Math.max(a, pos), Bk = Math.min(b, pos + span);
+    if (Bk <= A) return;
+    const xa = x0 + w * (A - pos) / span, xb = x0 + w * (Bk - pos) / span;
+    s += `<rect x="${xa}" y="${by}" width="${xb - xa - 2}" height="${h}" fill="${CAT[c].col}"/>`;
+    if (xb - xa > 40) s += t((xa + xb) / 2 - 1, by + 22, f1(Bk - A), '#000', 24, 'middle', 'n');
+  });
+  s += t(24, 701, f1(cur[2] - pos) + ' km ' + CAT[cur[0]].short + ' left', GREY, 22);
+  s += t(456, 701, 'then ' + f1(nx[2] - nx[1]) + ' km ' + CAT[nx[0]].short, GREY, 22, 'end');
+  return s;
+}
+
+const POS = 39.2;
+document.getElementById('legend').innerHTML = Object.values(CAT).map(c =>
+  `<span><i style="background:${c.col}"></i>${c.short}</span>`).join('');
+
+document.getElementById('opts').innerHTML =
+  fig(screen(''), 'Route today', 'For comparison.') +
+  fig(screen(band()), '1 · Band under the profile', 'A thin surface band along the bottom of the elevation profile: the whole route at a glance, where you are = the dot above it. Nothing else changes.') +
+  fig(screen(band() + block(POS)), '2 · Band + surface block (instead of daylight)', 'Band as in 1, and the daylight strip (it is on the Daylight screen anyway) becomes the next 20 km of surface + "now / then". Without surface data the daylight strip comes back.') +
+  fig(screen(block(POS)), '3 · Surface block only', 'Only the next 20 km instead of the daylight strip; the profile stays clean.');
+
+document.getElementById('states').innerHTML =
+  fig(screen(band() + block(POS)), 'On trail', '4.8 km of trail left, then 5.0 km of gravel.') +
+  fig(screen(band() + block(27)), 'On asphalt', '3.0 km of asphalt left, then 3.5 km of gravel; the strip shows 10.5 km of trail after it.') +
+  fig(screen(''), 'No surface data', 'Service failed / old route: exactly today\'s screen (daylight strip, no band).');
+</script>
+</body>
+</html>

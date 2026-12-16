@@ -39,6 +39,13 @@ footer{margin-top:3rem;font-size:.9rem;color:#6d7882}
 .ok{color:#33ccff;font-weight:700}
 [hidden]{display:none!important}
 #edgecode{font:700 2.2rem ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.35em;color:#33ccff;margin:.4rem 0 .8rem}
+#busy{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
+gap:1.4rem;background:rgba(5,6,7,.82);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);touch-action:none}
+#busy .spin{width:4.5rem;height:4.5rem;border-radius:50%;border:.5rem solid #1d2a33;border-top-color:#33ccff;
+animation:spin .9s linear infinite}
+#busy p{margin:0;font-size:1.3rem;font-weight:700;color:#f2f5f7}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#busy .spin{animation-duration:2.4s}}
 #msg{min-height:1.4rem;color:#8a96a0;margin:0}
 """
 
@@ -61,15 +68,19 @@ frag();addEventListener('hashchange',frag);
 """
 
 JS_UPLOAD = """
-const f=$('file'),d=$('drop'),m=$('msg');
+const f=$('file'),d=$('drop'),m=$('msg'),busy=$('busy');
 async function up(file){
-  if(!file)return;
-  m.textContent='Uploading...';
+  if(!file||!busy.hidden)return;
+  m.textContent='';busy.hidden=false;document.body.style.overflow='hidden';
+  let ok=false;
+  try{ok=await send(file)}finally{if(!ok){busy.hidden=true;document.body.style.overflow='';f.value=''}}   // on success the page navigates: keep the overlay
+}
+async function send(file){
   const name=file.name.replace(/\\.gpx$/i,'');
   try{
     const r=await fetch('/routes?name='+encodeURIComponent(name),{method:'POST',body:file,credentials:'same-origin',
       headers:{'Content-Type':'application/octet-stream'}});
-    if(r.ok){location.href='/?uploaded=1';return}
+    if(r.ok){location.href='/?uploaded=1';return true}
     const t=await r.text();m.textContent=r.status===413?'That file is too large (5 MB max).':t||'Upload failed.';
   }catch(e){m.textContent='Upload failed. Check your connection.'}
 }
@@ -90,7 +101,7 @@ def page(nonce, body, script="", title="Edge Unfucked"):
 
 
 HEAD = '<h1>Edge <b>Unfucked</b></h1>'
-FOOT = '<footer><a href="/privacy">Privacy</a> &middot; 0.3.0</footer>'
+FOOT = '<footer><a href="/privacy">Privacy</a> &middot; 0.3.0<middot; 0.4.0</footer>'
 
 
 EDGE_NOTE = ('<div class="note" id="edge" hidden><p><b>Connect this Edge</b></p><div id="edgecode"></div>'
@@ -119,9 +130,11 @@ def routes_page(nonce, routes, connected=False, uploaded=False, own=()):
                '<p><small>Garmin lets apps check for new data only once every 5 minutes.</small></p>'
                '<p>Start the same route on your Edge.</p></div>')
     items = "".join(
-        '<li><div><strong>%s</strong><small>%.1f km &middot; %d m up</small></div>'
+        '<li><div><strong>%s</strong><small>%.1f km &middot; %d m up%s</small></div>'
         '<form method="post" action="/routes/%s/delete"><button class="alt" type="submit">Delete</button></form></li>'
-        % (esc(r["name"]), r["len"] / 1000.0, r["asc"], esc(r["id"])) for r in routes)
+        % (esc(r["name"]), r["len"] / 1000.0, r["asc"],
+           (" &middot; surface: %s" % esc(r["surface_status"])) if r.get("surface_status") else "", esc(r["id"]))
+        for r in routes)
     lst = ("<h2>Your routes</h2><ul>%s</ul>" % items) if routes else "<p>No routes yet. Add a GPX file.</p>"
     switch = EDGE_NOTE % ('<p>This browser is connected to another Edge. Switch to this one?</p>'
                           '<form method="post" action="/pair"><input type="hidden" name="code" id="code2">'
@@ -129,7 +142,9 @@ def routes_page(nonce, routes, connected=False, uploaded=False, own=()):
     body = (HEAD + switch + top +
             '<div id="drop"><label class="btn" for="file">Choose GPX file</label>'
             '<input type="file" id="file" accept=".gpx,application/gpx+xml,application/octet-stream,text/xml">'
-            '<p id="msg" role="status"></p></div>' + lst +
+            '<p id="msg" role="status"></p></div>' +
+            '<div id="busy" hidden role="alertdialog" aria-modal="true" aria-live="assertive" aria-label="Uploading route">'
+            '<div class="spin"></div><p>Uploading route&hellip;</p></div>' + lst +
             '<details><summary>Delete everything</summary><p>Removes all your routes and disconnects every browser. '
             'This cannot be undone.</p><form method="post" action="/delete-all"><button class="danger" type="submit">'
             'Yes, delete everything</button></form>'
@@ -148,8 +163,11 @@ def privacy_page(nonce):
             "your routes.</p>"
             "<p>Routes are deleted after 30 days, and a device not seen for 90 days is removed. You can delete everything "
             "yourself on the start page at any time.</p>"
-            "<p>There are no accounts, no analytics, no ads and no third-party requests. This app uses IP addresses only in "
+            "<p>There are no accounts, no analytics, no ads and no third-party requests from your browser. This app uses IP addresses only in "
             "memory, for rate limiting; the hosting provider (Railway) may keep its own request logs. Route outlines can reveal where you live: do not upload routes you "
             "would not want a server operator to see.</p>"
+            "<p>To show the road surface of a route, the coordinates of its outline (nothing else: no name, no elevation, "
+            "no account data) are sent to public OpenStreetMap services run by FOSSGIS (the Valhalla map-matching server, "
+            "and the Overpass API as a fallback), which may keep their own request logs.</p>"
             '<p><a href="/">Back</a></p>' + FOOT)
     return page(nonce, body, title="Privacy - Edge Unfucked")

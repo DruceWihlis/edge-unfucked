@@ -17,6 +17,7 @@ from starlette.concurrency import run_in_threadpool
 import gpxprofile
 import qrhex
 import store as store_mod
+import surface
 import web
 
 MAX_BODY = 5 * 1024 * 1024
@@ -26,7 +27,11 @@ MAX_ROUTES = 20
 
 def make_route(rid, name, gpx_source, changed=0):
     """GPX (path or binary file object) -> route object. Raises ValueError on bad GPX."""
-    profile, info = gpxprofile.build(gpxprofile.parse_gpx(gpx_source))
+    return route_from_pts(rid, name, gpxprofile.parse_gpx(gpx_source), changed)
+
+
+def route_from_pts(rid, name, pts, changed=0):
+    profile, info = gpxprofile.build(pts)
     return {"id": rid, "name": name, "len": int(round(info["length_m"])), "asc": int(round(info["ascent_m"])),
             "p": profile, "e": info["elevation"], "t": info["track"], "changed": int(changed),
             "hi": info["hi"], "lo": info["lo"]}
@@ -37,10 +42,17 @@ def dumps(obj):
 
 
 def fit_routes(routes, limit, cap=MAX_RESPONSE, extra=None):
-    """Newest first; keep at most `limit`, drop the oldest until the whole reply (plus `extra` keys) fits `cap` bytes."""
-    routes = sorted(routes, key=lambda r: r["changed"], reverse=True)[:limit]
+    """Newest first; keep at most `limit`. Until the whole reply (plus `extra` keys) fits `cap` bytes: first take the
+    surface string `s` off the oldest routes (the newest keeps its `s` the longest), then drop the oldest routes."""
+    routes = [dict(r) for r in sorted(routes, key=lambda r: r["changed"], reverse=True)[:limit]]
     while routes and len(dumps(dict({"v": 1, "routes": routes}, **(extra or {}))).encode()) > cap:
-        routes.pop()
+        old = next((r for r in reversed(routes[1:]) if "s" in r), None)
+        if old is not None:
+            del old["s"]
+        elif len(routes) == 1 and "s" in routes[0]:
+            del routes[0]["s"]
+        else:
+            routes.pop()
     return routes
 
 
@@ -212,7 +224,7 @@ def home(request: Request, connected: int = 0, uploaded: int = 0):
         if request.cookies.get(SESSION_COOKIE):
             r.delete_cookie(SESSION_COOKIE, path="/")
         return r
-    return html(web.routes_page, routes=st.routes(dev), connected=bool(connected), uploaded=bool(uploaded),
+    return html(web.routes_page, routes=st.routes(dev, status=True), connected=bool(connected), uploaded=bool(uploaded),
                 own=st.device_codes(dev))
 
 
@@ -252,11 +264,19 @@ async def pair(request: Request):
 
 
 def parse_upload(data, name):
+    """-> (route, surface job input or None). The parsed track lives only in this call; the job keeps ~1 point per 120 m."""
     with PARSE_SEM:
         try:
-            return make_route("", name, io.BytesIO(data), int(time.time()))
+            pts = gpxprofile.parse_gpx(io.BytesIO(data))
+            route = route_from_pts("", name, pts, int(time.time()))
         except Exception as e:  # bad XML, forbidden entities, bad numbers: never log file content
             raise ValueError(type(e).__name__)
+        try:
+            prep = surface.prepare(pts)
+        except Exception:
+            prep = None
+        route["surface_status"] = "pending" if prep else "failed"
+        return route, prep
 
 
 @app.post("/routes")
@@ -274,7 +294,7 @@ async def upload(request: Request, name: str = Query("", max_length=300)):
     if not buf:
         raise HTTPException(400, "empty file")
     try:
-        route = await run_in_threadpool(parse_upload, bytes(buf), clean_name(name))
+        route, prep = await run_in_threadpool(parse_upload, bytes(buf), clean_name(name))
     except ValueError:
         raise HTTPException(422, "That does not look like a GPX route with elevation data.")
     finally:
@@ -283,6 +303,8 @@ async def upload(request: Request, name: str = Query("", max_length=300)):
         rid = await run_in_threadpool(get_store().add_route, dev, route)
     except store_mod.Full:
         raise HTTPException(409, "You already have %d routes. Delete one first." % store_mod.MAX_ROUTES_PER_DEVICE)
+    if prep and not surface.enqueue(get_store(), rid, prep):   # the elevation profile never waits for the surface
+        get_store().set_surface(rid, None, "failed")
     return Response(dumps({"id": rid}), media_type="application/json", status_code=201)
 
 

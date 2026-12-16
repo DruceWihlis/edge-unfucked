@@ -1,7 +1,8 @@
 # Platform notes: Connect IQ and Edge 1050
 
 Facts about the platform and the SDK (9.3.0) that shaped the code. Target: Edge 1050, 480x800, Connect IQ 6.0.x /
-API 6.0.0.
+API 6.0.0 (the device file of SDK 9.3.0 says `connectIQVersion` 6.0.3, the highest; the Route manifest requires 6.0.3 for the
+foreground web requests, Heart and Daylight stay at 4.2.0).
 
 ## API level
 - The simulator emulates the latest API: newer calls compile and run there but crash on the device (the "IQ" icon

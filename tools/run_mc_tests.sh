@@ -21,7 +21,11 @@ fi
 if ! pgrep -x simulator >/dev/null; then
   setsid "$SDK/bin/connectiq" >/dev/null 2>&1 &
   STARTED+=($!)
-  sleep 6
+  # wait until the simulator listens for monkeydo (TCP 1234) instead of a fixed sleep
+  for _ in $(seq 1 60); do
+    (exec 3<>/dev/tcp/127.0.0.1/1234) 2>/dev/null && break
+    sleep 0.25
+  done
 fi
 OUT=$("$SDK/bin/monkeydo" "$PRG" "$DEV" -t 2>&1)
 echo "$OUT"
