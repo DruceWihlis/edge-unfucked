@@ -147,7 +147,7 @@ def html(make, status=200, **kw):
     nonce = secrets.token_urlsafe(12)
     r = HTMLResponse(make(nonce, **kw), status_code=status)
     r.headers["Content-Security-Policy"] = (
-        "default-src 'none'; style-src 'nonce-%s'; script-src 'nonce-%s'; connect-src 'self'; form-action 'self'; "
+        "default-src 'none'; style-src 'nonce-%s'; script-src 'nonce-%s'; font-src 'self'; connect-src 'self'; form-action 'self'; "
         "base-uri 'none'; frame-ancestors 'none'" % (nonce, nonce))
     return r
 
@@ -156,7 +156,7 @@ def html(make, status=200, **kw):
 async def security_headers(request: Request, call_next):
     r = await call_next(request)
     r.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
-    r.headers["Cache-Control"] = "no-store"
+    r.headers.setdefault("Cache-Control", "no-store")
     r.headers["X-Content-Type-Options"] = "nosniff"
     r.headers["Referrer-Policy"] = "same-origin"   # not no-referrer: browsers then send "Origin: null" with forms
     r.headers["X-Frame-Options"] = "DENY"
@@ -220,7 +220,7 @@ def routes(request: Request, limit: int = Query(8, ge=1, le=MAX_ROUTES)):
 
 # ---- web
 @app.get("/")
-def home(request: Request, connected: int = 0, uploaded: int = 0):
+def home(request: Request, uploaded: int = 0):
     st = get_store()
     dev = st.session_device(request.cookies.get(SESSION_COOKIE))
     if dev is None:
@@ -228,13 +228,20 @@ def home(request: Request, connected: int = 0, uploaded: int = 0):
         if request.cookies.get(SESSION_COOKIE):
             r.delete_cookie(SESSION_COOKIE, path="/")
         return r
-    return html(web.routes_page, routes=st.routes(dev, status=True), connected=bool(connected), uploaded=bool(uploaded),
-                own=st.device_codes(dev))
+    return html(web.routes_page, routes=st.routes(dev), uploaded=bool(uploaded), own=st.device_codes(dev))
 
 
 @app.get("/privacy")
 def privacy():
     return html(web.privacy_page)
+
+
+@app.get("/fonts/{name}")
+def font(name: str):
+    if name not in web.FONTS:   # a fixed set: the name from the URL is never used as a path
+        raise HTTPException(404, "not found")
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", name), "rb") as f:
+        return Response(f.read(), media_type=web.FONTS[name], headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @app.post("/pair")
@@ -258,7 +265,7 @@ async def pair(request: Request):
     if status == store_mod.PAIR_USED:
         return html(web.pair_page, 400, error=web.USED_MSG)
     if not cookie:
-        return html(web.pair_page, 400, error="That code is not valid or has expired. Check your Edge for a current one.")
+        return html(web.pair_page, 400, error=web.BAD_MSG)
     get_store().end_session(old)  # switching Edges: drop the old session
     r = RedirectResponse("/?connected=1", status_code=303)
     host = request.headers.get("host", "").rsplit(":", 1)[0]
@@ -317,6 +324,14 @@ def delete_route(rid: str, request: Request):
     check_origin(request)
     get_store().delete_route(session_device(request), rid)
     return RedirectResponse("/", status_code=303)
+
+
+@app.get("/delete-all")
+def delete_all_page(request: Request):
+    dev = get_store().session_device(request.cookies.get(SESSION_COOKIE))
+    if dev is None:
+        return RedirectResponse("/", status_code=303)
+    return html(web.delete_page, n=len(get_store().routes(dev)))
 
 
 @app.post("/delete-all")

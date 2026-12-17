@@ -261,13 +261,13 @@ def test_upload_ok_sets_s_and_does_not_wait(monkeypatch):
     assert r.status_code == 201 and time.time() - t0 < 4          # returned while the task still waits on the "network"
     j = dev_routes(d).json()["routes"][0]
     assert "s" not in j and j["p"] and j["sp"] == 1                 # pending: the profile is there, the surface not yet
-    assert "surface: pending" in c.get("/").text
+    assert surf_status(d) == "pending"
     gate.set()
     surface.wait_idle()
     j = dev_routes(d).json()["routes"][0]
     assert "sp" not in j
     assert j["s"].startswith("s1;A") and sum(n for _, n in surface.decode(j["s"])) == int(round(j["len"] / 10.0))
-    assert "surface: ok" in c.get("/").text
+    assert surf_status(d) == "ok"
 
 
 def test_upload_valhalla_down_uses_overpass(monkeypatch):
@@ -283,7 +283,12 @@ def test_upload_valhalla_down_uses_overpass(monkeypatch):
     upload(c, open(DEMO, "rb").read())
     surface.wait_idle()
     j = dev_routes(d).json()["routes"][0]
-    assert j.get("s", "").startswith("s1;") or "surface: failed" in c.get("/").text    # the fake way is far away: all U -> failed
+    assert j.get("s", "").startswith("s1;") or surf_status(d) == "failed"    # the fake way is far away: all U -> failed
+
+
+def surf_status(d):
+    st = main.get_store()
+    return st.routes(st.device_by_token(d["token"]), status=True)[0]["surface_status"]
 
 
 def urllib_unquote(body):
@@ -297,7 +302,7 @@ def test_upload_both_fail_marks_failed_and_keeps_profile():
     surface.wait_idle()
     j = dev_routes(d).json()["routes"][0]
     assert "s" not in j and j["p"] and "sp" not in j
-    assert "surface: failed" in c.get("/").text
+    assert surf_status(d) == "failed"
 
 
 def test_pending_old_route_is_failed_in_page(monkeypatch):
@@ -309,7 +314,7 @@ def test_pending_old_route_is_failed_in_page(monkeypatch):
     real = st.clock
     st.clock = lambda: real() + store_mod.PENDING_TIMEOUT + 5
     try:
-        assert "surface: failed" in c.get("/").text
+        assert surf_status(d) == "failed"
     finally:
         st.clock = real
         gate.set()

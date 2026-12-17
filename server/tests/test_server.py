@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main
+import web
 import qrhex
 import store as store_mod
 
@@ -230,7 +231,8 @@ def test_pages_states_and_upload_message():
     assert "Pairing code" in c.get("/").text
     d, c = paired_browser()
     t = c.get("/?connected=1").text
-    assert "Connected" in t and "Choose GPX file" in t and "Delete everything" in t
+    assert "Add your GPX" in t and "Choose file" in t and "Disconnect" in t and 'href="/delete-all"' not in t   # no routes yet
+    upload(c)
     t = c.get("/?uploaded=1").text
     assert "within 5 minutes" in t and "Keep your phone nearby" in t  and "disabled" not in t
     bad = TestClient(main.app)
@@ -501,14 +503,15 @@ def test_switching_ends_old_session():
 
 def test_page_copy_and_fragment_script():
     t = client().get("/").text
-    assert "Why is this needed?" in t and "No account needed" in t and "Enter the code shown on your Edge" in t
-    assert "1050" not in t and "Garmin Edge" not in t
-    assert t.index('name="code"') < t.index("Why is this needed?")           # form first
+    assert "Enter the code from your Edge" in t and "Same code on your Edge?" in t and "No account." in t
+    assert "Why is this needed?" not in t and "1050" not in t and "Garmin Edge" not in t
+    assert t.count('name="code"') == 2 and 'aria-label="Pairing code"' in t and "autofocus" in t and t.count('aria-hidden="true"') == 1
+    assert "style=" not in t and "onclick" not in t
     assert "location.hash" in t and "replaceState" in t and ".submit(" not in t and ".click(" not in t
     d, c = paired_browser()
     t = c.get("/?connected=1").text
-    assert "Connected. If your Edge still shows the QR code, just tap Done." in t and "Switch to this Edge" in t
-    assert "Start the same route on your Edge." in c.get("/?uploaded=1").text
+    assert "Switch to this Edge" in t and "This browser is connected to another Edge." in t and 'id="cancel"' in t
+    assert "Now start it on your Edge" not in t
     assert "1050" not in client().get("/privacy").text
 
 
@@ -697,3 +700,73 @@ def test_reply_with_qr_still_fits_when_paired_with_many_routes(monkeypatch):
     r = dev_routes(d)
     j = r.json()
     assert j["paired"] is True and "qr" in j and len(r.content) <= main.MAX_RESPONSE and len(j["routes"]) >= 3, (len(r.content), len(j["routes"]))
+
+
+# ---- the pages in the device style
+def test_screens():
+    t = client().get("/").text                       # 2 (and 1, switched by the hash script)
+    assert "Connect" in t and "Privacy" in t and "Disconnect" not in t and "Delete all" not in t and "0.5.0" not in t
+    t = client().post("/pair", data={"code": "ZZZZZZ"}, headers=ORIGIN).text
+    assert 'class="err">' + web.BAD_MSG in t
+    d, c = paired_browser()
+    t = c.get("/").text                              # 3
+    assert "Add your GPX" in t and "The same route you ride on the Edge" in t and ">Choose file<" in t
+    assert "Privacy" in t and "Disconnect" in t and "Delete all" not in t
+    upload(c, name="Sunday <b>loop</b>")
+    t = c.get("/").text                              # 5
+    assert "Sunday &lt;b&gt;loop&lt;/b&gt;" in t and ">Add GPX<" in t and "surface:" not in t
+    assert 'aria-label="Delete Sunday &lt;b&gt;loop&lt;/b&gt;"' in t and "km<i>" in t and "Now start it" not in t
+    assert all(x in t for x in ("Privacy", "Disconnect", 'href="/delete-all"', "Delete all"))
+    t = c.get("/?uploaded=1").text                   # 4
+    assert "Now start it on your Edge" in t and "It shows up within 5 minutes." in t and "Keep your phone nearby." in t
+    assert 'method="post" action="/logout"' in t
+
+
+def test_list_newest_first_and_name_cut_by_css():
+    d, c = paired_browser()
+    for n in ("first", "second", "\u0414\u043e\u0440\u043e\u0433\u0430 " + "x" * 50):
+        upload(c, name=n)
+        time.sleep(1.1)
+    t = c.get("/").text
+    assert t.index("first") > t.index("second") > t.index("\u0414\u043e\u0440\u043e\u0433\u0430")
+    assert "text-overflow:ellipsis" in t
+
+
+def test_delete_all_page_and_plural():
+    anon = client().get("/delete-all", follow_redirects=False)
+    assert anon.status_code == 303 and anon.headers["location"] == "/"
+    d, c = paired_browser()
+    t = c.get("/delete-all").text
+    assert "Delete everything?" in t and "This Edge" in t and "route" not in t.split("Delete everything?")[1].split("<form")[0]
+    upload(c)
+    t = c.get("/delete-all").text
+    assert "1 route will be gone and this Edge" in t and "routes will" not in t
+    upload(c)
+    t = c.get("/delete-all").text
+    assert "2 routes will be gone and this Edge" in t and "No undo." in t
+    assert 'href="/"' in t and ">Keep<" in t and 'action="/delete-all"' in t and "Disconnect" in t and "Privacy" in t
+    assert len(dev_routes(d).json()["routes"]) == 2        # GET never deletes
+    assert c.get("/delete-all").status_code == 200 and len(dev_routes(d).json()["routes"]) == 2
+    c.post("/delete-all", headers=ORIGIN, follow_redirects=False)
+    assert dev_routes(d).json()["routes"] == []
+
+
+def test_privacy_page_has_version_and_back():
+    t = client().get("/privacy").text
+    assert "Version 0.5.0" in t and ">Back<" in t and "<h1>" in t
+
+
+def test_fonts_served_from_a_fixed_list():
+    for name, typ in (("Barlow-Bold.woff2", "font/woff2"), ("BarlowCondensed-Bold.woff2", "font/woff2")):
+        r = client().get("/fonts/" + name)
+        assert r.status_code == 200 and r.headers["content-type"] == typ and r.content[:4] == b"wOF2"
+        assert "public" in r.headers["cache-control"] and "max-age=31536000" in r.headers["cache-control"]
+        assert "no-store" not in r.headers["cache-control"]
+    for bad in ("nope.woff2", "..%2Fmain.py", "main.py"):
+        assert client().get("/fonts/" + bad).status_code == 404
+
+
+def test_csp_allows_only_own_fonts():
+    csp = client().get("/").headers["content-security-policy"]
+    assert "font-src 'self'" in csp and "default-src 'none'" in csp and "unsafe-inline" not in csp and "http" not in csp
+    assert "img-src" not in csp and "frame-ancestors 'none'" in csp

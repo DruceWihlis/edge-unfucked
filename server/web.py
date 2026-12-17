@@ -1,56 +1,80 @@
-"""Server-rendered pages (no framework, no external assets). All user text goes through esc()."""
+"""Server-rendered pages (no framework, fonts self-hosted). All user text goes through esc()."""
 import json
 from html import escape as esc
 
+VERSION = "0.5.0"
+FONTS = {"Barlow-Bold.woff2": "font/woff2", "BarlowCondensed-Bold.woff2": "font/woff2", "OFL.txt": "text/plain; charset=utf-8"}
+
 CSS = """
-*{box-sizing:border-box}
-html{background:#050607;color:#f2f5f7;font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
--webkit-text-size-adjust:100%}
-body{margin:0 auto;max-width:34rem;padding:2rem 1.25rem 4rem}
-h1{font-size:2.1rem;line-height:1.1;margin:0 0 .4rem;letter-spacing:-.02em}
-h1 b{color:#33ccff}
-h2{font-size:1.1rem;margin:2.2rem 0 .6rem;color:#8a96a0;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
-p{margin:.5rem 0 1rem;color:#c3ccd3}
-a{color:#33ccff}
-.btn,button{display:block;width:100%;min-height:3.6rem;padding:.9rem 1rem;border:0;border-radius:1rem;background:#33ccff;
-color:#031017;font:inherit;font-size:1.25rem;font-weight:700;text-align:center;cursor:pointer;text-decoration:none}
-button.alt{background:#14191d;color:#f2f5f7;min-height:2.6rem;font-size:1rem;font-weight:600;padding:.5rem 1rem}
-button.danger{background:#ff5a5f;color:#1a0204}
-input[type=text]{width:100%;min-height:4.4rem;border:2px solid #25303a;border-radius:1rem;background:#0c1013;color:#fff;
-font:700 2.2rem ui-monospace,"SF Mono",Menlo,Consolas,monospace;text-align:center;letter-spacing:.35em;text-transform:uppercase;
-margin:1rem 0}
-input[type=text]:focus{outline:0;border-color:#33ccff}
-input[type=file]{display:none}
-#drop{border:2px dashed #2b3943;border-radius:1rem;padding:1rem;margin:1rem 0}
-#drop.over{border-color:#33ccff}
-.note{background:#0c1a21;border:1px solid #1d4a5c;border-radius:1rem;padding:1rem 1.1rem;margin:1.2rem 0}
-.note p{color:#f2f5f7;margin:0}
-.note p+p,.note p+form,.note div+p{margin-top:.8rem}
-.err{background:#240c0e;border:1px solid #6b2328;border-radius:1rem;padding:.9rem 1.1rem;margin:1rem 0;color:#ffb3b6}
-ul{list-style:none;margin:0;padding:0}
-li{display:flex;align-items:center;gap:.8rem;padding:.9rem 0;border-bottom:1px solid #1a2229}
-li div{flex:1;min-width:0}
-li strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-li small{color:#8a96a0}
-li form{margin:0}li button{width:auto}
-details{margin-top:2.2rem;color:#8a96a0}
-summary{cursor:pointer;padding:.6rem 0}
-footer{margin-top:3rem;font-size:.9rem;color:#6d7882}
-.ok{color:#33ccff;font-weight:700}
+@font-face{font-family:B;src:url(/fonts/Barlow-Bold.woff2) format("woff2");font-display:swap}
+@font-face{font-family:C;src:url(/fonts/BarlowCondensed-Bold.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;margin:0}
+html{background:#000;color:#fff;font:18px/1.3 B,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+html.over{box-shadow:inset 0 0 0 3px #33ccff}
+body{max-width:26rem;min-height:100dvh;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center;
+padding:max(34px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+main{flex:1;width:100%;display:flex;flex-direction:column;align-items:center}
+section{flex:1;width:100%;display:flex;flex-direction:column;align-items:center}
+.mid{margin:auto 0;width:100%;display:flex;flex-direction:column;align-items:center}
+h1{font:27px/1 C;letter-spacing:.09em;margin-bottom:34px}
+h1 i{font-style:normal;color:#33ccff}
+a{color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.l{font-size:21px;color:#e6e6e6}
+.t{font-size:30px;color:#e6e6e6;margin-bottom:12px}
+.s{font-size:17px;color:#8c8c8c;line-height:1.42}
+.err{font-size:17px;color:#ff5a50;line-height:1.35;margin-bottom:14px}
+.code{font:min(104px,26vw)/1 C;letter-spacing:.03em;margin:14px 0 30px}
+.btn,button.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:68px;border:0;border-radius:16px;
+background:#33ccff;color:#000;font:25px/1 B;text-decoration:none;cursor:pointer}
+.btn.g{background:#262626;color:#fff}.btn.r{background:#ff3b30}.btn.off{background:#262626;color:#777}
+form{width:100%}
+.gap{height:14px}
+.cb{position:relative;width:100%;margin-bottom:26px}
+.cb input{display:block;width:100%;height:82px;border:2px solid #333;border-radius:12px;background:#141414;color:#fff;
+font:54px/78px C;letter-spacing:.2em;text-indent:.2em;text-align:center;text-transform:uppercase}
+.bx{display:none;gap:8px}
+.bx div{flex:1;height:82px;border-radius:12px;background:#141414;border:2px solid #333;font:min(54px,14vw)/78px C}
+.bx div.on{border-color:#33ccff}
+.js .bx{display:flex}
+.js .cb input{position:absolute;inset:0;opacity:0;caret-color:transparent}
+.li{width:100%;text-align:left;margin-top:18px}
+.li>div{display:flex;align-items:center;min-height:92px;border-bottom:2px solid #1c1c1c}
+.li p{flex:1;min-width:0}
+.li b{display:block;font-size:24px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li span{display:block;margin-top:6px;font-size:18px;color:#8c8c8c}
+.li span i{font-style:normal;margin-left:16px}
+.li form{width:auto}
+.li button{width:48px;height:60px;border:0;background:none;color:#8c8c8c;font:34px/1 B;text-align:right;cursor:pointer}
+.act{margin-top:auto;width:100%;padding-top:24px}
+.act .s{min-height:1.4rem;margin-bottom:8px}
+.act #msg{color:#ff5a50}
+.after{margin-top:34px}.after .s{margin-top:8px}
+.f{display:flex;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:15px}
+.f form{width:auto}
+.m{margin-bottom:20px}.m2{margin-bottom:22px}.m3{margin-bottom:30px}.m4{margin-bottom:34px}.note{margin-bottom:26px}
+.act.z{margin:0;padding:0}
+.f a,.f button{display:flex;align-items:center;min-height:44px;padding:0 10px;border:0;background:none;color:#8c8c8c;font:inherit;
+text-decoration:none;cursor:pointer}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.vh:focus-visible+label{outline:3px solid #fff;outline-offset:3px}
+.doc{text-align:left;width:100%}
+.doc h2{font-size:30px;color:#e6e6e6;margin-bottom:14px;text-align:center}
+.doc p{font-size:17px;line-height:1.5;color:#c4c4c4;margin-bottom:14px}
+.doc .s{text-align:center}
+@media (max-width:340px){.s{font-size:15px}}
 [hidden]{display:none!important}
-#edgecode{font:700 2.2rem ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.35em;color:#33ccff;margin:.4rem 0 .8rem}
-#busy{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
-gap:1.4rem;background:rgba(5,6,7,.82);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);touch-action:none}
-#busy .spin{width:4.5rem;height:4.5rem;border-radius:50%;border:.5rem solid #1d2a33;border-top-color:#33ccff;
-animation:spin .9s linear infinite}
-#busy p{margin:0;font-size:1.3rem;font-weight:700;color:#f2f5f7}
+#busy{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+background:rgba(0,0,0,.85);touch-action:none}
+#busy div{width:72px;height:72px;border-radius:50%;border:8px solid #262626;border-top-color:#33ccff;animation:spin .9s linear infinite}
+#busy p{font-size:22px}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#busy .spin{animation-duration:2.4s}}
-#msg{min-height:1.4rem;color:#8a96a0;margin:0}
+@media (prefers-reduced-motion:reduce){#busy div{animation-duration:2.4s}}
 """
 
 USED_MSG = ("This code has already been used, so your Edge is connected. It updates by itself within 5 minutes. "
             "To manage routes, open this site in the browser you used before.")
+BAD_MSG = "That code is not valid or has expired. Check your Edge for a current one."
 
 JS_CODE = """
 const $=id=>document.getElementById(id);
@@ -59,16 +83,27 @@ function frag(){
   if(!H)return;
   history.replaceState(null,'',location.pathname+location.search);
   if(/^[2-9A-HJKMNP-Z]{6}$/.test(H)&&!OWN.includes(H)){
-    $('edge').hidden=false;$('edgecode').textContent=H;
-    if($('code')){$('code').value=H;$('code').hidden=$('ask').hidden=true}   // the box above already shows the code
-    if($('code2'))$('code2').value=H;
+    $('edge').hidden=false;$('edgecode').textContent=H;$('code2').value=H;
+    $('other').hidden=true;
   }
 }
 frag();addEventListener('hashchange',frag);
+if($('cancel'))$('cancel').addEventListener('click',()=>{$('edge').hidden=true;$('other').hidden=false});
+"""
+
+JS_PAIR = """
+const cb=$('cb'),c=$('code'),bx=[...cb.querySelectorAll('.bx div')],go=$('go');
+document.documentElement.classList.add('js');
+function upd(){
+  const v=c.value=c.value.toUpperCase().replace(/[^2-9A-HJKMNP-Z]/g,'').slice(0,6),f=document.activeElement===c;
+  bx.forEach((b,i)=>{b.textContent=v[i]||'';b.classList.toggle('on',f&&i===Math.min(v.length,5))});
+  go.classList.toggle('off',v.length<6);
+}
+['input','focus','blur'].forEach(e=>c.addEventListener(e,upd));upd();
 """
 
 JS_UPLOAD = """
-const f=$('file'),d=$('drop'),m=$('msg'),busy=$('busy');
+const f=$('file'),m=$('msg'),busy=$('busy'),de=document.documentElement;
 async function up(file){
   if(!file||!busy.hidden)return;
   m.textContent='';busy.hidden=false;document.body.style.overflow='hidden';
@@ -85,76 +120,88 @@ async function send(file){
   }catch(e){m.textContent='Upload failed. Check your connection.'}
 }
 f.addEventListener('change',()=>up(f.files[0]));
-['dragenter','dragover'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.add('over')}));
-['dragleave','drop'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.remove('over')}));
-d.addEventListener('drop',ev=>up(ev.dataTransfer.files[0]));
+['dragenter','dragover'].forEach(e=>addEventListener(e,ev=>{ev.preventDefault();de.classList.add('over')}));
+['dragleave','drop'].forEach(e=>addEventListener(e,ev=>{ev.preventDefault();de.classList.remove('over')}));
+addEventListener('drop',ev=>up(ev.dataTransfer.files[0]));
 """
 
 
 def page(nonce, body, script="", title="Edge Unfucked"):
     js = '<script nonce="%s">%s</script>' % (nonce, script) if script else ""
+    pre = "".join('<link rel="preload" href="/fonts/%s" as="font" type="font/woff2" crossorigin>' % f
+                  for f in ("Barlow-Bold.woff2", "BarlowCondensed-Bold.woff2"))
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<meta name="color-scheme" content="dark"><meta name="theme-color" content="#050607">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+            '<meta name="color-scheme" content="dark"><meta name="theme-color" content="#000000">%s'
             '<title>%s</title><style nonce="%s">%s</style></head><body>%s%s</body></html>'
-            % (esc(title), nonce, CSS, body, js))
+            % (pre, esc(title), nonce, CSS, body, js))
 
 
-HEAD = '<h1>Edge <b>Unfucked</b></h1>'
-FOOT = '<footer><a href="/privacy">Privacy</a> &middot; 0.5.0</footer>'
+HEAD = '<h1>EDGE <i>UNFUCKED</i></h1>'
 
 
-EDGE_NOTE = ('<div class="note" id="edge" hidden><p><b>Connect this Edge</b></p><div id="edgecode"></div>'
-             '<p><small>Check that it matches the code on your Edge.</small></p>%s</div>')
+def foot(disconnect=False, delete_all=False):
+    return ('<nav class="f"><a href="/privacy">Privacy</a>%s%s</nav>' % (
+        '<form method="post" action="/logout"><button type="submit">Disconnect</button></form>' if disconnect else "",
+        '<a href="/delete-all">Delete all</a>' if delete_all else ""))
+
+
+def edge_screen(extra, button, tail=""):
+    """The "same code on your Edge?" screen; the code is filled in by the hash script."""
+    return ('<section id="edge" hidden><div class="mid">%s<div class="l">Same code on your Edge?</div>'
+            '<div class="code" id="edgecode"></div><form method="post" action="/pair"><input type="hidden" name="code" id="code2">'
+            '<button class="btn" type="submit">%s</button></form>%s</div></section>' % (extra, button, tail))
 
 
 def pair_page(nonce, error=""):
     err = '<div class="err">%s</div>' % esc(error) if error else ""
-    body = (HEAD + err + EDGE_NOTE % "" +
-            '<p id="ask">Enter the code shown on your Edge.</p>'
-            '<form method="post" action="/pair"><input type="text" id="code" name="code" maxlength="6" minlength="6" required '
-            'autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" '
-            'placeholder="ABC234" aria-label="Pairing code"><button type="submit">Connect</button></form>'
-            "<h2>Why is this needed?</h2>"
-            "<p>Garmin doesn't give apps the elevation profile of your route. Upload the same route here and we'll send the "
-            "profile to your Edge. No account needed.</p>" + FOOT)
-    return page(nonce, body, script="const OWN=[];" + JS_CODE)
+    body = (HEAD + "<main>" + edge_screen("", "Connect") +
+            '<section id="other"><div class="mid"><div class="l m">Enter the code from your Edge</div>%s'
+            '<form method="post" action="/pair"><div class="cb" id="cb"><div class="bx" aria-hidden="true">%s</div>'
+            '<input type="text" id="code" name="code" maxlength="6" minlength="6" required autofocus autocomplete="off" '
+            'autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" placeholder="ABC234" '
+            'aria-label="Pairing code"></div><button class="btn" id="go" type="submit">Connect</button></form></div></section>'
+            % (err, "<div></div>" * 6) +
+            '<p class="s note">Your route&rsquo;s elevation, climbs and surface<br>on your Edge. No account.</p></main>' + foot())
+    return page(nonce, body, script="const OWN=[];" + JS_CODE + JS_PAIR)
 
 
-def routes_page(nonce, routes, connected=False, uploaded=False, own=()):
-    top = ""
-    if connected:
-        top = '<p class="ok">Connected. If your Edge still shows the QR code, just tap Done.</p>'
-    if uploaded:
-        top = ('<div class="note"><p>Your route will usually show up on your Edge within 5 minutes. Keep your phone nearby.</p>'
-               '<p><small>Garmin lets apps check for new data only once every 5 minutes.</small></p>'
-               '<p>Start the same route on your Edge.</p></div>')
-    items = "".join(
-        '<li><div><strong>%s</strong><small>%.1f km &middot; %d m up%s</small></div>'
-        '<form method="post" action="/routes/%s/delete"><button class="alt" type="submit">Delete</button></form></li>'
-        % (esc(r["name"]), r["len"] / 1000.0, r["asc"],
-           (" &middot; surface: %s" % esc(r["surface_status"])) if r.get("surface_status") else "", esc(r["id"]))
-        for r in routes)
-    lst = ("<h2>Your routes</h2><ul>%s</ul>" % items) if routes else "<p>No routes yet. Add a GPX file.</p>"
-    switch = EDGE_NOTE % ('<p>This browser is connected to another Edge. Switch to this one?</p>'
-                          '<form method="post" action="/pair"><input type="hidden" name="code" id="code2">'
-                          '<button type="submit">Switch to this Edge</button></form>')
-    body = (HEAD + switch + top +
-            '<div id="drop"><label class="btn" for="file">Choose GPX file</label>'
-            '<input type="file" id="file" accept=".gpx,application/gpx+xml,application/octet-stream,text/xml">'
-            '<p id="msg" role="status"></p></div>' +
+def routes_page(nonce, routes, uploaded=False, own=()):
+    other = ""
+    act = ('<div class="act"><p class="s" id="msg" role="status"></p><input class="vh" type="file" id="file" '
+           'accept=".gpx,application/gpx+xml,application/octet-stream,text/xml"><label class="btn" for="file">%s</label></div>')
+    if routes:
+        items = "".join(
+            '<div><p><b>%s</b><span>%.1f km<i>%d m</i></span></p><form method="post" action="/routes/%s/delete">'
+            '<button type="submit" aria-label="Delete %s">&times;</button></form></div>'
+            % (esc(r["name"]), r["len"] / 1000.0, r["asc"], esc(r["id"]), esc(r["name"])) for r in routes)
+        after = ('<div class="after"><div class="l">Now start it on your Edge</div><p class="s">It shows up within 5 minutes.<br>'
+                 'Keep your phone nearby.</p></div>') if uploaded else ""
+        other = '<div class="li">%s</div>%s%s' % (items, after, act % "Add GPX")
+        f = foot(True, True)
+    else:
+        other = ('<div class="mid"><div class="t">Add your GPX</div><p class="s m3">The same route you ride on the Edge</p>%s</div>'
+                 % (act % "Choose file").replace('class="act"', 'class="act z"'))
+        f = foot(True)
+    switch = edge_screen('<p class="s m2">This browser is connected to another Edge.</p>', "Switch to this Edge",
+                         '<div class="gap"></div><button class="btn g" type="button" id="cancel">Cancel</button>')
+    body = (HEAD + "<main>" + switch + '<section id="other">%s</section></main>' % other +
             '<div id="busy" hidden role="alertdialog" aria-modal="true" aria-live="assertive" aria-label="Uploading route">'
-            '<div class="spin"></div><p>Uploading route&hellip;</p></div>' + lst +
-            '<details><summary>Delete everything</summary><p>Removes all your routes and disconnects every browser. '
-            'This cannot be undone.</p><form method="post" action="/delete-all"><button class="danger" type="submit">'
-            'Yes, delete everything</button></form>'
-            '<form method="post" action="/logout"><p></p><button class="alt" type="submit">Disconnect this browser</button>'
-            '</form></details>' + FOOT)
+            '<div></div><p>Uploading route&hellip;</p></div>' + f)
     return page(nonce, body, script="const OWN=%s;" % json.dumps(sorted(own)) + JS_CODE + JS_UPLOAD)
 
 
+def delete_page(nonce, n):
+    what = ("%d route%s will be gone and this" % (n, "" if n == 1 else "s")) if n else "This"
+    body = (HEAD + '<main><section><div class="mid"><div class="t">Delete everything?</div><p class="s m4">'
+            '%s Edge<br>will be disconnected. No undo.</p><a class="btn g" href="/">Keep</a><div class="gap"></div>'
+            '<form method="post" action="/delete-all"><button class="btn r" type="submit">Delete</button></form></div></section></main>'
+            % what + foot(True))
+    return page(nonce, body, title="Delete everything - Edge Unfucked")
+
+
 def privacy_page(nonce):
-    body = (HEAD + "<h2>Privacy</h2>"
+    body = (HEAD + '<main><div class="doc"><h2>Privacy</h2>'
             "<p>This service stores only what is needed to show your routes on your Edge: the name you give a route (or its "
             "file name), and a computed summary of it (length, climbing, elevation shape, climbs, and a rough 49-point outline of "
             "the path). The GPX file itself is never stored.</p>"
@@ -162,12 +209,12 @@ def privacy_page(nonce):
             "Tokens are stored only as hashes. Anyone with the token on your Edge or the cookie in your browser can see "
             "your routes.</p>"
             "<p>Routes are deleted after 30 days, and a device not seen for 90 days is removed. You can delete everything "
-            "yourself on the start page at any time.</p>"
+            "yourself at any time with Delete all, under your route list.</p>"
             "<p>There are no accounts, no analytics, no ads and no third-party requests from your browser. This app uses IP addresses only in "
             "memory, for rate limiting; the hosting provider (Railway) may keep its own request logs. Route outlines can reveal where you live: do not upload routes you "
             "would not want a server operator to see.</p>"
             "<p>To show the road surface of a route, the coordinates of its outline (nothing else: no name, no elevation, "
             "no account data) are sent to public OpenStreetMap services run by FOSSGIS (the Valhalla map-matching server, "
             "and the Overpass API as a fallback), which may keep their own request logs.</p>"
-            '<p><a href="/">Back</a></p>' + FOOT)
+            '<p class="s">Version %s</p></div></main><div class="act"><a class="btn g" href="/">Back</a></div>' % VERSION)
     return page(nonce, body, title="Privacy - Edge Unfucked")
