@@ -152,7 +152,9 @@ class DaylightView extends EpField {
         if (bw > 0) {
             dc.fillRoundedRectangle(24, t + 95, (bw < 10) ? 10 : bw, 10, 5);
         }
-        Gfx.text(dc, 24, t + 133, _fSub, Fmt.ridingNote(_m.timerMs, total), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        var note = Fmt.ridingNote(_m.timerMs, total);   // stopped right-aligned, under the grey end of the bar
+        Gfx.text(dc, 24, t + 133, _fSub, note[0], Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 456, t + 133, _fSub, note[1], Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
     private function kmh(v as Float or Null) as String {

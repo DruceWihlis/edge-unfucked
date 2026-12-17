@@ -49,10 +49,10 @@ function testSunBeforeText(logger as Test.Logger) as Boolean {
 
 (:test)
 function testNotes(logger as Test.Logger) as Boolean {
-    Test.assertEqualMessage(Fmt.ridingNote(4480000, 5080000), "88% riding · 10m stopped · 1h 25m total", "riding");
-    Test.assertEqualMessage(Fmt.ridingNote(0, 0), "--% riding · 0m stopped · 0m total", "start");
-    Test.assertEqualMessage(Fmt.ridingNote(1000, 5000), "20% riding · 0m stopped · 0m total", "short");
-    Test.assertEqualMessage(Fmt.ridingNote(45240000, 62460000), "72% riding · 4h 47m stopped · 17h 21m total", "longest");
+    Test.assertEqualMessage(rn(Fmt.ridingNote(4480000, 5080000)), "88% riding · 1h 25m total|10m stopped", "riding");
+    Test.assertEqualMessage(rn(Fmt.ridingNote(0, 0)), "--% riding · 0m total|0m stopped", "start");
+    Test.assertEqualMessage(rn(Fmt.ridingNote(1000, 5000)), "20% riding · 0m total|0m stopped", "short");
+    Test.assertEqualMessage(rn(Fmt.ridingNote(45240000, 62460000)), "72% riding · 17h 21m total|4h 47m stopped", "longest");
     Test.assertEqualMessage(Zones.hrNote(120, 168), "120 avg · 168 max", "heart note");
     Test.assertEqualMessage(Zones.hrNote(0, 0), "-- avg · -- max", "no heart data");
     return true;
@@ -308,3 +308,9 @@ function testUnjoin(logger as Test.Logger) as Boolean {
     Test.assertMessage(!m.hasCourse && m.remaining == null, "stays out until a new dtd");
     return true;
 }
+
+// Both halves of the riding note joined with "|" for one assert.
+function rn(a as Array<String>) as String {
+    return a[0] + "|" + a[1];
+}
+

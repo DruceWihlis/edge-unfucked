@@ -143,6 +143,62 @@ let navHtml = `<h2>Navigation: Route, current climb, all climbs</h2><p>In every 
 navOpts.forEach(([title, note, screens, caps]) => {
   navHtml += `<h3 style="margin:22px 0 4px;font-size:17px">${title}</h3><p>${note}</p><div class="row">` + screens.map((s, i) => fig(s, caps[i])).join('') + '</div>';
 });
+
+// ---------- Grade on the climb screen ----------
+function climbG(v) {
+  let s = tabs(T3, 1);
+  const x0 = 24, w = 432, top = 70, n = BINS.length, done = (RPOS - cur[0]) / cur[1];
+  const h = v === 'G3' ? 190 : 220;
+  let e = 0; const p = [0]; BINS.forEach(g => { e += g; p.push(e); });
+  const Y = q => top + h - (h - 10) * q / e;
+  BINS.forEach((g, k) => { const xa = x0 + w * k / n, xb = x0 + w * (k + 1) / n;
+    s += `<path d="M${xa} ${top + h} L${xa} ${Y(p[k])} L${xb} ${Y(p[k + 1])} L${xb} ${top + h} Z" fill="${(k + 1) / n <= done ? '#555' : GC(g)}" stroke="#000" stroke-width="1"/>`; });
+  const kNow = Math.floor(done * n), gNow = BINS[kNow], rx = x0 + w * done, ry = Y(p[kNow] + (done * n - kNow) * gNow);
+  const ahead = BINS.slice(kNow), gMax = Math.max(...ahead), kMax = kNow + ahead.indexOf(gMax);
+  s += `<line x1="${rx}" y1="${top}" x2="${rx}" y2="${top + h}" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/><circle cx="${rx}" cy="${ry}" r="9" fill="#fff" stroke="#000" stroke-width="3"/>`;
+  const lineY = top + h + 30;
+  const big = (cx, y, num, unit, col = WHITE, size = 96) => `<text x="${cx}" y="${y}" text-anchor="middle" class="n" fill="${col}"><tspan font-size="${size}">${num}</tspan><tspan font-size="${Math.round(size * 0.42)}">${unit}</tspan></text>`;
+  const halves = (y, notes) => t(132, y, 'TO TOP', LABEL, 21, 'middle') + big(132, y + 84, '3.3', 'km') +
+    t(348, y, 'GAIN LEFT', LABEL, 21, 'middle') + big(348, y + 84, '190', 'm') +
+    (notes ? t(132, y + 115, notes[0], GREY, 22, 'middle') + t(348, y + 115, notes[1], GREY, 22, 'middle') : '');
+  if (v === 'G1') {
+    s += t(24, lineY, '132 m climbed', GREY, 22) + t(456, lineY, '5.8 km · 322 m', GREY, 22, 'end');
+    s += halves(372);
+    // three columns like the speed block on Day & ride: avg left grey, now centre, max right grey
+    const gy = 540;
+    s += t(24, gy, 'AVG LEFT', GREY, 21) + `<text x="24" y="${gy + 62}" class="n" fill="${GREY}" font-size="56">5.8<tspan font-size="26">%</tspan></text>`;
+    s += t(240, gy, 'GRADE NOW', LABEL, 21, 'middle') + big(240, gy + 84, String(gNow), '%', GC(gNow), 96);
+    s += t(456, gy, 'MAX LEFT', GREY, 21, 'end') + `<text x="456" y="${gy + 62}" text-anchor="end" class="n" fill="${GREY}" font-size="56">${gMax}<tspan font-size="26">%</tspan></text>`;
+  } else if (v === 'G2') {
+    // grades on the profile itself: a tag at the rider (now) and one at the steepest bin ahead (max); avg in the line under
+    const tag = (x, y, txt, col) => { const tw = txt.length * 15 + 18;
+      return `<rect x="${x - tw / 2}" y="${y - 44}" width="${tw}" height="32" rx="8" fill="#000" stroke="${col}" stroke-width="2"/>` +
+        t(x, y - 20, txt, col, 24, 'middle', 'n'); };
+    s += tag(rx, ry - 4, `${gNow}% now`, WHITE);
+    const mx = x0 + w * (kMax + 0.5) / n;
+    s += tag(Math.min(mx, 400), Y(p[kMax + 1]) - 4, `${gMax}% max`, GC(gMax));
+    s += t(24, lineY, '132 m climbed', GREY, 22) + t(456, lineY, '5.8% avg left', GREY, 22, 'end');
+    s += halves(400, ['of 5.8 km', 'of 322 m']);
+  } else {
+    // a grade strip of the next 2 km (8 x 250 m), the number inside each piece, like SURFACE
+    s += t(24, lineY, '132 m climbed', GREY, 22) + t(456, lineY, '5.8 km · 322 m', GREY, 22, 'end');
+    s += halves(340);
+    const sy = 518; s += t(24, sy, 'GRADE · NEXT 2 KM', LABEL, 21);
+    const pieces = [6, 7, 9, 11, 8, 7, 5, 6];
+    pieces.forEach((g, k) => { const xa = 24 + 432 * k / 8, wd = 432 / 8 - 2;
+      s += `<rect x="${xa}" y="${sy + 14}" width="${wd}" height="44" fill="${GC(g)}"/>` + t(xa + wd / 2, sy + 46, String(g), '#000', 28, 'middle', 'n'); });
+    s += `<rect x="22" y="${sy + 10}" width="${432 / 8 + 2}" height="52" fill="none" stroke="#fff" stroke-width="3"/>`;
+    s += t(24, sy + 90, '5.8% avg left', GREY, 22) + t(456, sy + 90, '11% max left', GREY, 22, 'end');
+  }
+  return svg(s + statusRow);
+}
+const gOpts = [
+  ['G1', 'Three columns, like the speed block on Day &amp; ride you liked: AVG LEFT grey left, GRADE NOW big in the middle in its grade colour, MAX LEFT grey right. The top right line drops the %, the halves lose their notes. Grade now = the planned grade of the route under you (stable), not the barometer.'],
+  ['G2', 'Grades on the profile itself: a tag at your dot "6% now", a tag on the steepest part ahead "11% max" (you see where it is). Avg left in the line under the profile. No extra block; the halves get notes "of 5.8 km" / "of 322 m".'],
+  ['G3', 'A grade strip of the next 2 km in 250 m pieces with the % inside, like SURFACE; the piece you are in outlined (= now); avg left and max left under it. Shows what is coming, not only one number.'],
+];
+navHtml = `<h2>Grade on the climb screen</h2><p>Each percent once: grade now, avg left, max left ("left" = from you to the top; before the climb starts that is the whole climb). The top right line is just "5.8 km · 322 m".</p><div class="row">` +
+  gOpts.map(([v, note]) => fig(climbG(v), `<b style="color:#fff">${v}</b> · ${note}`)).join('') + '</div>' + navHtml;
 let html = navHtml + `<h2>C · the pill (previous round)</h2><p>"7 CLIMBS" top left of the Route profile opens the climbs; on the climbs screen the same
 pill says "ROUTE" and goes back. Same size, place and colour. The climbs screen shows the climb you are on, or, between
 climbs, the list of all climbs, one row each: number, km to its start, length, gain, avg grade. Done climbs grey. ▲ UP / ▼ DOWN pills page it.</p><div class="row">` +

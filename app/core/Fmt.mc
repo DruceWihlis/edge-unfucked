@@ -54,14 +54,15 @@ module Fmt {
     }
 
     // Note under the riding bar: "89% riding · 9m stopped · 1h 24m total" ("--%" before any time has passed).
-    function ridingNote(timerMs as Number, elapsedMs as Number) as String {
+    // The line under the riding bar: [left under the white part, right under the grey (stopped) part].
+    function ridingNote(timerMs as Number, elapsedMs as Number) as Array<String> {
         var share = "--%";
         if (elapsedMs > 0) {
             var p = (timerMs * 100.0 / elapsedMs + 0.5).toNumber();
             share = ((p > 100) ? 100 : p).format("%d") + "%";
         }
-        return share + " riding · " + durTxt((elapsedMs - timerMs) / 3600000.0) + " stopped · "
-            + durTxt(elapsedMs / 3600000.0) + " total";
+        return [share + " riding · " + durTxt(elapsedMs / 3600000.0) + " total",
+                durTxt((elapsedMs - timerMs) / 3600000.0) + " stopped"] as Array<String>;
     }
 
     function km1(meters as Numeric) as String {
