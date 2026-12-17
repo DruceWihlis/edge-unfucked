@@ -1,0 +1,47 @@
+# Edge cases
+
+Rare situations, what the screens do in them, and how to see each one without riding it. For riders who wonder "is this right?" and
+for testing a new version.
+
+## A route with no climbs
+
+<table>
+<tr><th width="50%">Flat all the way</th><th width="50%">The smallest climb that counts</th></tr>
+<tr>
+<td align="center" valign="top"><img src="images/flat-route.png" width="240" alt="Route screen on a flat route"></td>
+<td align="center" valign="top"><img src="images/climb-small.png" width="240" alt="An 80 m climb"></td>
+</tr>
+<tr>
+<td align="center" valign="top">70 km, 40 m between the<br>lowest and highest point</td>
+<td align="center" valign="top">80 m of gain, 2.7 km at 3 %</td>
+</tr>
+</table>
+
+- **A flat route looks flat.** The profile always stands for at least 200 m of height, so 40 m of relief is a low ripple and not a
+  mountain range. Routes with 170 m or more between the lowest and the highest point use the full height.
+- **No climbs, no tabs.** The bar ROUTE | CLIMBS | # would lead to empty screens, so it is not there.
+- **TO CLIMB still counts.** Bridges and ripples add up (97 m here) even when none of them is a climb.
+- **What counts as a climb:** at least 80 m of gain, 500 m long, 3 % on average. The smallest one fills its screen like a
+  big one does; the light green and the numbers say that it is easy.
+
+## All cases
+
+Build one with `make demo-<screen> DEMO=<scenario>`; screenshots and the full list of scenarios: [development.md](development.md).
+
+| Situation | What you should see | Screen | Scenario |
+|---|---|---|---|
+| Flat route | Low profile, no tab bar | route | `climbs-flat` with `GPX=tools/testdata/flat_70km.gpx` |
+| One small climb | "1 CLIMB", light green | route | `climbs-small` |
+| Three climbs | The list keeps its row spacing, no UP / DOWN | route | `climbs-list3` |
+| More than four climbs | UP / DOWN under the list | route | `climbs-list2` |
+| Near the top | The GRADE strip ends with a flag | route | `climbs-top` |
+| High mountains (4808 m) | Big numbers fit, nothing overlaps | route | `minmax-big` |
+| On the way to the start | "1.1 km to route" | route | `toroute` |
+| Off route from the start | Brown, OFF ROUTE | all | `offstart` |
+| Course without an uploaded GPX | "Tap to add elevation & surface", the rest works | route | `noprofile` |
+| No surface data | No band, no SURFACE block | route | `surface-none` |
+| Last 8 km | The SURFACE strip ends at the finish | route | `surface-end` |
+| Many short surface pieces | Numbers only where they fit | route | `surface-short` |
+| Long weather row | -12°, 45 km/h, 100%: nothing overlaps | all | `wind-long` |
+| No wind data / no heading yet | No arrow / a ring | all | `wind-none` / `wind-nohead` |
+| Battery dies before the finish | Red time, "not enough to finish" | daylight | `batt:empty-long` |

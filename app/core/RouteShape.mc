@@ -6,6 +6,7 @@ import Toybox.Lang;
 // grade colour per interval (smoothed, short runs merged; steep pieces keep their own colour).
 class RouteShape {
     const PROFILE_W = 480;
+    const MIN_SPAN = 200;                    // m: the graphic never stands for less, so a flat route looks flat
     var profileH as Number = RouteLayout.PROFILE_H;   // height of the graphic in px
 
     var minEle as Number = 0;                // lowest / highest sample, m (the shape cuts sharp peaks: see MinMax.pick)
@@ -79,6 +80,7 @@ class RouteShape {
         }
         var lo = minEle - 15;
         var hi = maxEle + 15;
+        hi = (hi - lo < MIN_SPAN) ? lo + MIN_SPAN : hi;
         ys = new [count] as Array<Number>;
         for (var i = 0; i < count; i++) {
             ys[i] = h - (ele[i] - lo) * h / (hi - lo);

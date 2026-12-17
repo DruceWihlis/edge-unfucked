@@ -48,3 +48,17 @@ function testShapeKeepsShortSteepPiece(logger as Test.Logger) as Boolean {
     Test.assertMessage(sh.cols[0] == 0 && sh.cols[11] == 0, "flat ends are green");
     return true;
 }
+
+// 40 m of relief stays low (the graphic stands for 200 m at least), no relief at all is a thin strip; from 170 m on the height is filled as before.
+(:test)
+function testShapeFlatRouteLooksFlat(logger as Test.Logger) as Boolean {
+    var sh = new RouteShape();
+    sh.profileH = 200;   // 1 px = 1 m at the minimum span
+    Test.assertMessage(sh.load("e1;4;DIDwDIDI", 60000), "40 m loads");
+    Test.assertMessage(sh.ys[0] == 185 && sh.ys[1] == 145, "40 m of relief = 40 px of 200");
+    Test.assertMessage(sh.minEle == 0 && sh.maxEle == 40, "lowest / highest stay the real ones");
+    Test.assertMessage(sh.load("e1;4;DIDIDIDI", 60000) && sh.ys[0] == 185 && sh.ys[3] == 185, "perfectly flat");
+    Test.assertMessage(sh.load("e1;4;DIFyDIDI", 60000) && sh.ys[0] == 185 && sh.ys[1] == 15, "170 m: full height");
+    Test.assertMessage(sh.load("e1;4;DIJYDIDI", 60000) && sh.ys[0] == 194 && sh.ys[1] == 7, "400 m: as before");
+    return true;
+}

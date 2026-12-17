@@ -170,7 +170,7 @@ Want it on your 840? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Docs
 
-[Field guide](docs/features.md) · [Development](docs/development.md) · [Design principles](docs/design-principles.md) ·
+[Field guide](docs/features.md) · [Edge cases](docs/edge-cases.md) · [Development](docs/development.md) · [Design principles](docs/design-principles.md) ·
 [Garmin platform notes](docs/platform-notes.md) · [Server](server/README.md) · [Roadmap](docs/roadmap.md)
 
 ## License

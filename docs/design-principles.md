@@ -114,6 +114,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     segments of 144 px; the screen you are on is filled; tap zone = the strip above the graphic, split at x 168 / 312). The graphic of all three screens (route profile, climb wedges, one climb)
     stands in one box, y 98..340 (`RouteLayout.PROFILE_TOP` / `PROFILE_H`), with the same base line; the route profile and
     the wedges also share the x axis (0..480), so the rider line stays put. Only what is under the box changes.
+    The route profile stands for at least 200 m of height (`RouteShape.MIN_SPAN`): a flat route must look flat. Rare situations: [edge-cases.md](edge-cases.md).
 21. **Surface = colour + hatching, never grey on grey.** asphalt ultramarine `0x3d5cff`, cobbles orchid `0xb47cff`,
     gravel peach `0xe8a58a`, trail rust `0xc0612b`, unknown hatched grey. A band 10 px high under the profile (same x axis
     as the profile, 8 px black above it) shows the whole route. The SURFACE strip (30 px, always a 20 km scale from the

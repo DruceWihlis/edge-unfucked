@@ -4,7 +4,7 @@
 synthetic_40km.gpx: ~40 km winding gravel loop, two big climbs, rolling bumps, noisy elevation (+-1.5 m, like a
 barometer/DEM export) and uneven point spacing. The noise-free ("true") ascent is written into the GPX metadata.
 demo.gpx: ~47 km / ~900 m fictional ride starting in central Girona, several climbs and one main climb. It is the
-default route of demo builds (make demo-*). Deterministic: same file on every run.
+default route of demo builds (make demo-*). flat_70km.gpx: a river-valley road with 40 m between its lowest and highest point, no climb. Deterministic: same file on every run.
 """
 import math
 import os
@@ -34,6 +34,14 @@ def demo_elevation(km):
     e += 120 * smoothstep(km, 36, 39) - 100 * smoothstep(km, 40, 42.5)        # late climb
     e += 70 * smoothstep(km, 43, 45) - 80 * smoothstep(km, 45.5, 47)          # last bump, drop to the finish
     e += 3 * math.sin(km * 2.3) + 2 * math.sin(km * 6.1)                      # rolling bumps
+    return e
+
+
+def valley_elevation(km):
+    t = 2 * math.pi * km / 70
+    e = 24 + 13 * math.sin(t * 1.1 - 1.26) + 5 * math.sin(t * 6.3 + 1) + 2.2 * math.sin(t * 17 + 2) + math.sin(t * 41)
+    for at, h in ((9.2, 6), (22.6, 7), (41.5, -5), (58.3, 7)):                # bridges and an underpass
+        e += h * math.exp(-((km - at) / 0.17) ** 2)
     return e
 
 
@@ -85,6 +93,8 @@ def main():
     pts, clean = route(47, demo_elevation, 0.5, 7, start=(41.98, 2.82))
     write("demo.gpx", pts,
           "Synthetic demo ride, noise-free ascent approx %d m (fictional line, not a real route)" % round(clean_ascent(clean)))
+    pts, clean = route(70, valley_elevation, 0.0, 3)
+    write("flat_70km.gpx", pts[::3], "Synthetic valley road, 40 m between the lowest and the highest point, no climb")
     print("done")
 
 

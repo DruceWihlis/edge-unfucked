@@ -46,7 +46,7 @@ black again.
 <img src="images/route.png" height="400" alt="Route screen">
 
 The bar at the top switches between the whole route, the list of climbs and one climb, see [Climbs](#climbs). A route without
-climbs has no bar.
+climbs has no bar ([edge cases](edge-cases.md)).
 
 **Profile colours** (the ridden part is grey, the dashed line is you):
 
