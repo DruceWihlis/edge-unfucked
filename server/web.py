@@ -101,7 +101,7 @@ def page(nonce, body, script="", title="Edge Unfucked"):
 
 
 HEAD = '<h1>Edge <b>Unfucked</b></h1>'
-FOOT = '<footer><a href="/privacy">Privacy</a> &middot; 0.3.0<middot; 0.4.0</footer>'
+FOOT = '<footer><a href="/privacy">Privacy</a> &middot; 0.5.0</footer>'
 
 
 EDGE_NOTE = ('<div class="note" id="edge" hidden><p><b>Connect this Edge</b></p><div id="edgecode"></div>'
@@ -156,7 +156,7 @@ def routes_page(nonce, routes, connected=False, uploaded=False, own=()):
 def privacy_page(nonce):
     body = (HEAD + "<h2>Privacy</h2>"
             "<p>This service stores only what is needed to show your routes on your Edge: the name you give a route (or its "
-            "file name), and a computed summary of it (length, climbing, elevation shape, and a rough 49-point outline of "
+            "file name), and a computed summary of it (length, climbing, elevation shape, climbs, and a rough 49-point outline of "
             "the path). The GPX file itself is never stored.</p>"
             "<p>Your Edge and your browser are tied together by a pairing code, with no account, e-mail or password. "
             "Tokens are stored only as hashes. Anyone with the token on your Edge or the cookie in your browser can see "

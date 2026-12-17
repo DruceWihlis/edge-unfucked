@@ -2,13 +2,14 @@
 
 What every number, colour and arrow means.
 
-[Bottom row](#bottom-row-all-three-screens) · [Route](#route) · [Heart](#heart) · [Day & ride](#day--ride)
+[Bottom row](#bottom-row-all-three-screens) · [Off route](#off-route-all-three-screens) · [Route](#route) ([checklist](#the-checklist), [climbs](#climbs)) ·
+[Heart](#heart) · [Day & ride](#day--ride)
 
 ## Bottom row (all three screens)
 
 | What | Meaning |
 |---|---|
-| **14:24** | Clock, always 24 h. |
+| **13:51** | Clock, always 24 h. |
 | Weather icon, **12°** | Now, from the forecast your phone syncs to the Edge. |
 | **8-15°** | Today's low and high. |
 | Arrow + **28** | Wind, km/h. See below. |
@@ -29,17 +30,23 @@ Up is where you are heading; the arrow points where the wind **blows to**. Down 
 The colour counts only the part of the wind along your direction, and stays until that part drops below 6 km/h, so it
 does not blink. A ring instead of an arrow: no heading yet (you have not moved). It is a forecast, not a sensor.
 
+## Off route (all three screens)
+
+<img src="images/readme-off-route.png" width="720" alt="Route, Heart and Day & ride while off route">
+
+Off the course, also on the way to its start, all three screens turn **brown** <img src="images/swatches/off-route.png" width="24" height="10" alt=""> with a yellow <img src="images/swatches/yellow.png" width="24" height="10" alt=""> **OFF ROUTE** label at the
+top and a thin yellow line at the top and the bottom. Nothing is covered and nothing moves. Back on the course the screens are
+black again.
+
+- On Route the profile stays and your position freezes where you left. TO GO and TO CLIMB turn grey with a `~`: estimates.
+- While the ride is paused the yellow lines are hidden, because Garmin draws its own frame there.
+
 ## Route
 
 <img src="images/route.png" height="400" alt="Route screen">
 
-Whenever you are off the course (also on the way to the route start) all three screens turn brown, with a yellow <img src="images/swatches/yellow.png" width="24" height="10" alt=""> **OFF ROUTE** label at the top and thin yellow lines at the top and bottom edge (the lines go away while the ride is paused, when Garmin draws its own frame). While the Route field waits for the server (pairing, your GPX) it checks every ~10 s by itself, so a freshly uploaded route should arrive within seconds (not yet verified on a real Edge; Garmin's background check, once every 5 minutes, is the fallback). The checklist says "waiting" / "checking".
-
-**Settings** (stuck with an old route? Cannot reach the QR because a route is matched?): on the Edge, Connect IQ Data Fields >
-Unf\*cked: Route > **Settings**. **Reset Unf\*cked route data** deletes the stored routes, pairing info and setup
-acknowledgements on the Edge (the device token stays, the server still knows the Edge), drops the current match and asks the
-server at once for a fresh code and the current route list. Uploading the same GPX again on the site is enough to refresh a
-matched route: the newest copy with the same name and length supplies all its data (profile, elevation, surface, climbs).
+The bar at the top switches between the whole route, the list of climbs and one climb, see [Climbs](#climbs). A route without
+climbs has no bar.
 
 **Profile colours** (the ridden part is grey, the dashed line is you):
 
@@ -51,9 +58,9 @@ matched route: the newest copy with the same name and length supplies all its da
 
 | | |
 |---|---|
-| **49% done** | Your position along the route, not the odometer. |
+| **30% done** | Your position along the route, not the odometer. |
 | **▲563 ▼96 m** | The **highest and lowest point** of the route, not climbing totals. |
-| **~1h 27m left** | Time to the estimated finish. |
+| **~2h 0m left** | Time to the estimated finish. |
 
 **Without server data** (a Garmin course is loaded but no uploaded route matches, or you tapped Skip) there is no
 half-way state: no bar, no "% done", no surface, only one grey line, **Tap to add elevation & surface**. Tap it
@@ -61,7 +68,8 @@ to open the QR and add the route; with the route you get elevation and surface t
 
 <img src="images/route-no-data.png" height="400" alt="Route screen without server data">
 
-**TO GO / TO CLIMB** turn grey <img src="images/swatches/grey.png" width="24" height="10" alt=""> with a `~` when you are off the route: then they are estimates.
+**TO GO / TO CLIMB:** distance and climbing left; under them what you have ridden and climbed. Grey <img src="images/swatches/grey.png" width="24" height="10" alt=""> with a `~` = estimates,
+because you are off the route or not on it yet.
 
 **Surface** (needs the route server, same pairing as the profile): a 10 px band under the profile shows the whole route,
 and **SURFACE** the next 20 km from you: the length in km inside each part (the rest of the current one), the name
@@ -72,26 +80,68 @@ the strip. Without surface data for the route the band and SURFACE are simply no
 |:---:|:---:|:---:|:---:|:---:|
 | asphalt | cobbles | gravel | trail | unknown |
 
+### The checklist
+
+<img src="images/checklist.png" height="400" alt="Checklist on the Edge"> <img src="images/setup.png" height="400" alt="QR code on the Edge">
+
+A course is running and its profile is not here yet: three steps say what is missing. Cyan <img src="images/swatches/cyan.png" width="24" height="10" alt=""> = done, the blinking white one is
+the current step, the grey text says why.
+
+| Step | Text | What to do |
+|---|---|---|
+| **Phone** | not connected | Turn on Bluetooth, open Garmin Connect |
+| **Route** | not selected | Start a course on the Edge |
+| | waiting for GPS | Go outside |
+| | loading | Wait, the Edge is loading the course |
+| **Elevation** | loading | Wait, the Edge is asking the server |
+| | tap for QR | Tap, scan the QR and add the GPX of this route |
+| | waiting for GPX | You tapped **Done**; the Edge is waiting for the file |
+| | no server | The server did not answer. The Edge tries again every 30 seconds |
+
+A tap anywhere on the list opens the QR. The same QR pairs the Edge and adds the GPX.
+
+While the page is open the Edge asks the server every ~10 seconds, so a fresh upload should arrive within seconds (the
+fallback is Garmin's background check, once every 5 minutes). **The phone is only needed to fetch a route.** A route that is on
+the Edge opens without it, with its climbs and surface, also after a restart. The list goes back to **Phone** only when there is
+no profile on screen and the phone has been gone for 5 seconds.
+
 ### Climbs
 
-A route with climbs (the server finds them: at least 80 m of gain, 500 m long, 3 % average) gets a full-width tab bar at the top of the Route screen, **ROUTE | 10 CLIMBS | #5**, the screen you are on filled (it is the same
-on the climb screen and the list). Tap the strip above the graphic: left = the whole route, middle = the list of all climbs, right =
-one climb (the one you are on, else the next; **#k** names it). A route without climbs has no bar. The wedges of the list have a short slope
-on the right. From 300 m before a climb until 200 m after its top the climb screen
-comes up by itself; a tap on ROUTE sends it away for that climb only. It never switches by itself off route or before the start.
+<img src="images/climb.png" height="400" alt="The climb you are on"> <img src="images/climb-ahead.png" height="400" alt="A climb ahead"> <img src="images/climbs-list.png" height="400" alt="List of climbs">
 
-<img src="images/climb.png" height="400" alt="Climb screen"> <img src="images/climbs-list.png" height="400" alt="List of climbs">
+The server finds the climbs: at least 80 m of gain, 500 m long, 3 % on average. The bar at the top is the same on all three
+screens, the one you are on is filled. The whole strip above the graphic is the button, so it works with gloves:
 
-**One climb:** its profile in the grade colours (same as the route profile: <img src="images/swatches/grade-green.png" width="24" height="10" alt=""> green, <img src="images/swatches/grade-lime.png" width="24" height="10" alt=""> lime, <img src="images/swatches/grade-yellow.png" width="24" height="10" alt=""> yellow, <img src="images/swatches/grade-orange.png" width="24" height="10" alt=""> orange, <img src="images/swatches/grade-red.png" width="24" height="10" alt=""> red, <img src="images/swatches/grade-pink.png" width="24" height="10" alt=""> pink),
-the ridden part grey, you are the dashed line. Under it, left, **33% climbed** (of its height, not its length) (or **300 m to start** / **49.0 km to start** / **done**), right, the
-climb's length and gain. A climb you are not riding shows **LENGTH** and **GAIN** big and its average and maximum grade on the right.
-On the climb you get **TO TOP** (km) and **GAIN LEFT** (m). **GRADE** is a strip of the next 2 km of the climb like SURFACE on Route:
-one piece per part of the climb in its grade colour, the grade in % inside; the first piece is the part you are in (the grade right now).
-Where the climb goes on, the right end fades out; where the top is inside the 2 km, the strip ends there and a white flag follows.
+| ROUTE | 10 CLIMBS | #5 |
+|:---:|:---:|:---:|
+| the whole route | the list of all climbs | one climb: the one you are on, else the next |
 
-**All climbs:** the whole route with every climb as a wedge (height = gain, colour = average grade, done ones grey), then one row per
-climb: number, distance to its start, length, gain, average grade. Done climbs are grey with **done**, the climb you are on is outlined
-with **now**. A tap on a row opens that climb. With more than 4 climbs, **UP** and **DOWN** page the list (a dimmed button has nothing more that way).
+**By itself:** the climb screen comes up 300 m before a climb and goes away 200 m after its top. A tap on ROUTE sends it away
+for that climb only. It never comes up off route or before the start.
+
+**On a climb** (left picture)
+- The profile of the climb in the [grade colours](#route), the ridden part grey, you are the dashed line.
+- **33% climbed**: of its height, not its length. On the right its full length and gain.
+- **TO TOP** (km) and **GAIN LEFT** (m).
+- **GRADE**: the next 2 km of the climb, one piece per part, the grade in % inside. The first piece is where you are now. Where the
+  climb goes on, the strip fades out; where it ends, a white flag marks the top.
+
+**A climb ahead** (middle picture): how far it is to the start, its average and maximum grade, **LENGTH** and **GAIN**.
+
+**The list** (right picture)
+- The whole route with every climb as a wedge: the higher, the more gain; the colour is the average grade; done ones are grey. You are
+  the dashed line.
+- One row per climb: distance to its start, length, gain, average grade. The climb you are on is outlined and says **now**, a done one is
+  grey and says **done**.
+- Tap a row to open that climb. With more than 4 climbs, **UP** and **DOWN** turn the pages.
+
+### Route settings
+
+Stuck with an old route, or a matched route hides the QR? On the Edge: Connect IQ Data Fields > Unf\*cked: Route >
+**Settings** > **Reset Unf\*cked route data**. It deletes the stored routes and the pairing info on the Edge and asks the server
+at once for a fresh code and your current routes. The server still knows your Edge.
+
+Changed the GPX? Upload it again: the newest copy with the same name and length replaces all its data on the Edge.
 
 ### Estimated finish
 

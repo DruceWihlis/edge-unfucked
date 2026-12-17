@@ -1,6 +1,6 @@
 # Roadmap
 
-Done so far: Route, Heart Rate and Daylight (now "Day & ride") in the Connect IQ Store; elevation profile through QR
+Done so far: climbs on Route (found by the server: list, one screen per climb, opens by itself); Route, Heart Rate and Daylight (now "Day & ride") in the Connect IQ Store; elevation profile through QR
 pairing; surface band + SURFACE strip on Route (server: FOSSGIS Valhalla, Overpass fallback); foreground route polling
 (route within seconds, to be confirmed on a real Edge); three redesigned screens; wind, rain and temperature on every
 screen; Edge battery at the finish on Day & ride (setting "Show battery"); [field guide](features.md).
@@ -13,8 +13,6 @@ Next:
 - Pairing without the QR.
 - Smoother profile drawing on the 16-bit display.
 - Upload by route link instead of a GPX file.
-- New data, in this order:
-  1. Own ClimbPro: climbs found on the server, current climb on the Edge (Climbfinder / Karoo style).
 - Batteries screen: one page with the battery of everything the Edge sees (the Edge, power meter, heart rate strap,
   radar / lights, shifting, tyre pressure; phone, watch, inReach, headphones if reachable). First check what the SDK
   can read: ANT+ sensors give a coarse status (good / low / critical) through the common battery page; phone and
