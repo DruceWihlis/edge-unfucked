@@ -20,10 +20,11 @@ module FgPoll {
 
     // Is the field waiting for data the server may have? Unpaired: for the pairing (the code on screen / the first reply).
     // Paired: only without a matched route and only while a route is missing: none stored yet, a QR was closed with Done
-    // a moment ago, or the rider is away from the course with nothing matching it. courseSkip = the rider skipped this course. surfWait = the matched route still waits for its
+    // a moment ago, or the rider is away from the course with nothing matching it. courseSkip = the rider skipped this course. qrOpen = the setup screen is up and has no code to show yet: ask at once,
+    // whatever is stored. surfWait = the matched route still waits for its
     // surface (see surfaceWait): the poll goes on after the match until it arrives.
     function wanted(urlSet as Boolean, allowed as Boolean, paired as Boolean, matched as Boolean, nRoutes as Number,
-                    uploadWaiting as Boolean, awayNoMatch as Boolean, courseSkip as Boolean, surfWait as Boolean) as Boolean {
+                    uploadWaiting as Boolean, awayNoMatch as Boolean, courseSkip as Boolean, surfWait as Boolean, qrOpen as Boolean) as Boolean {
         if (!urlSet || !allowed) {
             return false;
         }
@@ -32,6 +33,9 @@ module FgPoll {
         }
         if (matched) {
             return surfWait;
+        }
+        if (qrOpen) {
+            return true;
         }
         if (courseSkip) {
             return false;

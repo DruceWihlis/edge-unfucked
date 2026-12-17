@@ -160,21 +160,22 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     the window open) the **checklist**. Paired always wins over an earlier Skip. A paired
     rider's Skip (`SetupModel.courseSkip`, memory only, nothing stored, fetching goes on) comes before all of these; it is
     cleared by a tap on the area, Done, a matched route and the end of the course (`RouteView.endCourse`).
-    The checklist has four fixed rows (44 px pitch, l23, x 24..456) with fixed left words in every state: Phone, Pairing,
-    Elevation, Route (our data is "elevation"; "route" is Garmin's course). A filled cyan dot alone means OK (no "OK" text).
-    The first row not done is current (blinking dot, white text). The grey text at the right end (SAFE_R) shows only on
-    the current row and on the grey phone row, and says why: Phone "not connected"; Pairing "tap for QR" while a code is
-    known (not after Done), the countdown / "checking" after Done, "getting code", "no server" after a failed fetch;
-    Elevation "tap for QR", the countdown after Done (the later of the pairing Done and the QR Done, 10 min), "no server";
-    Route "not started", "waiting for GPS", "loading", "checking". A tap opens the QR screen whatever the right text says
-    (`Steps.tappable`, also when paired). What is stored is enough: paired with profiles stored makes Route current and a
-    missing phone only greys row 1, except when this course's elevation is missing (`Steps.missing`: server, paired, course
-    active, GPS, Edge ready, away from the course, nothing matched): stored profiles do not count then and the current
-    step is Phone (an upload needs it), else Elevation (`Steps.currentFor`, pure, tested). The stored count is not shown.
-    While the field waits for the server (pairing, a route) it asks by itself every 10 s (30 s after a failure) from the
-    foreground (`app/pairing/FgPoll.mc`, `RouteFetcher.mc`): the status word is then "waiting" between tries and
-    "checking" while a request is out, never a 5 min countdown (it would be wrong). Without the poll (demo builds, nothing
-    awaited) the background event is the only check and the countdown shows the 5 min platform limit. Skip and
+    The checklist has three fixed rows (44 px pitch, l23, x 24..456, centred in the area) with fixed left words in every
+    state: Phone, Route, Elevation (our data is "elevation"; "route" is Garmin's course; the same QR pairs the Edge and adds
+    the GPX, so there is no Pairing row). A filled cyan dot alone means OK (no "OK" text). The first thing missing is
+    current (blinking dot, white text), pure `Steps.currentFor`: no phone = Phone (a stored route still matches without it);
+    else Route until the Edge knows the course and where we are (`RouteView._edge`: course active, position known, a
+    distance reported; latched, it stays when the values flicker); then Elevation. With the phone there the step never goes
+    back. A phone that was there counts as gone only after 5 s away in a row (`Steps.listPhone`; the QR screen and the
+    fetching use the real value). The grey text at the right end (SAFE_R) shows only on the current row, seven texts in all:
+    Phone "not connected"; Route "not selected" (no course), "waiting for GPS", "loading"; Elevation "no server" after a
+    failed fetch, "waiting for GPX" within 10 min of Done, then not paired: "tap for QR" with a fresh code else "loading";
+    paired: "loading" until the server has answered since the Edge became ready (`_asked`, and the new routes matched),
+    else "tap for QR". A tap opens the QR screen whatever the right text says (`Steps.tappable`, also when paired).
+    While the field waits for the server (pairing, a route, the Edge ready but the server not asked yet, or the QR screen
+    open without a code) it asks by itself every 10 s (30 s after a failure) from the foreground
+    (`app/pairing/FgPoll.mc`, `RouteFetcher.mc`); a tap that opens the QR asks at once (`RouteApp.pollNow`). The QR screen
+    never shows a failure older than the field's start or its last reopen. Skip and
     Done never claim success: Done only means "I scanned it, continue in the background" and fetching goes on for 1 h. The pairing rules are pure functions in `app/pairing/SetupLogic.mc`, the checklist in
     `app/pairing/Steps.mc`, both unit tested.
 30. **Looks like the product.** Black, Barlow, the accent cyan for the caption, white main text, one grey for the rest;
@@ -182,7 +183,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 30a. **Never offer a dead code.** The Edge stores the time of the last successful reply with the pairing info (`su` "at").
     A cached code and QR are shown only while that reply is at most 360 s old (`SetupLogic.codeFresh`), or a reply came in
     this run and fetches go on; an old entry without the time or a clock set backwards counts as stale. Otherwise the code
-    is unknown: the existing waiting states show, the Pairing row says "getting code", and Skip is full width. A code on
+    is unknown: the existing waiting states show, the Elevation row says "loading", and Skip is full width. A code on
     screen that goes stale disappears the same way; only a fresh code counts as seen. `paired` from the cache stays trusted.
     The server sends the QR (and the current unused code) also to a paired Edge; the same rule applies to it.
 31. **QR for scanning, code as a backup.** Black modules on a white square with a quiet zone of 4 modules and an integer
@@ -205,7 +206,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     false so Garmin's page controls keep working.
 33. **Never log secrets or places.** No device token, pairing code, position or course name in any log line of a normal
     build. Normal builds print one line per state change and per fetch result: `EU t=<epoch> <event> code=<HTTP/CIQ
-    code or -> phone=<0|1>`, `start` at launch and `step-<phone|pair|routes|match>` for each change of the current
+    code or -> phone=<0|1>`, `start` at launch and `step-<phone|match|routes>` for each change of the current
     checklist step.
 
 ## Day & ride screen

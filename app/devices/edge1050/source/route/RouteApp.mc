@@ -173,6 +173,16 @@ class RouteApp extends Application.AppBase {
     (:demo)
     function kickFetch() as Void {}
 
+    // The QR screen was opened by a tap: the next pollTick(true) asks at once (a request in flight is left alone).
+    (:nodemo)
+    function pollNow() as Void {
+        _lastAt = null;
+        _fails = 0;
+    }
+
+    (:demo)
+    function pollNow() as Void {}
+
     (:demo)
     function pollTick(wanted as Boolean) as Void {}
 

@@ -291,26 +291,34 @@ function testViewTable(logger as Test.Logger) as Boolean {
 (:test)
 function testStepRows(logger as Test.Logger) as Boolean {
     var ph = Steps.STEP_PHONE;
-    var pr = Steps.STEP_PAIR;
     var rt = Steps.STEP_ROUTES;
     var mt = Steps.STEP_MATCH;
-    // current step = first one not done; stored data is enough
-    Test.assertEqualMessage(Steps.current(false, false, 0), ph, "no phone");
-    Test.assertEqualMessage(Steps.current(true, false, 0), pr, "phone, not paired");
-    Test.assertEqualMessage(Steps.current(true, true, 0), rt, "paired, no routes");
-    Test.assertEqualMessage(Steps.current(true, true, 2), mt, "routes received");
-    Test.assertEqualMessage(Steps.current(false, true, 2), mt, "paired with routes: the phone may go away");
-    Test.assertEqualMessage(Steps.current(false, true, 0), ph, "paired, no routes, no phone: wait for it");
+    // current step: the first thing missing, paired or not
+    var c = new Steps.StepCtx();
+    c.phone = false;
+    Test.assertEqualMessage(Steps.currentFor(c), ph, "no phone");
+    c.paired = true;
+    c.edge = true;
+    Test.assertEqualMessage(Steps.currentFor(c), ph, "no phone, paired, Edge ready: still Phone");
+    c.phone = true;
+    Test.assertEqualMessage(Steps.currentFor(c), rt, "phone back: Elevation");
+    c.edge = false;
+    Test.assertEqualMessage(Steps.currentFor(c), mt, "Edge not ready: Route");
+    c.paired = false;
+    Test.assertEqualMessage(Steps.currentFor(c), mt, "not paired: Route as well");
     // row states
-    Test.assertEqualMessage(Steps.rowState(0, pr, true), Steps.ROW_DONE, "before the current one");
-    Test.assertEqualMessage(Steps.rowState(1, pr, true), Steps.ROW_CUR, "the current one");
-    Test.assertEqualMessage(Steps.rowState(3, pr, true), Steps.ROW_PENDING, "after it");
-    Test.assertEqualMessage(Steps.rowState(0, mt, false), Steps.ROW_OFF, "phone gone but stored data enough: grey, not done");
-    Test.assertEqualMessage(Steps.rowState(1, mt, false), Steps.ROW_DONE, "paired stays done");
-    Test.assertEqualMessage(Steps.stepName(ph) + Steps.stepName(pr) + Steps.stepName(rt) + Steps.stepName(mt), "phonepairroutesmatch", "log names");
+    Test.assertEqualMessage(Steps.rowState(0, mt), Steps.ROW_DONE, "before the current one");
+    Test.assertEqualMessage(Steps.rowState(1, mt), Steps.ROW_CUR, "the current one");
+    Test.assertEqualMessage(Steps.rowState(2, mt), Steps.ROW_PENDING, "after it");
+    Test.assertEqualMessage(Steps.rowState(1, ph), Steps.ROW_PENDING, "no phone: the rest is pending");
+    Test.assertEqualMessage(Steps.stepName(ph) + Steps.stepName(mt) + Steps.stepName(rt), "phonematchroutes", "log names");
     // left texts: one fixed word per row in every state
-    Test.assertEqualMessage(Steps.rowName(ph) + "/" + Steps.rowName(pr) + "/" + Steps.rowName(rt) + "/" + Steps.rowName(mt),
-                            "Phone/Pairing/Elevation/Route", "fixed words");
+    Test.assertEqualMessage(Steps.rowName(0) + "/" + Steps.rowName(1) + "/" + Steps.rowName(2), "Phone/Route/Elevation", "fixed words");
+    // the phone dropout grace: 5 s after it was last seen
+    Test.assertMessage(Steps.listPhone(true, null, 100), "there");
+    Test.assertMessage(!Steps.listPhone(false, null, 100), "never there: no grace at the start");
+    Test.assertMessage(Steps.listPhone(false, 1000, 5999), "gone 4.999 s: still counts");
+    Test.assertMessage(!Steps.listPhone(false, 1000, 6000), "gone 5 s: gone");
     return true;
 }
 
@@ -319,58 +327,45 @@ function testStepMatchAndRight(logger as Test.Logger) as Boolean {
     var c = new Steps.StepCtx();
     c.active = true;
     c.hasPos = true;
-    c.ready = true;
     var cur = Steps.ROW_CUR;
     var ph = Steps.STEP_PHONE;
-    var pr = Steps.STEP_PAIR;
     var rt = Steps.STEP_ROUTES;
     var mt = Steps.STEP_MATCH;
-    // Phone
-    Test.assertEqualMessage(Steps.rightText(ph, cur, c, true, 130), "not connected", "phone, current");
-    Test.assertEqualMessage(Steps.rightText(ph, Steps.ROW_OFF, c, true, 130), "not connected", "phone, grey (stored data is enough)");
-    Test.assertEqualMessage(Steps.rightText(ph, Steps.ROW_DONE, c, true, 130), "", "phone, done: empty");
-    // Pairing
-    Test.assertEqualMessage(Steps.rightText(pr, cur, c, false, 130), "getting code", "no code yet");
-    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "getting code", "no code yet, scheduled");
+    Test.assertEqualMessage(Steps.rightText(ph, cur, c), "not connected", "phone, current");
+    Test.assertEqualMessage(Steps.rightText(ph, Steps.ROW_DONE, c), "", "phone, done: empty");
+    // Elevation, not paired (the QR pairs and adds the GPX)
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "loading", "no code yet");
     c.code = true;
-    c.ack = SetupLogic.ACK_SEEN;
-    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "tap for QR", "code known");
-    Test.assertEqualMessage(Steps.rightText(pr, cur, c, false, 130), "tap for QR", "code known, nothing scheduled");
-    c.ack = SetupLogic.ACK_DONE;
-    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "2:10 to check", "after Done: the countdown");
-    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 0), "checking", "after Done at 0");
-    Test.assertEqualMessage(Steps.rightText(pr, cur, c, false, 130), "tap for QR", "after Done, nothing scheduled");
-    c.code = false;
-    Test.assertEqualMessage(Steps.rightText(pr, cur, c, false, 130), "getting code", "after Done, no code, nothing scheduled");
-    c.code = true;
-    c.failed = true;
-    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "no server", "pairing, failed fetch");
-    c.failed = false;
-    Test.assertEqualMessage(Steps.rightText(pr, Steps.ROW_DONE, c, true, 130), "", "done row: empty");
-    Test.assertEqualMessage(Steps.rightText(pr, Steps.ROW_PENDING, c, true, 130), "", "pending row: empty");
-    // Elevation
-    c.ack = SetupLogic.ACK_NONE;
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 272), "tap for QR", "elevation: tap for QR, not the countdown");
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c, false, 272), "tap for QR", "elevation, nothing scheduled");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "tap for QR", "fresh code");
     c.waiting = true;
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 272), "4:32 to check", "elevation after Done: countdown");
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 0), "checking", "elevation after Done at 0");
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c, false, 272), "tap for QR", "after Done, nothing scheduled");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "waiting for GPX", "after Done");
     c.failed = true;
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 272), "no server", "elevation, failed fetch beats waiting");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "no server", "failed fetch beats waiting");
     c.failed = false;
     c.waiting = false;
-    Test.assertEqualMessage(Steps.rightText(rt, Steps.ROW_DONE, c, true, 272), "", "done row: empty");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "tap for QR", "Done older than 10 min: the code again");
+    c.code = false;
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "loading", "Done older than 10 min, no code");
+    Test.assertEqualMessage(Steps.rightText(rt, Steps.ROW_PENDING, c), "", "pending row: empty");
+    // Elevation, paired
+    c.paired = true;
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "loading", "the server has not been asked yet");
+    c.asked = true;
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "tap for QR", "asked");
+    c.waiting = true;
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "waiting for GPX", "paired, after Done");
+    c.failed = true;
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "no server", "failed fetch beats waiting");
+    c.failed = false;
+    c.waiting = false;
+    Test.assertEqualMessage(Steps.rightText(rt, Steps.ROW_DONE, c), "", "done row: empty");
     // Route
-    Test.assertEqualMessage(Steps.rightText(mt, cur, c, true, 130), "checking", "matching");
-    c.ready = false;
-    Test.assertEqualMessage(Steps.rightText(mt, cur, c, true, 130), "loading", "Edge not ready");
+    Test.assertEqualMessage(Steps.rightText(mt, cur, c), "loading", "position known, Edge not ready");
     c.hasPos = false;
-    Test.assertEqualMessage(Steps.rightText(mt, cur, c, true, 130), "waiting for GPS", "no GPS");
+    Test.assertEqualMessage(Steps.rightText(mt, cur, c), "waiting for GPS", "no GPS");
     c.active = false;
-    Test.assertEqualMessage(Steps.rightText(mt, cur, c, true, 130), "not started", "no course");
-    Test.assertEqualMessage(Steps.rightText(mt, Steps.ROW_PENDING, c, true, 130), "", "pending: empty");
-    Test.assertEqualMessage(Steps.eta(true, 130), "2:10 to check", "eta");
+    Test.assertEqualMessage(Steps.rightText(mt, cur, c), "not selected", "no course");
+    Test.assertEqualMessage(Steps.rightText(mt, Steps.ROW_PENDING, c), "", "pending: empty");
     return true;
 }
 
@@ -635,14 +630,15 @@ function testModelLoadsCodeOnlyWhenFresh(logger as Test.Logger) as Boolean {
         Test.assertEqualMessage(m.state(), want ? 2 : 0, "state, case " + i.format("%d"));
         var c = new Steps.StepCtx();
         c.code = m.hasCode();
-        Test.assertEqualMessage(Steps.rightText(Steps.STEP_PAIR, Steps.ROW_CUR, c, false, 0),
-                                want ? "tap for QR" : "getting code", "pairing right text, case " + i.format("%d"));
+        Test.assertEqualMessage(Steps.rightText(Steps.STEP_ROUTES, Steps.ROW_CUR, c),
+                                want ? "tap for QR" : "loading", "pairing right text, case " + i.format("%d"));
     }
     // stale code and a failed fetch: the setup screen says so; paired from the cache stays trusted
     SetupFx.clean();
     SetupFx.stash(now - 1000);
-    Application.Storage.setValue("net", {"at" => now - 20, "c" => -104});
     var f = new SetupModel(true);
+    f.load();
+    Application.Storage.setValue("net", {"at" => now - 20, "c" => -104});
     f.load();
     Test.assertEqualMessage(f.state(), 1, "stale code after a failed fetch: Couldn't reach the server");
     f.phone = false;
@@ -672,37 +668,74 @@ function testModelLoadsCodeOnlyWhenFresh(logger as Test.Logger) as Boolean {
     return true;
 }
 
-// What is missing for the course: the checklist ignores stored routes then. Pure table.
+// With the phone there the checklist only moves forward; a dropout under 5 s changes nothing, a longer one goes to Phone and back.
 (:test)
-function testMissingAndCurrentFor(logger as Test.Logger) as Boolean {
+function testCurrentNeverGoesBack(logger as Test.Logger) as Boolean {
     var c = new Steps.StepCtx();
-    c.url = true;
-    c.paired = true;
     c.active = true;
-    c.hasPos = true;
-    c.ready = true;
-    c.away = true;
-    c.nRoutes = 1;
-    Test.assertMessage(Steps.missing(c), "everything true: the course's GPX is missing");
-    Test.assertEqualMessage(Steps.currentFor(c), Steps.STEP_ROUTES, "ROUTES, although a route is stored");
-    c.phone = false;
-    Test.assertEqualMessage(Steps.currentFor(c), Steps.STEP_PHONE, "an upload needs the phone");
-    c.phone = true;
-    var flags = ["url", "paired", "active", "hasPos", "ready", "away"] as Array<String>;
-    for (var i = 0; i < 6; i++) {
-        var d = new Steps.StepCtx();
-        d.url = i != 0;
-        d.paired = i != 1;
-        d.active = i != 2;
-        d.hasPos = i != 3;
-        d.ready = i != 4;
-        d.away = i != 5;
-        d.nRoutes = 1;
-        Test.assertMessage(!Steps.missing(d), "not missing without " + flags[i]);
-        Test.assertEqualMessage(Steps.currentFor(d), Steps.current(d.phone, d.paired, d.nRoutes), "as before without " + flags[i]);
+    var seq = [[false, false, false], [true, false, false], [true, true, false], [true, true, true]] as Array<Array<Boolean>>;
+    var last = -1;
+    for (var i = 0; i < seq.size(); i++) {
+        c.hasPos = seq[i][0];
+        c.edge = seq[i][1];
+        c.asked = seq[i][2];
+        for (var pd = 0; pd < 2; pd++) {
+            c.paired = pd == 1;
+            var cur = Steps.currentFor(c);
+            Test.assertMessage(cur >= last, "never back, step " + i.format("%d"));
+            c.phone = false;
+            Test.assertEqualMessage(Steps.currentFor(c), Steps.STEP_PHONE, "no phone: Phone");
+            c.phone = true;
+            Test.assertEqualMessage(Steps.currentFor(c), cur, "phone back: the step it was at");
+        }
+        last = Steps.currentFor(c);
     }
-    c.away = false;
-    Test.assertEqualMessage(Steps.currentFor(c), Steps.STEP_MATCH, "on the course: MATCH");
+    // a dropout of 3 s and one of 8 s, through the grace function
+    var up = 1000;
+    Test.assertEqualMessage(Steps.listPhone(false, up, up + 3000), true, "3 s dropout: the list does not move");
+    Test.assertEqualMessage(Steps.listPhone(false, up, up + 8000), false, "8 s dropout: Phone");
+    // the incident: Route "waiting for GPS", then Elevation "loading", "tap for QR" only once asked
+    var d = new Steps.StepCtx();
+    d.paired = true;
+    d.active = true;
+    Test.assertEqualMessage(Steps.currentFor(d), Steps.STEP_MATCH, "no GPS: Route");
+    Test.assertEqualMessage(Steps.rightText(Steps.STEP_MATCH, Steps.ROW_CUR, d), "waiting for GPS", "Route: waiting for GPS");
+    d.hasPos = true;
+    d.edge = true;
+    Test.assertEqualMessage(Steps.currentFor(d), Steps.STEP_ROUTES, "Edge ready: Elevation");
+    Test.assertEqualMessage(Steps.rightText(Steps.STEP_ROUTES, Steps.ROW_CUR, d), "loading", "loading, never tap for QR before asked");
+    d.asked = true;
+    Test.assertEqualMessage(Steps.rightText(Steps.STEP_ROUTES, Steps.ROW_CUR, d), "tap for QR", "asked: tap for QR");
+    return true;
+}
+
+// A failure stored before the field started (or before the QR screen was reopened) is old news; a newer one counts.
+(:test)
+function testStaleFailureIgnored(logger as Test.Logger) as Boolean {
+    var now = Time.now().value();
+    SetupFx.clean();
+    Application.Storage.setValue("su", {"c" => null, "s" => "example.org", "q" => null, "p" => 1, "at" => now - 50});
+    Application.Storage.setValue("net", {"at" => now - 30, "c" => -104});
+    var m = new SetupModel(true);
+    m.load();
+    Test.assertMessage(!m.failed && m.errCode == null, "old failure at the start is ignored");
+    m.load();
+    Test.assertMessage(!m.failed, "still ignored on the next load");
+    Application.Storage.setValue("net", {"at" => now - 5, "c" => -300});
+    m.load();
+    Test.assertMessage(m.failed && m.errCode == -300, "a newer failure counts");
+    m.reopen(now);
+    Test.assertMessage(!m.failed && m.errCode == null, "reopen clears it");
+    m.load();
+    Test.assertMessage(!m.failed, "the same failure stays ignored after reopen");
+    Application.Storage.setValue("net", {"at" => now + 3, "c" => -104});
+    m.load();
+    Test.assertMessage(m.failed && m.errCode == -104, "a failure after reopen counts");
+    m.reopen(now);
+    Application.Storage.setValue("net", {"at" => now - 60, "c" => -300});
+    m.load();
+    Test.assertMessage(m.failed && m.errCode == -300, "also when the clock was set back");
+    SetupFx.clean();
     return true;
 }
 

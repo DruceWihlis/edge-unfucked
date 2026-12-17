@@ -1,7 +1,7 @@
 import Toybox.Lang;
 import Toybox.Test;
 
-// Unit tests of the foreground poll rules (FgPoll), the checklist status word while it runs, and the Off route pill.
+// Unit tests of the foreground poll rules (FgPoll), and the Off route label.
 
 (:test)
 function testFgPollSchedule(logger as Test.Logger) as Boolean {
@@ -29,20 +29,24 @@ function testFgPollSchedule(logger as Test.Logger) as Boolean {
 
 (:test)
 function testFgPollWanted(logger as Test.Logger) as Boolean {
-    // urlSet, allowed, paired, matched, nRoutes, uploadWaiting, awayNoMatch, courseSkip, surfWait
-    Test.assertEqualMessage(FgPoll.wanted(false, true, false, false, 0, false, false, false, false), false, "no server");
-    Test.assertEqualMessage(FgPoll.wanted(true, false, false, false, 0, false, false, false, false), false, "1 h window over");
-    Test.assertEqualMessage(FgPoll.wanted(true, true, false, false, 0, false, false, false, false), true, "waiting for the pairing");
-    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 0, false, false, false, false), true, "paired, no route yet");
-    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 2, false, false, false, false), false, "paired, routes stored, nothing awaited");
-    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 2, true, false, false, false), true, "after Done on the QR");
-    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 2, false, true, false, false), true, "away from the course, no match");
-    Test.assertEqualMessage(FgPoll.wanted(true, true, true, true, 0, true, true, false, false), false, "matched: stop");
-    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 0, true, true, true, false), false, "course skipped");
-    Test.assertEqualMessage(FgPoll.wanted(true, true, true, true, 2, false, false, false, true), true, "matched, surface pending: go on");
-    Test.assertEqualMessage(FgPoll.wanted(true, true, true, true, 2, false, false, false, false), false, "matched, surface there: stop");
-    Test.assertEqualMessage(FgPoll.wanted(true, false, true, true, 2, false, false, false, true), false, "1 h window over");
-    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 2, false, false, true, true), false, "course skipped");
+    // urlSet, allowed, paired, matched, nRoutes, uploadWaiting, awayNoMatch, courseSkip, surfWait, qrOpen
+    Test.assertEqualMessage(FgPoll.wanted(false, true, false, false, 0, false, false, false, false, false), false, "no server");
+    Test.assertEqualMessage(FgPoll.wanted(true, false, false, false, 0, false, false, false, false, false), false, "1 h window over");
+    Test.assertEqualMessage(FgPoll.wanted(true, true, false, false, 0, false, false, false, false, false), true, "waiting for the pairing");
+    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 0, false, false, false, false, false), true, "paired, no route yet");
+    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 2, false, false, false, false, false), false, "paired, routes stored, nothing awaited");
+    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 2, true, false, false, false, false), true, "after Done on the QR");
+    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 2, false, true, false, false, false), true, "away from the course, no match");
+    Test.assertEqualMessage(FgPoll.wanted(true, true, true, true, 0, true, true, false, false, false), false, "matched: stop");
+    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 0, true, true, true, false, false), false, "course skipped");
+    Test.assertEqualMessage(FgPoll.wanted(true, true, true, true, 2, false, false, false, true, false), true, "matched, surface pending: go on");
+    Test.assertEqualMessage(FgPoll.wanted(true, true, true, true, 2, false, false, false, false, false), false, "matched, surface there: stop");
+    Test.assertEqualMessage(FgPoll.wanted(true, false, true, true, 2, false, false, false, true, false), false, "1 h window over");
+    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 2, false, false, true, true, false), false, "course skipped");
+    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 2, false, false, false, false, true), true, "QR screen open without a code: ask, routes stored");
+    Test.assertEqualMessage(FgPoll.wanted(true, true, true, false, 2, false, false, true, false, true), true, "QR screen open, course skipped");
+    Test.assertEqualMessage(FgPoll.wanted(true, false, true, false, 2, false, false, false, false, true), false, "QR screen open, 1 h window over");
+    Test.assertEqualMessage(FgPoll.wanted(false, true, true, false, 2, false, false, false, false, true), false, "QR screen open, no server");
     return true;
 }
 
@@ -58,34 +62,14 @@ function testFgPollSurfaceWait(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function testStepsStatusWordWhilePolling(logger as Test.Logger) as Boolean {
-    var c = new Steps.StepCtx();
-    c.paired = true;
-    c.waiting = true;
-    c.phone = true;
-    var rt = Steps.STEP_ROUTES;
-    Test.assertEqualMessage(Steps.rightText(rt, Steps.ROW_CUR, c, true, 200), "3:20 to check", "background countdown");
-    c.poll = FgPoll.POLL_IDLE;
-    Test.assertEqualMessage(Steps.rightText(rt, Steps.ROW_CUR, c, true, 200), "waiting", "polling: no countdown");
-    c.poll = FgPoll.POLL_BUSY;
-    Test.assertEqualMessage(Steps.rightText(rt, Steps.ROW_CUR, c, true, 200), "checking", "request in flight");
-    c.waiting = false;
-    c.paired = false;
-    c.ack = SetupLogic.ACK_DONE;
-    c.poll = FgPoll.POLL_IDLE;
-    Test.assertEqualMessage(Steps.rightText(Steps.STEP_PAIR, Steps.ROW_CUR, c, true, 200), "waiting", "pairing after Done");
-    return true;
-}
-
-(:test)
 function testOffRoutePillOnEveryScreen(logger as Test.Logger) as Boolean {
     var m = new RideModel();
     m.offDist = 1800.0;
-    m.preStart = true;   // matched, the rider still rides to the route start: the pill shows as on the other screens
-    Test.assertMessage(m.offRoute(), "pill while riding to the route");
+    m.preStart = true;   // matched, the rider still rides to the route start: the label shows as on the other screens
+    Test.assertMessage(m.offRoute(), "label while riding to the route");
     m.preStart = false;
-    Test.assertMessage(m.offRoute(), "pill off the course");
+    Test.assertMessage(m.offRoute(), "label off the course");
     m.offDist = 0.0;
-    Test.assertMessage(!m.offRoute(), "no pill on the course");
+    Test.assertMessage(!m.offRoute(), "no label on the course");
     return true;
 }

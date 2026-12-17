@@ -35,6 +35,7 @@ class SetupModel {
     var at as Number or Null = null;       // epoch s of the last successful reply (su "at"); a code is shown only while fresh
     var replied as Boolean = false;        // a reply arrived while this field was running
     private var _loaded as Boolean = false;
+    private var _netSeen as Number or Null = null;   // "at" of the stored failure at the start / the last reopen(): old news
 
     function initialize(hasUrl as Boolean) {
         urlSet = hasUrl;
@@ -53,13 +54,21 @@ class SetupModel {
         skipAt = SetupLogic.storedNum("skip");
         doneAt = SetupLogic.storedNum("done");
         seenAt = SetupLogic.storedNum("seen");
-        var net = null;
-        try {
-            net = Application.Storage.getValue("net");
-        } catch (e) {
-            net = null;
+        var net = readNet();
+        if (!_loaded) {
+            _netSeen = netAt(net);   // a failure from before this field started says nothing about now
         }
-        netErr = (net instanceof Dictionary) && net["c"] != null;
+        var na = netAt(net);
+        var ns = _netSeen;
+        var bad = false;
+        if (net instanceof Dictionary && net["c"] != null) {
+            bad = true;
+        }
+        var live = false;   // a failure counts only if it is not the one seen at the start / the last reopen
+        if (na != null) {
+            live = ns == null || na != ns;   // (not >: GPS may set the clock back)
+        }
+        netErr = bad && live;
         failed = netErr;
         var rs = null;
         try {
@@ -68,7 +77,7 @@ class SetupModel {
             rs = null;
         }
         nRoutes = (rs instanceof Array) ? rs.size() : 0;
-        var ec = (net instanceof Dictionary) ? net["c"] : null;
+        var ec = (net instanceof Dictionary && netErr) ? net["c"] : null;
         errCode = (ec instanceof Number) ? ec : null;
         if (su instanceof Dictionary) {
             var a = su["at"];
@@ -81,6 +90,19 @@ class SetupModel {
             apply(null, null, null, null);   // no reply stored (first run, 401, reset): no code, not paired
         }
         _loaded = true;
+    }
+
+    private function readNet() as Object or Null {
+        try {
+            return Application.Storage.getValue("net");
+        } catch (e) {
+            return null;
+        }
+    }
+
+    private function netAt(net as Object or Null) as Number or Null {
+        var a = (net instanceof Dictionary) ? net["at"] : null;
+        return (a instanceof Number) ? a : null;
     }
 
     // May the code (and its QR) be shown now? Demo builds (persist off) always.
@@ -237,6 +259,12 @@ class SetupModel {
         byTap = true;
         courseSkip = false;
         codeSince = null;
+        if (persist) {
+            _netSeen = netAt(readNet());   // the screen starts clean: only a failure after this moment counts
+        }
+        netErr = false;
+        failed = false;
+        errCode = null;
         if (!paired) {
             mark("seen", now);   // paired: no acknowledgement, the window and the fetching are not ours to touch
         }

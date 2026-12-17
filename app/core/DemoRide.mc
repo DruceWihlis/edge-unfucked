@@ -12,7 +12,7 @@ import Toybox.System;
 // "minmax-big": the ride of route:0.47 with the highest / lowest point 4808 / 1035 m and a time left of about 12 h 45 m.
 // "loading": course selected, the Edge is not ready (0 m to go, off 0, name "--") -> the checklist ("Edge is loading the course").
 // "toroute": rider 1.1 km from the course start, route matched provisionally by name -> "1.1 km to route".
-// "steps-phone" | "steps-code" | "steps-done" | "steps-upload" | "steps-error" | "steps-gps" | "steps-course" | "steps-away" | "steps-upload-new" (paired, away from the course: "Elevation: tap for QR") | "steps-waiting-new" (the same after Done on the QR: "Elevation: countdown") | "steps-match": one state of the checklist each (the view sets pairing and course details).
+// "steps-phone" | "steps-code" | "steps-done" | "steps-upload" | "steps-error" | "steps-gps" | "steps-course" | "steps-away" | "steps-upload-new" (paired, the server has answered: "Elevation: tap for QR") | "steps-waiting-new" (the same after Done on the QR: "Elevation: waiting for GPX") | "steps-match" (paired, Edge ready, server not asked yet: "Elevation: loading"): one state of the checklist each (the view sets pairing and course details).
 // "setup" | "setup-wait" | "setup-error" | "setup-phone": the pairing screen (fake code, example.org); "setup-paired": the same screen opened by a paired rider (QR for the next GPX); "skipped-paired": a paired rider skipped adding a route for the course ("Tap to add elevation & surface"); "skipped" | "waiting" | "waiting-phone": the profile area without a course; "noprofile": paired, course without a route.
 // "batt:ok" | "batt:tight" | "batt:empty" | "batt:empty-long" | "batt:charge" | "batt:charge-full" | "batt:measure" | "batt:noroute" | "batt:off": the Daylight
 // battery block in one state each (the ride of route:0.47, "noroute" without a course); the battery input is faked by replaying a
@@ -24,7 +24,7 @@ import Toybox.System;
 // "offstart" (a course is loaded and the rider is off it from the start: the Off route look must show on every screen).
 // "climbs-route" (matched route with climbs: the tab bar) | "climbs-on" | "climbs-top" (the top 1.5 km ahead: the GRADE strip ends with a flag) | "climbs-approach" | "climbs-list" | "climbs-list2" (second page) | "climbs-list3" (only three climbs) | "climbs-listnow" (the list while riding climb 5: outlined "now" row) |
 // "climbs-next" (the CLIMB tab between climbs: NEXT 4) | "climbs-later" (climb 8 picked in the list, not reached) |
-// "climbs-flat" (a route without climbs: no pill). All at a place in the first half of the route (before the detour).
+// "climbs-flat" (a route without climbs: no tab bar). All at a place in the first half of the route (before the detour).
 // "slow" (the ride of route:0.47 at 14.2 km/h, below the 18.5 average: red note on Day & ride) | "stopped" (0.3 km/h).
 // Every other scenario has a synthetic surface string covering all five categories (see surface()).
 // <f> in 0..1 = fixed fraction of the ride (screenshots). Fixed scenarios replay the ride in 30 s steps up to that

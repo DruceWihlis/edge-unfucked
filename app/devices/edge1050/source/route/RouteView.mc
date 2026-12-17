@@ -32,6 +32,10 @@ class RouteView extends EpField {
     private var _idleSince as Number or Null = null;     // timer since when there is no course at all
     private var _onSince as Number or Null = null;       // timer since when the rider is continuously on the course
     private var _active as Boolean = false;              // a course is active on the Edge
+    private var _edge as Boolean = false;                // latched: course active, position known, the Edge reported a distance
+    private var _asked as Boolean = false;               // the server answered since _edge became true
+    private var _upAt as Number or Null = null;          // timer ms the phone was last seen connected (null: never)
+    private var _listPhone as Boolean = true;            // the phone as the checklist sees it (5 s grace, Steps.listPhone)
     private var _onLong as Boolean = false;              // on the course for NOPROFILE_MS and still nothing matched
     private var _anyTrack as Boolean = false;            // some stored route has a track
     private var _trkCache as Dictionary = {};            // track text -> decoded track
@@ -43,7 +47,6 @@ class RouteView extends EpField {
     private var _setupFonts as Boolean = false;
     private var _ticks as Number = 0;
     (:nodemo) private var _lastSetupState as Number = -1;
-    private var _poll as Number = 0;                      // FgPoll.POLL_*
     private const MATCH_EVERY_MS = 5000;
     private const IDLE_DROP_MS = 10000;
     private const NOPROFILE_MS = 30000;
@@ -59,7 +62,12 @@ class RouteView extends EpField {
     function refresh() as Void {
         _trkCache = {};
         _dirty = true;
+        var was = _su.at;
         _su.load();
+        var got = _su.at;
+        if (got != null && got != was) {
+            _asked = true;   // a successful reply: what the server has for this rider is known now
+        }
         reloadSurface();
     }
 
@@ -243,7 +251,12 @@ class RouteView extends EpField {
         _m.posLat = fix ? 41.98 : null;
         _m.posLon = fix ? 2.82 : null;
         _m.dtdRaw = s.equals("steps-match") ? 5000.0 : 0.0;
-        _m.offDist = (s.equals("steps-away") || s.equals("steps-upload-new") || s.equals("steps-waiting-new")) ? 1800.0 : 0.0;
+        if (_edge) {   // (found by compute() from these values; the server has answered in the two "new" states)
+            _asked = s.equals("steps-upload-new") || s.equals("steps-waiting-new") || s.equals("steps-upload");
+        }
+        var ready = s.equals("steps-away") || s.equals("steps-upload-new") || s.equals("steps-waiting-new") || s.equals("steps-code")
+                    || s.equals("steps-done") || s.equals("steps-error") || s.equals("steps-upload");   // the Edge reports a distance
+        _m.offDist = ready ? 1800.0 : 0.0;
     }
 
     // Demo "noprofile": a course is active and no uploaded route matches it.
@@ -299,6 +312,9 @@ class RouteView extends EpField {
             _su.reopen(now);
         }
         syncFetch(a == SetupLogic.TAP_OPEN);
+        if (a == SetupLogic.TAP_OPEN) {
+            (Application.getApp() as RouteApp).pollNow();   // ask the server at once: no old failure, no 5 min countdown
+        }
         _lock.arm(t);
         WatchUi.requestUpdate();
         return true;
@@ -372,6 +388,8 @@ class RouteView extends EpField {
         var app = Application.getApp() as RouteApp;
         if (c.equals("reset")) {
             dropMatch("reset");
+            _edge = false;
+            _asked = false;
             _trkCache = {};
             _su.reset();
             _dirty = true;
@@ -390,8 +408,8 @@ class RouteView extends EpField {
         var app = Application.getApp() as RouteApp;
         _su.nextAt = app.nextTryAt();
         _su.sched = app.scheduled();
-        _poll = app.pollState();
-        if (_poll != FgPoll.POLL_NONE) {   // the foreground poll asks the server itself: its schedule is the real one
+        var poll = app.pollState();
+        if (poll != FgPoll.POLL_NONE) {   // the foreground poll asks the server itself: its schedule is the real one
             _su.sched = true;
             _su.nextAt = Time.now().value() + app.pollNextIn();
         }
@@ -425,6 +443,10 @@ class RouteView extends EpField {
         _ticks++;
         syncFetch(false);      // once per second: the phone link decides when an event is registered
         liveSetup();
+        if (_su.phone) {
+            _upAt = now;
+        }
+        _listPhone = Steps.listPhone(_su.phone, _upAt, now);
         var dtd = _m.dtdRaw;
         var seen = (dtd != null && dtd > 0);   // the model already zeroed a dtd far from the course (RideModel)
         _active = seen || _m.offDist != null;
@@ -432,8 +454,19 @@ class RouteView extends EpField {
             _idleSince = null;
         } else if (_idleSince == null) {
             _idleSince = now;
-        } else if (now - (_idleSince as Number) >= IDLE_DROP_MS && (_cur != null || _m.hasCourse || _su.courseSkip)) {
-            endCourse();   // no course any more (stopped / finished): "No route", no stale profile
+        } else if (now - (_idleSince as Number) >= IDLE_DROP_MS) {
+            _edge = false;   // no course any more: the checklist starts again with the next one
+            _asked = false;
+            if (_cur != null || _m.hasCourse || _su.courseSkip) {
+                endCourse();   // stopped / finished: "No route", no stale profile
+            }
+        }
+        var gps = _m.posLat;
+        var off = _m.offDist;
+        if (!_edge && _active && gps != null && ((dtd != null && dtd > 0) || (off != null && off > 0))) {
+            _edge = true;    // the Edge is ready: match in this very second, then ask the server
+            _dirty = true;
+            _asked = false;
         }
         var start = seen && startSample();   // rejected before matching: re-validation must not confirm it
         if (_active && (_dirty || now - _lastTry >= MATCH_EVERY_MS)) {
@@ -490,11 +523,11 @@ class RouteView extends EpField {
     (:nodemo)
     private function pollFg() as Void {
         var off = _m.offDist;
-        var away = _active && _cur == null && off != null && off > RouteMatch.OFF_MIN;
+        var away = _edge && _cur == null && ((off != null && off > RouteMatch.OFF_MIN) || (_su.phone && !_asked));
         var now = Time.now().value();
         var want = FgPoll.wanted(_su.urlSet, _su.fetchAllowed(now), _su.paired, _cur != null, _su.nRoutes,
                                  SetupLogic.uploadWaiting(_su.lastDone(), now), away, _su.courseSkip,
-                                 _cur != null && _surfPend);
+                                 _cur != null && _surfPend, _su.show() && !_su.hasCode());
         (Application.getApp() as RouteApp).pollTick(want);
     }
 
@@ -507,27 +540,21 @@ class RouteView extends EpField {
 
     // The view of the profile area while no route is matched (Steps.VIEW_*); -1 = a route is matched.
     private function noMatchView(now as Number) as Number {
-        return (_cur != null) ? -1 : _su.view(_active, _onLong, _anyTrack, now);
+        return (_cur != null) ? -1 : _su.view(_active || _edge, _onLong, _anyTrack, now);
     }
 
     // What the checklist needs: the pairing model plus what the Edge reports about the course.
     private function stepCtx() as Steps.StepCtx {
         var c = new Steps.StepCtx();
-        var dtd = _m.dtdRaw;
-        var off = _m.offDist;
-        c.phone = _su.phone;
+        c.phone = _listPhone;
         c.paired = _su.paired;
         c.code = _su.hasCode();
-        c.ack = _su.ack();
-        c.nRoutes = _su.nRoutes;
         c.failed = _su.failed && _su.phone;
         c.active = _active;
         c.hasPos = _m.posLat != null;
-        c.ready = (dtd != null && dtd > 0) || (off != null && off > 0);
-        c.away = off != null && off > RouteMatch.OFF_MIN;
-        c.url = _su.urlSet;
+        c.edge = _edge;
+        c.asked = _asked && !_dirty;   // new routes must have been matched before we say something is missing
         c.waiting = SetupLogic.uploadWaiting(_su.lastDone(), Time.now().value());
-        c.poll = _poll;
         return c;
     }
 
@@ -661,6 +688,7 @@ class RouteView extends EpField {
         if (_cur != null) {
             System.println(Fmt.hms() + " DROP (" + why + ")");
         }
+        _asked = false;
         _cur = null;
         _surf = null;
         _rc = null;
@@ -883,8 +911,7 @@ class RouteView extends EpField {
         var mid = RouteLayout.PROFILE_TOP + RouteLayout.PROFILE_H / 2;
         if (v == Steps.VIEW_STEPS) {
             var c = stepCtx();
-            StepsScreen.draw(dc, c, Steps.currentFor(c), _fLbl, _su.sched,
-                             _su.nextAt - Time.now().value(), mid - 123);
+            StepsScreen.draw(dc, c, Steps.currentFor(c), _fLbl, mid - 123);
             return;
         }
         if (v == Steps.VIEW_ADD) {   // the one thing shown: a grey tap line, the same words wherever a tap opens the QR
