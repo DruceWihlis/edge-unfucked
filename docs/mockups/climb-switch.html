@@ -223,7 +223,7 @@ function climbG3b(topEnds) {
   // GRADE: label, 30 px strip on a fixed 2 km scale from the rider, numbers inside, fade at the right when the climb goes on
   s += t(24, y + 16, 'GRADE', LABEL, 21);
   const sy = y + 32, binM = 200, first = 120;   // the rest of the current 200 m bin, then whole bins
-  const grades = topEnds ? [9, 11, 8, 7, 6, 5, 6, 4] : [6, 7, 9, 11, 8, 7, 5, 6, 7, 6, 5];
+  const grades = topEnds ? [9, 11, 8, 7, 6, 5, 6, 4, 5] : [6, 7, 9, 11, 8, 7, 5, 6, 7, 6, 5];
   const endM = topEnds ? 1600 : Infinity;
   let m = 0, k = 0;
   const id = 'fade' + (topEnds ? 1 : 0);
