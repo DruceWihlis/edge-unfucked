@@ -18,8 +18,8 @@ fixed it.
 <td align="center" valign="top" width="50%"><b>Map with ClimbPro</b></td>
 </tr>
 <tr>
-<td align="center" valign="top" width="50%">What matters here? Good luck.</td>
-<td align="center" valign="top" width="50%">Everything, everywhere, all at once.</td>
+<td align="center" valign="top" width="50%">What matters here? Good<br>luck.</td>
+<td align="center" valign="top" width="50%">Everything, everywhere, all<br>at once.</td>
 </tr>
 </table>
 
@@ -39,9 +39,9 @@ fixed it.
 <td align="center" valign="top" width="33%"><b>Day &amp; ride</b></td>
 </tr>
 <tr>
-<td align="center" valign="top" width="33%">Elevation, surface, distance and climbing to go, every climb ahead</td>
-<td align="center" valign="top" width="33%">Heart rate, time in zones and what kind of ride this is so far</td>
-<td align="center" valign="top" width="33%">Riding time, speed, daylight, finish and battery</td>
+<td align="center" valign="top" width="33%">Elevation, surface,<br>distance and climbing to<br>go, every climb ahead</td>
+<td align="center" valign="top" width="33%">Heart rate, time in zones<br>and what kind of ride this<br>is so far</td>
+<td align="center" valign="top" width="33%">Riding time, speed,<br>daylight, finish and<br>battery</td>
 </tr>
 </table>
 
@@ -61,9 +61,9 @@ Big numbers. Black background. Colour only when it means something. Readable at 
 <td align="center" valign="top" width="33%"><b>All climbs</b></td>
 </tr>
 <tr>
-<td align="center" valign="top" width="33%">What is left and how steep the next 2 km get. Opens by itself 300 m before the start</td>
-<td align="center" valign="top" width="33%">How far it is, how long, how high and how steep</td>
-<td align="center" valign="top" width="33%">The whole route at a glance. Tap a climb to open it</td>
+<td align="center" valign="top" width="33%">What is left and how steep<br>the next 2 km get. Opens by<br>itself 300 m before the<br>start</td>
+<td align="center" valign="top" width="33%">How far it is, how long,<br>how high and how steep</td>
+<td align="center" valign="top" width="33%">The whole route at a<br>glance. Tap a climb to open<br>it</td>
 </tr>
 </table>
 
