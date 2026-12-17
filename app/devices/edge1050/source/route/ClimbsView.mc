@@ -32,8 +32,11 @@ class ClimbsView {
     // ---- one climb: i = index, pos = metres on the route
     function drawClimb(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric) as Void {
         var left = rc.gainLeft(i, pos);
-        var toTop = rc.toTop(i, pos);
-        var t = [Fmt.km1(toTop), left.format("%d")] as Array<String>;
+        // live = the rider is on it or in its approach / just past the top: TO TOP / GAIN LEFT; otherwise (a climb picked from the
+        // list, not reached or done) its LENGTH / GAIN
+        var live = pos >= rc.start(i) - ClimbNav.APPROACH_M && pos < rc.start(i) + rc.len(i) + ClimbNav.AFTER_M;
+        var t = (live ? [Fmt.km1(rc.toTop(i, pos)), left.format("%d")]
+                      : [Fmt.km1(rc.len(i)), rc.gain(i).format("%d")]) as Array<String>;
         var fonts = [_big, _mid, _time] as Array<Graphics.FontType>;
         var k1 = Gfx.fitK(dc, Gfx.SAFE_L, 232, fonts, t[0], _unit, "km", _unit, false);
         var k2 = Gfx.fitK(dc, 244, Gfx.SAFE_R, fonts, t[1], _unit, "m", _unit, false);
@@ -41,8 +44,7 @@ class ClimbsView {
         var tops = RouteLayout.climbTops(CAPS[k]);
         _tops = tops;
         // the rider's line + dot only from the approach (300 m before the start) to 200 m after the top
-        var mark = pos >= rc.start(i) - ClimbNav.APPROACH_M && pos < rc.start(i) + rc.len(i) + ClimbNav.AFTER_M;
-        drawProfile(dc, rc, i, pos, tops[1], mark);
+        drawProfile(dc, rc, i, pos, tops[1], live);
         var base = tops[1] + RouteLayout.CLIMB_PROFILE_H + RouteLayout.CLIMB_LINE_GAP + RouteLayout.LINE_H;
         var s = rc.start(i);
         var l = "";
@@ -61,8 +63,8 @@ class ClimbsView {
         var cl = 141;
         var cr = 357;
         var top = tops[2];
-        Gfx.text(dc, cl, top + 16, _lbl, "TO TOP", Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, cr, top + 16, _lbl, "GAIN LEFT", Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, cl, top + 16, _lbl, live ? "TO TOP" : "LENGTH", Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, cr, top + 16, _lbl, live ? "GAIN LEFT" : "GAIN", Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
         var nb = top + 32 + CAPS[k];
         Gfx.valueFit(dc, cl, Gfx.SAFE_L, 232, nb, fonts[k], CAPS[k], t[0], _unit, "km", _unit, Gfx.FG, Gfx.LABEL, false);
         Gfx.valueFit(dc, cr, 244, Gfx.SAFE_R, nb, fonts[k], CAPS[k], t[1], _unit, "m", _unit, Gfx.FG, Gfx.LABEL, false);
@@ -229,6 +231,7 @@ class ClimbsView {
 
     // Whole route: every climb a wedge at its place (height by gain), upcoming in the colour of its avg grade, done grey,
     // the dashed rider line. top = first ink, STRIP_H high.
+
     private function drawStrip(dc as Dc, rc as RouteClimbs, pos as Numeric, total as Number, top as Number) as Void {
         var h = RouteLayout.STRIP_H;
         var bottom = top + h;
@@ -239,14 +242,24 @@ class ClimbsView {
             most = (rc.gain(i) > most) ? rc.gain(i) : most;
         }
         var len = (total > 0) ? total : 1;
+        var nh = 22;            // room above the wedges for the climb numbers
+        var lastX = -100;       // right edge of the last number drawn: a number that would touch it is skipped
         for (var i = 0; i < rc.count(); i++) {
             var xa = 24 + (432.0 * rc.start(i) / len).toNumber();
             var xb = 24 + (432.0 * (rc.start(i) + rc.len(i)) / len).toNumber();
             xb = (xb < xa + 6) ? xa + 6 : xb;
-            var hh = 16 + (h - 20) * rc.gain(i) / most;
+            var hh = 12 + (h - 16 - nh) * rc.gain(i) / most;
             var past = rc.start(i) + rc.len(i) <= pos;
             dc.setColor(past ? Gfx.PAST : Gfx.GRADE[ClimbNav.gradeIdx(rc.avg(i))], Gfx.BG);
             dc.fillPolygon([[xa, bottom], [xb, bottom - hh], [xb, bottom]] as Array<Graphics.Point2D>);
+            var num = (i + 1).format("%d");   // the climb number over its peak: white, grey once done
+            var nw = Gfx.textW(dc, num, _sub);
+            var nx = xb - nw / 2;
+            nx = (nx + nw > 456) ? 456 - nw : nx;
+            if (nx >= lastX + 6) {
+                Gfx.text(dc, nx, bottom - hh - 6, _sub, num, past ? Gfx.SUBTLE : Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
+                lastX = nx + nw;
+            }
         }
         var rx = 24 + (432.0 * pos / len).toNumber();
         dc.setColor(Gfx.FG, Gfx.BG);
