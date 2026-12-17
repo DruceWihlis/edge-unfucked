@@ -707,7 +707,8 @@ def test_screens():
     t = client().get("/").text                       # 2 (and 1, switched by the hash script)
     assert "Connect" in t and "Privacy" in t and "Disconnect" not in t and "Delete all" not in t and "0.5.0" not in t
     t = client().post("/pair", data={"code": "ZZZZZZ"}, headers=ORIGIN).text
-    assert 'class="err">' + web.BAD_MSG in t
+    assert 'class="err" role="alert">' + web.BAD_MSG in t
+    assert t.index(web.BAD_MSG) > t.index('id="go"')   # under the Connect button
     d, c = paired_browser()
     t = c.get("/").text                              # 3
     assert "Add your GPX" in t and "The same route you ride on the Edge" in t and ">Choose file<" in t

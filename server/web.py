@@ -15,7 +15,7 @@ body{max-width:26rem;min-height:100dvh;margin:0 auto;display:flex;flex-direction
 padding:max(34px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
 main{flex:1;width:100%;display:flex;flex-direction:column;align-items:center}
 section{flex:1;width:100%;display:flex;flex-direction:column;align-items:center}
-.mid{margin:auto 0;width:100%;display:flex;flex-direction:column;align-items:center}
+.mid{position:relative;margin:auto 0;width:100%;display:flex;flex-direction:column;align-items:center}
 h1{font:27px/1 C;letter-spacing:.09em;margin-bottom:34px}
 h1 i{font-style:normal;color:#33ccff}
 a{color:inherit}
@@ -23,7 +23,8 @@ a{color:inherit}
 .l{font-size:21px;color:#e6e6e6}
 .t{font-size:30px;color:#e6e6e6;margin-bottom:12px}
 .s{font-size:17px;color:#8c8c8c;line-height:1.42}
-.err{font-size:17px;color:#ff5a50;line-height:1.35;margin-bottom:14px}
+.err,.act.z #msg{position:absolute;top:100%;left:0;right:0;margin:18px 0 0;font-size:17px;color:#ff5a50;line-height:1.35;text-wrap:balance}   /* under the button, out of the flow: nothing moves */
+.bad .note{visibility:hidden}
 .code{font:min(104px,26vw)/1 C;letter-spacing:.03em;margin:14px 0 30px}
 .btn,button.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:68px;border:0;border-radius:16px;
 background:#33ccff;color:#000;font:25px/1 B;text-decoration:none;cursor:pointer}
@@ -48,12 +49,12 @@ font:54px/78px C;letter-spacing:.2em;text-indent:.2em;text-align:center;text-tra
 .li button{width:48px;height:60px;border:0;background:none;color:#8c8c8c;font:34px/1 B;text-align:right;cursor:pointer}
 .act{margin-top:auto;width:100%;padding-top:24px}
 .act .s{min-height:1.4rem;margin-bottom:8px}
-.act #msg{color:#ff5a50}
+.act #msg{color:#ff5a50}.act.z #msg{min-height:0}
 .after{margin-top:34px}.after .s{margin-top:8px}
 .f{display:flex;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:15px}
 .f form{width:auto}
 .m{margin-bottom:20px}.m2{margin-bottom:22px}.m3{margin-bottom:30px}.m4{margin-bottom:34px}.note{margin-bottom:26px}
-.act.z{margin:0;padding:0}
+.act.z{position:relative;margin:0;padding:0}
 .f a,.f button{display:flex;align-items:center;min-height:44px;padding:0 10px;border:0;background:none;color:#8c8c8c;font:inherit;
 text-decoration:none;cursor:pointer}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
@@ -62,7 +63,7 @@ text-decoration:none;cursor:pointer}
 .doc h2{font-size:30px;color:#e6e6e6;margin-bottom:14px;text-align:center}
 .doc p{font-size:17px;line-height:1.5;color:#c4c4c4;margin-bottom:14px}
 .doc .s{text-align:center}
-@media (max-width:340px){.s{font-size:15px}}
+@media (max-width:340px){.s,.err{font-size:15px}}
 [hidden]{display:none!important}
 #busy{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
 background:rgba(0,0,0,.85);touch-action:none}
@@ -154,14 +155,14 @@ def edge_screen(extra, button, tail=""):
 
 
 def pair_page(nonce, error=""):
-    err = '<div class="err">%s</div>' % esc(error) if error else ""
-    body = (HEAD + "<main>" + edge_screen("", "Connect") +
-            '<section id="other"><div class="mid"><div class="l m">Enter the code from your Edge</div>%s'
+    err = '<div class="err" role="alert">%s</div>' % esc(error) if error else ""
+    body = (HEAD + ("<main class=\"bad\">" if error else "<main>") + edge_screen("", "Connect") +
+            '<section id="other"><div class="mid"><div class="l m">Enter the code from your Edge</div>'
             '<form method="post" action="/pair"><div class="cb" id="cb"><div class="bx" aria-hidden="true">%s</div>'
             '<input type="text" id="code" name="code" maxlength="6" minlength="6" required autofocus autocomplete="off" '
             'autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" placeholder="ABC234" '
-            'aria-label="Pairing code"></div><button class="btn" id="go" type="submit">Connect</button></form></div></section>'
-            % (err, "<div></div>" * 6) +
+            'aria-label="Pairing code"></div><button class="btn" id="go" type="submit">Connect</button></form>%s</div></section>'
+            % ("<div></div>" * 6, err) +
             '<p class="s note">Your route&rsquo;s elevation, climbs and surface<br>on your Edge. No account.</p></main>' + foot())
     return page(nonce, body, script="const OWN=[];" + JS_CODE + JS_PAIR)
 

@@ -17,14 +17,15 @@ module SetupScreen {
     const SKIP_FULL = [24, 630, 432, 130] as Array<Number>;
     const SKIP_L = [24, 630, 204, 130] as Array<Number>;
     const DONE_R = [252, 630, 204, 130] as Array<Number>;
-    // With a code every gap is 24 px: title (cap 30..52), QR card 76..483, code 507..566, site 590..606, buttons 630..706, hint.
-    const TITLE_BASE = 52;
-    const BTN_Y = 630;
+    // Three groups: title (cap 36..58) + QR card 90..460, code 490..549 + site 567..583, buttons 639..715 + hint. The hint stands on the
+    // line of the clock on every other screen (Gfx.CLOCK_BASE).
+    const TITLE_BASE = 58;
+    const BTN_Y = 639;
     const BTN_H = 76;
-    const QR_TOP = 76;
-    const QR_MAX = 407;     // largest QR square incl. quiet zone
-    const CODE_BASE = 566;
-    const SITE_BASE = 606;
+    const QR_TOP = 90;
+    const QR_MAX = 370;     // largest QR square incl. quiet zone
+    const CODE_BASE = 549;
+    const SITE_BASE = 583;
 
     // Tap areas of the buttons for SetupLogic.BTN_*: [Skip area or null, Done area or null].
     function skipRect(layout as Number) as Array<Number> or Null {
@@ -76,7 +77,7 @@ module SetupScreen {
             dc.fillRoundedRectangle(24, BTN_Y, 432, BTN_H, 16);
             Gfx.text(dc, 240, BTN_Y + BTN_H / 2 + 14, fBtn, "Skip", Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
         }
-        Gfx.text(dc, 240, BTN_Y + BTN_H + 40, fLbl, hint, Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, 240, Gfx.CLOCK_BASE, fLbl, hint, Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Black modules on a white square with round corners (inside the quiet zone), centred in the QR area; the quiet zone (4 modules) is part of the white square.
