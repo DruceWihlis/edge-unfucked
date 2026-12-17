@@ -20,8 +20,7 @@ class ClimbNav {
     var dismissed as Number = -1;     // climb whose auto window the rider closed
     var first as Number = 0;          // first climb shown in the list
     var index as Number = -1;         // climb shown in CLIMB mode (set by resolve)
-    var tabIndex as Number = -1;      // climb named by the middle tab (set by resolve)
-    var tabNext as Boolean = false;   // the middle tab says NEXT (between climbs) instead of CLIMB
+    var tabIndex as Number = -1;      // climb named by the right tab (#k) (set by resolve)
     private var _mode as Number = ROUTE;
     private var _focus as Number = -1;
 
@@ -77,14 +76,12 @@ class ClimbNav {
         var m = ROUTE;
         index = -1;
         tabIndex = -1;
-        tabNext = false;
         _focus = -1;
         if (rc != null && rc.count() > 0) {
             _focus = windowAt(rc, pos, -1);
             var nx = rc.next(pos);
             // what the middle tab names: the climb the rider is on, else the next one, else the last
             tabIndex = (_focus >= 0) ? _focus : ((nx >= 0) ? nx : rc.count() - 1);
-            tabNext = _focus < 0 && nx >= 0;
             if (want == CLIMB) {
                 m = CLIMB;
                 index = (picked >= 0) ? picked : tabIndex;
@@ -99,7 +96,6 @@ class ClimbNav {
             }
             if (m == CLIMB) {
                 tabIndex = index;
-                tabNext = tabNext && index == nx;
             }
             if (m == LIST && _mode != LIST) {
                 first = initialFirst(rc.done(pos), rc.count());

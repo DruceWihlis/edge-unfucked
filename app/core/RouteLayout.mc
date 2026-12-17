@@ -54,12 +54,6 @@ class RouteLayout {
         return spread(PROFILE_TOP, STATUS_TOP, h);
     }
 
-    // Tops [hint line, to go] when there is no server data: the one-line hint ("Tap to add elevation & surface", LINE_H ink height)
-    // and TO GO / TO CLIMB are the two blocks, with equal gaps (rule 11a). The hint baseline is tops[0] + LINE_H.
-    static function topsBare(togoH as Number) as Array<Number> {
-        return spread(PROFILE_TOP, STATUS_TOP, [LINE_H, togoH] as Array<Number>);
-    }
-
     // Baseline of the grey "49% done" line.
     static function lineBase(surf as Boolean) as Number {
         return PROFILE_TOP + firstH(surf);
@@ -161,15 +155,41 @@ class RouteLayout {
         return inBox(x, y, PILL_X, HDR_TOP, PILL_W, HDR_H);
     }
 
-    static const TAB_W = 288;           // the tab bar of the climbs screens: three equal segments of 96
     static const TAB_PAD = 10;          // tab zones are grown vertically by this much (they touch sideways)
+    static const TAB_MIN_W = 72;        // a tab segment is its text + 2 * TAB_SIDE wide, at least this
+    static const TAB_SIDE = 14;
+    // Widths of the three tab segments left to right (ROUTE | n CLIMBS | #k), set by ClimbHeader.draw() from the text widths
+    // (a tap has no Dc). Until the first draw: the minimum.
+    static var tabWs as Array<Number> = [TAB_MIN_W, TAB_MIN_W, TAB_MIN_W] as Array<Number>;
 
-    // Tap on the tab bar: segment 0 = ROUTE, 1 = CLIMB, 2 = ALL; -1 = none.
+    // Segment width of a tab label of text width tw.
+    static function tabSegW(tw as Number) as Number {
+        var w = tw + 2 * TAB_SIDE;
+        return (w < TAB_MIN_W) ? TAB_MIN_W : w;
+    }
+
+    // The tab bar reads left to right: the whole road, all climbs, one climb. Position of a ClimbNav mode in it and back.
+    static function tabPos(mode as Number) as Number {
+        return (mode == ClimbNav.ROUTE) ? 0 : ((mode == ClimbNav.LIST) ? 1 : 2);
+    }
+
+    static function tabMode(pos as Number) as Number {
+        return (pos == 0) ? ClimbNav.ROUTE : ((pos == 1) ? ClimbNav.LIST : ClimbNav.CLIMB);
+    }
+
+    // Tap on the tab bar: segment position 0 = ROUTE, 1 = n CLIMBS, 2 = #k; -1 = none.
     static function tabHit(x as Number, y as Number) as Number {
-        if (x < PILL_X || x >= PILL_X + TAB_W || y < HDR_TOP - TAB_PAD || y >= HDR_TOP + HDR_H + TAB_PAD) {
+        if (x < PILL_X || y < HDR_TOP - TAB_PAD || y >= HDR_TOP + HDR_H + TAB_PAD) {
             return -1;
         }
-        return (x - PILL_X) * 3 / TAB_W;
+        var e = PILL_X;
+        for (var i = 0; i < 3; i++) {
+            e += tabWs[i];
+            if (x < e) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     // Row (0-based on the page) at screen y of a table with `rows` rows, -1 = none. A row spans its 70 px pitch (the

@@ -34,34 +34,43 @@ module ClimbHeader {
         Gfx.text(dc, x0 + tri, y + RouteLayout.PILL_TEXT_S, font, label, col, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
-    // The top line. ROUTE: the pill "N CLIMBS". CLIMB / LIST: the tab bar ROUTE | CLIMB k (NEXT k between climbs) | ALL n, the
-    // screen you are on filled. Every climbs button (pill, tabs, pagers) uses tabFont = l19, so they all look the same.
+    // The top line. ROUTE: the pill "N CLIMBS". CLIMB / LIST: the tab bar ROUTE | n CLIMBS | #k (the whole road, all climbs, one
+    // climb), the screen you are on filled. Segments are as wide as their text (+ 14 each side, at least 72); the widths are kept
+    // in RouteLayout.tabWs for taps. Every climbs button (pill, tabs, pagers) uses tabFont = l19, so they all look the same.
     function draw(dc as Dc, font as Graphics.FontType, tabFont as Graphics.FontType, mode as Number, rc as RouteClimbs,
                   nav as ClimbNav) as Void {
         var n = rc.count();
+        var all = n.format("%d") + ((n == 1) ? " CLIMB" : " CLIMBS");
         if (mode == ClimbNav.ROUTE) {
-            button(dc, RouteLayout.PILL_X, RouteLayout.HDR_TOP, tabFont, n.format("%d") + ((n == 1) ? " CLIMB" : " CLIMBS"), -1, true);
+            button(dc, RouteLayout.PILL_X, RouteLayout.HDR_TOP, tabFont, all, -1, true);
             return;
+        }
+        var labels = ["ROUTE", all, "#" + (nav.tabIndex + 1).format("%d")] as Array<String>;
+        var ws = RouteLayout.tabWs;
+        var w = 0;
+        for (var i = 0; i < 3; i++) {
+            ws[i] = RouteLayout.tabSegW(Gfx.textW(dc, labels[i], tabFont));
+            w += ws[i];
         }
         var x0 = RouteLayout.PILL_X;
         var y = RouteLayout.HDR_TOP;
-        var w = RouteLayout.TAB_W;
         var h = RouteLayout.HDR_H;
-        var sw = w / 3;
         dc.setColor(Gfx.BG, Gfx.BG);
         dc.fillRoundedRectangle(x0, y, w, h, RouteLayout.PILL_R);
         dc.setColor(Gfx.SUBTLE, Gfx.BG);
         dc.setPenWidth(2);
         dc.drawRoundedRectangle(x0, y, w, h, RouteLayout.PILL_R);
         dc.setPenWidth(1);
-        var labels = ["ROUTE", ((nav.tabNext) ? "NEXT " : "CLIMB ") + (nav.tabIndex + 1).format("%d"), "ALL " + n.format("%d")] as Array<String>;
+        var cur = RouteLayout.tabPos(mode);
+        var sx = x0;
         for (var i = 0; i < 3; i++) {
-            if (i == mode) {
+            if (i == cur) {
                 dc.setColor(Gfx.LABEL, Gfx.BG);
-                dc.fillRoundedRectangle(x0 + i * sw + RouteLayout.TAB_INSET, y + RouteLayout.TAB_INSET, sw - 2 * RouteLayout.TAB_INSET,
+                dc.fillRoundedRectangle(sx + RouteLayout.TAB_INSET, y + RouteLayout.TAB_INSET, ws[i] - 2 * RouteLayout.TAB_INSET,
                                         h - 2 * RouteLayout.TAB_INSET - 1, RouteLayout.TAB_R);   // -1: the 2 px outline sits half a pixel high, so the fill keeps 2 px to it on both sides
             }
-            Gfx.text(dc, x0 + i * sw + sw / 2, y + RouteLayout.PILL_TEXT_S, tabFont, labels[i], (i == mode) ? Gfx.BG : Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, sx + ws[i] / 2, y + RouteLayout.PILL_TEXT_S, tabFont, labels[i], (i == cur) ? Gfx.BG : Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+            sx += ws[i];
         }
     }
 
@@ -72,6 +81,6 @@ module ClimbHeader {
             return RouteLayout.pillHit(x, y) ? ClimbNav.OPEN : -1;
         }
         var t = RouteLayout.tabHit(x, y);
-        return (t == mode) ? -1 : t;
+        return (t < 0 || t == RouteLayout.tabPos(mode)) ? -1 : RouteLayout.tabMode(t);
     }
 }

@@ -245,10 +245,7 @@ function testMigrationFromOldVersion(logger as Test.Logger) as Boolean {
 
 (:test)
 function testViewTable(logger as Test.Logger) as Boolean {
-    var no = Steps.VIEW_NOROUTE;
-    var line = Steps.VIEW_MATCHLINE;
-    var np = Steps.VIEW_NOPROFILE;
-    var bar = Steps.VIEW_ADD_BAR;
+    var no = Steps.VIEW_NONE;
     var add = Steps.VIEW_ADD;
     var st = Steps.VIEW_STEPS;
     var none = SetupLogic.ACK_NONE;
@@ -258,20 +255,20 @@ function testViewTable(logger as Test.Logger) as Boolean {
     // (showing, urlSet, paired, ack, winOpen, active, onLong, anyTrack)
     Test.assertEqualMessage(Steps.view(true, true, false, done, true, true, true, true, false), Steps.VIEW_SETUP, "setup screen up: unchanged");
     Test.assertEqualMessage(Steps.view(true, false, false, none, false, false, false, false, false), Steps.VIEW_SETUP, "setup wins over all");
-    // 2. no server
+    // 2. no server: nothing in the profile area
     Test.assertEqualMessage(Steps.view(false, false, false, none, false, false, false, false, false), no, "no server, no course");
-    Test.assertEqualMessage(Steps.view(false, false, false, none, false, true, false, false, false), line, "no server, course, first 30 s: one line");
-    Test.assertEqualMessage(Steps.view(false, false, false, none, false, true, true, false, false), np, "no server, 30 s on the course");
-    Test.assertEqualMessage(Steps.view(false, false, true, skip, false, true, true, true, false), np, "no server beats everything else");
+    Test.assertEqualMessage(Steps.view(false, false, false, none, false, true, false, false, false), no, "no server, course, first 30 s");
+    Test.assertEqualMessage(Steps.view(false, false, false, none, false, true, true, false, false), no, "no server, 30 s on the course");
+    Test.assertEqualMessage(Steps.view(false, false, true, skip, false, true, true, true, false), no, "no server beats everything else");
     // 3. on the course for 30 s, tracks stored, no match
-    Test.assertEqualMessage(Steps.view(false, true, true, done, true, true, true, true, false), np, "paired: no profile for this route");
-    Test.assertEqualMessage(Steps.view(false, true, false, skip, false, true, true, true, false), np, "unpaired but tracks stored");
+    Test.assertEqualMessage(Steps.view(false, true, true, done, true, true, true, true, false), add, "paired: no profile for this route");
+    Test.assertEqualMessage(Steps.view(false, true, false, skip, false, true, true, true, false), add, "unpaired but tracks stored");
     Test.assertEqualMessage(Steps.view(false, true, true, done, true, true, true, false, false), st, "30 s but no tracks stored: checklist");
     Test.assertEqualMessage(Steps.view(false, true, true, done, true, true, false, true, false), st, "tracks stored, not yet 30 s: checklist");
     // 4. not paired and skipped / the window is over
-    Test.assertEqualMessage(Steps.view(false, true, false, skip, true, true, false, false, false), bar, "skipped, course: bar at once");
+    Test.assertEqualMessage(Steps.view(false, true, false, skip, true, true, false, false, false), add, "skipped, course: bar at once");
     Test.assertEqualMessage(Steps.view(false, true, false, skip, true, false, false, false, false), add, "skipped, no course");
-    Test.assertEqualMessage(Steps.view(false, true, false, done, false, true, false, false, false), bar, "DONE, window over, course");
+    Test.assertEqualMessage(Steps.view(false, true, false, done, false, true, false, false, false), add, "DONE, window over, course");
     Test.assertEqualMessage(Steps.view(false, true, false, seen, false, false, false, false, false), add, "seen, window over, no course");
     // 5. the checklist
     Test.assertEqualMessage(Steps.view(false, true, false, none, false, true, false, false, false), st, "never seen, course");
@@ -281,13 +278,12 @@ function testViewTable(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Steps.view(false, true, true, done, true, true, false, false, false), st, "paired, course");
     Test.assertEqualMessage(Steps.view(false, true, true, skip, false, true, false, false, false), st, "paired always wins over an earlier SKIP");
     // 6. paired without a course
-    Test.assertEqualMessage(Steps.view(false, true, true, done, true, false, false, false, false), no, "paired, no course");
-    Test.assertEqualMessage(Steps.view(false, true, true, skip, false, false, false, false, false), no, "paired, skipped before, no course");
+    Test.assertEqualMessage(Steps.view(false, true, true, done, true, false, false, false, false), add, "paired, no course");
+    Test.assertEqualMessage(Steps.view(false, true, true, skip, false, false, false, false, false), add, "paired, skipped before, no course");
     // taps: the profile area opens the setup screen only while unpaired (checklist) or inviting
     Test.assertMessage(Steps.tappable(st, false) && Steps.tappable(st, true), "checklist: tappable, also when paired");
-    Test.assertMessage(Steps.tappable(np, true) && !Steps.tappable(np, false), "no profile: tappable when paired (the QR)");
-    Test.assertMessage(Steps.tappable(bar, false) && Steps.tappable(add, false), "add profile: tappable");
-    Test.assertMessage(!Steps.tappable(no, true) && !Steps.tappable(no, false) && !Steps.tappable(line, false) && !Steps.tappable(line, true), "text only");
+    Test.assertMessage(Steps.tappable(add, false) && Steps.tappable(add, true), "tap line: tappable");
+    Test.assertMessage(!Steps.tappable(no, true) && !Steps.tappable(no, false), "no server: not tappable");
     Test.assertMessage(!Steps.tappable(Steps.VIEW_SETUP, false), "setup has its own buttons");
     return true;
 }
@@ -321,20 +317,9 @@ function testStepRows(logger as Test.Logger) as Boolean {
 (:test)
 function testStepMatchAndRight(logger as Test.Logger) as Boolean {
     var c = new Steps.StepCtx();
-    // the one-line MATCH view without a server keeps its sentences
-    Test.assertEqualMessage(Steps.matchText(c), "Start the route on your Edge", "no course");
     c.active = true;
-    Test.assertEqualMessage(Steps.matchText(c), "Waiting for GPS", "no position");
     c.hasPos = true;
-    Test.assertEqualMessage(Steps.matchText(c), "Edge is loading the course", "Edge not ready");
     c.ready = true;
-    c.away = true;
-    Test.assertEqualMessage(Steps.matchText(c), "No match yet, ride to the route", "away from the course");
-    c.away = false;
-    Test.assertEqualMessage(Steps.matchText(c), "Matching your route", "on the course");
-    c.hasPos = false;
-    Test.assertEqualMessage(Steps.matchText(c), "Waiting for GPS", "GPS comes before the rest");
-    c.hasPos = true;
     var cur = Steps.ROW_CUR;
     var ph = Steps.STEP_PHONE;
     var pr = Steps.STEP_PAIR;
@@ -401,16 +386,16 @@ function testModelViewAfterDone(logger as Test.Logger) as Boolean {
     Test.assertMessage(!m.show(), "DONE closes the screen");
     Test.assertEqualMessage(m.view(true, false, false, 101), Steps.VIEW_STEPS, "next frame: the checklist");
     Test.assertEqualMessage(m.view(false, false, false, 101), Steps.VIEW_STEPS, "also without a course");
-    Test.assertEqualMessage(m.view(true, false, false, 100 + 3600), Steps.VIEW_ADD_BAR, "window over: add profile");
+    Test.assertEqualMessage(m.view(true, false, false, 100 + 3600), Steps.VIEW_ADD, "window over: add profile");
     m.apply(null, "example.org", null, true);
     Test.assertMessage(!m.show() && m.paired, "a fetch that says paired closes the setup screen");
     Test.assertEqualMessage(m.view(true, false, false, 100 + 3600), Steps.VIEW_STEPS, "paired wins over a window that is over");
     m.skip(200);
-    Test.assertEqualMessage(m.view(true, false, false, 300), Steps.VIEW_ADD_BAR, "paired Skip: this course is left alone");
+    Test.assertEqualMessage(m.view(true, false, false, 300), Steps.VIEW_ADD, "paired Skip: this course is left alone");
     m.courseEnded();
     m.skipAt = 200;   // an old stored Skip (from before the pairing)
     Test.assertEqualMessage(m.view(true, false, false, 300), Steps.VIEW_STEPS, "paired wins over an old SKIP");
-    Test.assertEqualMessage(m.view(false, false, false, 300), Steps.VIEW_NOROUTE, "paired, no course");
+    Test.assertEqualMessage(m.view(false, false, false, 300), Steps.VIEW_ADD, "paired, no course");
     return true;
 }
 
@@ -806,18 +791,18 @@ function testPairedSkipFlow(logger as Test.Logger) as Boolean {
     m.persist = false;
     m.tick(true);
     m.apply("HX7K2P", "example.org", SetupFx.QR_M, true);
-    Test.assertEqualMessage(m.view(true, true, true, 100), Steps.VIEW_NOPROFILE, "before: no profile for this route");
+    Test.assertEqualMessage(m.view(true, true, true, 100), Steps.VIEW_ADD, "before: no profile for this route");
     m.reopen(100);
     m.skip(110);
     Test.assertMessage(!m.show() && m.courseSkip, "paired Skip closes the screen and sets the flag");
     Test.assertMessage(m.skipAt == null && m.doneAt == null && m.seenAt == null && m.ack() == SetupLogic.ACK_NONE, "nothing written");
     Test.assertMessage(m.fetchAllowed(100000), "fetching goes on");
-    Test.assertEqualMessage(m.view(true, true, true, 111), Steps.VIEW_ADD_BAR, "course: hint Tap to add elevation & surface");
-    Test.assertEqualMessage(m.view(true, false, false, 111), Steps.VIEW_ADD_BAR, "also before 30 s / without tracks");
-    Test.assertEqualMessage(m.view(false, false, false, 111), Steps.VIEW_NOROUTE, "no course: No route");
+    Test.assertEqualMessage(m.view(true, true, true, 111), Steps.VIEW_ADD, "course: hint Tap to add elevation & surface");
+    Test.assertEqualMessage(m.view(true, false, false, 111), Steps.VIEW_ADD, "also before 30 s / without tracks");
+    Test.assertEqualMessage(m.view(false, false, false, 111), Steps.VIEW_ADD, "no course: start one, tap to add");
     m.apply("HX7K2P", "example.org", SetupFx.QR_M, true);   // a fetch reply
-    Test.assertEqualMessage(m.view(true, true, true, 112), Steps.VIEW_ADD_BAR, "still the bar after a reply");
-    Test.assertMessage(Steps.tappable(Steps.VIEW_ADD_BAR, true), "tappable");
+    Test.assertEqualMessage(m.view(true, true, true, 112), Steps.VIEW_ADD, "still the bar after a reply");
+    Test.assertMessage(Steps.tappable(Steps.VIEW_ADD, true), "tappable");
     m.reopen(120);
     Test.assertMessage(m.show() && !m.courseSkip, "a tap opens the screen and clears the skip");
     Test.assertEqualMessage(m.view(true, true, true, 121), Steps.VIEW_SETUP, "setup shows");
@@ -828,7 +813,7 @@ function testPairedSkipFlow(logger as Test.Logger) as Boolean {
     m.skip(140);
     m.matched();
     Test.assertMessage(!m.courseSkip, "a matched route clears");
-    Test.assertEqualMessage(m.view(true, true, true, 141), Steps.VIEW_NOPROFILE, "back to no profile");
+    Test.assertEqualMessage(m.view(true, true, true, 141), Steps.VIEW_ADD, "back to no profile");
     m.skip(150);
     m.courseEnded();
     Test.assertMessage(!m.courseSkip, "the end of the course clears");

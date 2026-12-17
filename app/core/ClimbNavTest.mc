@@ -52,12 +52,12 @@ function testClimbNavManual(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(n.index, 0, "the climb ridden");
     Test.assertEqualMessage(n.resolve(rc, 8000, false, false), ClimbNav.CLIMB, "by hand: no auto-return");
     Test.assertEqualMessage(n.index, 1, "between climbs: the next one");
-    Test.assertMessage(n.tabNext && n.tabIndex == 1, "the middle tab says NEXT 2");
+    Test.assertEqualMessage(n.tabIndex, 1, "the tab says #2 between climbs");
     Test.assertEqualMessage(n.resolve(rc, 17000, false, true), ClimbNav.CLIMB, "also off route; all behind: the last");
-    Test.assertMessage(!n.tabNext && n.tabIndex == 1, "CLIMB 2 when everything is behind");
+    Test.assertEqualMessage(n.tabIndex, 1, "#2 when everything is behind");
     n.go(ClimbNav.LIST);
     Test.assertEqualMessage(n.resolve(rc, 4000, false, false), ClimbNav.LIST, "the list on a climb, by hand");
-    Test.assertMessage(!n.tabNext && n.tabIndex == 0, "the tab names the climb ridden");
+    Test.assertEqualMessage(n.tabIndex, 0, "the tab names the climb ridden");
     n.go(ClimbNav.ROUTE);
     Test.assertEqualMessage(n.resolve(rc, 4000, false, false), ClimbNav.ROUTE, "ROUTE in the window: dismissed");
     return true;
@@ -72,7 +72,7 @@ function testClimbNavPick(logger as Test.Logger) as Boolean {
     n.pick(1);
     Test.assertEqualMessage(n.resolve(rc, 1000, false, false), ClimbNav.CLIMB, "a row opens the climb screen");
     Test.assertEqualMessage(n.index, 1, "the picked climb");
-    Test.assertMessage(!n.tabNext && n.tabIndex == 1, "CLIMB 2, not NEXT, for a picked climb");
+    Test.assertEqualMessage(n.tabIndex, 1, "#2 for a picked climb");
     Test.assertEqualMessage(n.resolve(rc, 4000, false, false), ClimbNav.CLIMB, "stays on the picked climb while riding another");
     Test.assertEqualMessage(n.index, 1, "still the picked one");
     n.go(ClimbNav.CLIMB);

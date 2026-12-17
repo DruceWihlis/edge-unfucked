@@ -802,8 +802,7 @@ class RouteView extends EpField {
         var tk = togoK(dc, tt);
         var togoH = RouteLayout.TOGO_H - (CAPS[0] - CAPS[tk]);
         var vNo = noMatchView(Time.now().value());
-        var bare = _cur == null && vNo >= 0 && Steps.bare(vNo);   // a course without server data: nothing in the profile area
-        var tops = bare ? RouteLayout.topsBare(togoH) : RouteLayout.tops(surf != null, togoH);
+        var tops = RouteLayout.tops(surf != null, togoH);   // every state without a profile keeps the blocks where they are
         var base = RouteLayout.lineBase(surf != null);
         if (surf != null) {
             drawBand(dc, surf);   // before the profile: the position line runs on through the band
@@ -817,10 +816,8 @@ class RouteView extends EpField {
                 txt = ((off >= 1000) ? Fmt.km1(off) + " km" : off.toNumber().format("%d") + " m") + " to route";
             }
             drawDone(dc, txt, base);
-        } else if (bare) {
-            drawHint(dc, tops[0] + RouteLayout.LINE_H, vNo);
         } else {
-            drawNoMatch(dc, base);
+            drawNoMatch(dc, vNo);
         }
         drawToGo(dc, tops[1], tt, tk);
         if (surf != null) {
@@ -898,31 +895,17 @@ class RouteView extends EpField {
         dc.fillRoundedRectangle(24, y, (w < 10) ? 10 : w, 10, 5);   // stays inside 24..456
     }
 
-    // A course without server data: no bar, no "% done", only this one hint line (a tap opens the QR where it says so).
-    private function drawHint(dc as Dc, base as Number, v as Number) as Void {
-        var t = "Tap to add elevation & surface";
-        if (v == Steps.VIEW_NOPROFILE) {
-            t = _su.paired ? "Tap to add elevation & surface" : "No elevation for this route";
-        }
-        Gfx.text(dc, 240, base, _fLbl, t, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
-    }
-
-    // The profile area without a matched route: see Steps.view for which of these shows.
-    private function drawNoMatch(dc as Dc, base as Number) as Void {
-        var v = noMatchView(Time.now().value());
+    // The profile area without a matched route (see Steps.view): the checklist, or one grey tap line.
+    private function drawNoMatch(dc as Dc, v as Number) as Void {
         var mid = RouteLayout.PROFILE_TOP + RouteLayout.PROFILE_H_PLAIN / 2;
-        var noRoute = mid + 11;
         if (v == Steps.VIEW_STEPS) {
             var c = stepCtx();
             StepsScreen.draw(dc, c, Steps.currentFor(c), _fLbl, _su.sched,
                              _su.nextAt - Time.now().value(), mid - 123);
-        } else if (v == Steps.VIEW_MATCHLINE) {
-            Gfx.text(dc, 240, noRoute, _fLbl, Steps.matchText(stepCtx()), Gfx.DIM, Graphics.TEXT_JUSTIFY_CENTER);
-        } else {
-            Gfx.text(dc, 240, noRoute, _fLbl, "No route", Gfx.DIM, Graphics.TEXT_JUSTIFY_CENTER);
-            if (v == Steps.VIEW_ADD) {
-                Gfx.text(dc, 240, mid + 57, _fLbl, "Tap to add elevation & surface", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
-            }
+            return;
+        }
+        if (v == Steps.VIEW_ADD) {   // the one thing shown: a grey tap line, the same words wherever a tap opens the QR
+            Gfx.text(dc, 240, mid + 11, _fLbl, "Tap to add elevation & surface", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 

@@ -56,7 +56,7 @@ matched route: the newest copy with the same name and length supplies all its da
 | **~1h 27m left** | Time to the estimated finish. |
 
 **Without server data** (a Garmin course is loaded but no uploaded route matches, or you tapped Skip) there is no
-half-way state: no bar, no "% done", no surface, only one grey line at the top, **Tap to add elevation & surface**. Tap it
+half-way state: no bar, no "% done", no surface, only one grey line, **Tap to add elevation & surface**. Tap it
 to open the QR and add the route; with the route you get elevation and surface together. TO GO / TO CLIMB stay below.
 
 <img src="images/route-no-data.png" height="400" alt="Route screen without server data">

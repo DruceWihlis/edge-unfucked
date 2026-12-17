@@ -97,13 +97,11 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     lights). Label "Estimated finish", never "at current pace".
 
 ## Route screen
-19. **Route states.** "No route" only when no course is active on the Edge (no distance to go, no off-course distance,
-    for 10 s). While a profile may still come (course active, waiting for data, no match yet) the profile area is the
-    checklist of rule 29, never an anonymous spinner. On the course for 30 s with tracks stored and no match: "No profile
-    for this route" + the plain progress bar. Matched: profile + "NN% done", or "<X> km to route" before the rider
+19. **Route states.** Without a matched route the profile area shows exactly one of: the checklist of rule 29 (never an
+    anonymous spinner), or one grey line "Tap to add elevation & surface" (tappable, course or not, paired or not), or
+    nothing (build without a server URL). No "No route" / "No elevation for this route" texts. Matched: profile + "NN% done", or "<X> km to route" before the rider
     reached it (marker at the start). **A course without server data shows no progress bar and no "% done"**: only one grey
-    hint line (the first block at the top, then TO GO / TO CLIMB, spread per rule 11a; `RouteLayout.topsBare`). Two states
-    only: a route with server data (profile + surface) or the hint. Off the course the profile stays and the rider marker freezes at the last
+    hint line. Two states only: a route with server data (profile + surface) or the hint. Off the course the profile stays and the rider marker freezes at the last
     on-course position ("Off route" pill). The position on the profile is the position on the matched route (length -
     distance to go), never the odometer. The marker is the point of the profile line at that fraction (y interpolated
     between the two neighbouring samples) and the ridden grey part ends exactly under it (`RouteShape.pointAt`).
@@ -146,15 +144,13 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     not when the field is reopened, not when a course is selected (that re-creates the field), not after a restart or a
     401 re-registration, and never once the timer has run. From then on the profile area (y 18..228) says what is going on and a tap on it opens the screen
     again (while the Edge is not paired this restarts the 1 h window; a paired rider's tap writes nothing, see 32). A matched profile always wins. While no route
-    is matched it shows one of these (pure function `Steps.view`, unit tested as a table): the setup screen if open;
-    without a server URL "No route", or the one-line MATCH text, or after 30 s "No elevation for this route"; on the
-    course for 30 s with tracks stored and no match: one line, "No elevation for this route" (not paired) or "Tap to add elevation & surface"
-    (paired; the whole area is tappable then); not paired and skipped, or the 1 h window is over: with a course one line
-    "Tap to add elevation & surface", without one "No route" + "Tap to add elevation & surface"; otherwise (a course is active, or not paired with the
-    window open) the **checklist**; paired without a course "No route". Paired always wins over an earlier Skip. A paired
-    rider's Skip (`SetupModel.courseSkip`, memory only, nothing stored, fetching goes on) comes before all of these: with
-    a course the one line "Tap to add elevation & surface", without one "No route"; it is cleared by a tap on the area, Done, a matched
-    route and the end of the course (`RouteView.endCourse`).
+    is matched it shows one of these (pure function `Steps.view`, unit tested as a table): the setup screen if open; without
+    a server URL nothing (`VIEW_NONE`, not tappable); the one grey line "Tap to add elevation & surface" (`VIEW_ADD`,
+    tappable) when on the course for 30 s with tracks stored and no match, when not paired and skipped or the 1 h window is
+    over, after a paired rider's Skip, and when paired without a course; otherwise (a course is active, or not paired with
+    the window open) the **checklist**. Paired always wins over an earlier Skip. A paired
+    rider's Skip (`SetupModel.courseSkip`, memory only, nothing stored, fetching goes on) comes before all of these; it is
+    cleared by a tap on the area, Done, a matched route and the end of the course (`RouteView.endCourse`).
     The checklist has four fixed rows (44 px pitch, l23, x 24..456) with fixed left words in every state: Phone, Pairing,
     Elevation, Route (our data is "elevation"; "route" is Garmin's course). A filled cyan dot alone means OK (no "OK" text).
     The first row not done is current (blinking dot, white text). The grey text at the right end (SAFE_R) shows only on
@@ -166,8 +162,6 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     missing phone only greys row 1, except when this course's elevation is missing (`Steps.missing`: server, paired, course
     active, GPS, Edge ready, away from the course, nothing matched): stored profiles do not count then and the current
     step is Phone (an upload needs it), else Elevation (`Steps.currentFor`, pure, tested). The stored count is not shown.
-    The one-line MATCH view without a server URL keeps its sentences ("Start the route on your Edge", "Waiting for GPS",
-    "Edge is loading the course", "No match yet, ride to the route", "Matching your route").
     While the field waits for the server (pairing, a route) it asks by itself every 10 s (30 s after a failure) from the
     foreground (`app/pairing/FgPoll.mc`, `RouteFetcher.mc`): the status word is then "waiting" between tries and
     "checking" while a request is out, never a 5 min countdown (it would be wrong). Without the poll (demo builds, nothing

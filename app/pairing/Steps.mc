@@ -4,14 +4,12 @@ import Toybox.Lang;
 // the profile area shows and a short checklist (PHONE, PAIR, ROUTES, MATCH). Pure functions on plain values (no pixels,
 // no state, unit tested). Foreground only: the background service (32 KB) never loads this. Drawing: StepsScreen.
 module Steps {
-    // What the profile area shows when no route is matched (and the setup screen is not up).
+    // What the profile area shows when no route is matched: the setup screen, the checklist, or the one grey line
+    // "Tap to add elevation & surface" (whether a course is selected or not, paired or not). Nothing without a server.
     const VIEW_SETUP = 0;     // the full-screen setup screen (drawn elsewhere)
-    const VIEW_NOROUTE = 1;   // "No route"
-    const VIEW_MATCHLINE = 2; // no server configured, course active: the MATCH text as one centred line
-    const VIEW_NOPROFILE = 3; // "No elevation for this route" + progress bar (+ upload hint when paired)
-    const VIEW_ADD_BAR = 4;   // course active: progress bar + "Tap to add elevation & surface"
-    const VIEW_ADD = 5;       // no course: "No route" + "Tap to add elevation & surface"
-    const VIEW_STEPS = 6;     // the checklist
+    const VIEW_STEPS = 1;     // the checklist
+    const VIEW_ADD = 2;       // the grey tap line; a tap opens the setup (QR) screen
+    const VIEW_NONE = 3;      // no server configured: nothing drawn, not tappable
 
     const STEP_PHONE = 0;
     const STEP_PAIR = 1;
@@ -32,33 +30,26 @@ module Steps {
             return VIEW_SETUP;
         }
         if (!urlSet) {
-            return !active ? VIEW_NOROUTE : (onLong ? VIEW_NOPROFILE : VIEW_MATCHLINE);
+            return VIEW_NONE;
         }
         if (courseSkip) {   // a paired rider's Skip for this course (in memory): leave me alone until it matches or ends
-            return active ? VIEW_ADD_BAR : VIEW_NOROUTE;
+            return VIEW_ADD;
         }
         if (active && onLong && anyTrack) {
-            return VIEW_NOPROFILE;
+            return VIEW_ADD;
         }
         if (!paired && (ack == SetupLogic.ACK_SKIP || (ack != SetupLogic.ACK_NONE && !winOpen))) {
-            return active ? VIEW_ADD_BAR : VIEW_ADD;
+            return VIEW_ADD;
         }
         if (active || !paired) {
             return VIEW_STEPS;
         }
-        return VIEW_NOROUTE;
+        return VIEW_ADD;   // paired, no course: a tap shows the QR for the next GPX
     }
 
-    // A tap in the profile area opens the setup screen: waiting for the pairing, invited to add a profile, or (paired) to
-    // see the QR again for the next upload: the whole checklist, and "no elevation for this route". Never a matched profile.
+    // A tap in the profile area opens the setup screen: the tap line and the whole checklist. Never a matched profile.
     function tappable(v as Number, paired as Boolean) as Boolean {
-        return v == VIEW_ADD_BAR || v == VIEW_ADD || v == VIEW_STEPS || (v == VIEW_NOPROFILE && paired);
-    }
-
-    // Views of a course without server data: no bar, no "% done", the profile area collapses to one hint line
-    // ("Tap to add elevation & surface" / "No elevation for this route") and the blocks are spread (RouteLayout.topsBare).
-    function bare(v as Number) as Boolean {
-        return v == VIEW_NOPROFILE || v == VIEW_ADD_BAR;
+        return v == VIEW_ADD || v == VIEW_STEPS;
     }
 
     // The current step = the first one not done. Stored data is enough: paired with routes needs no phone.
@@ -120,23 +111,6 @@ module Steps {
                                   // the phone paired from the next server check), not the pairing
         }
         return current(c.phone, c.paired, c.nRoutes);
-    }
-
-    // The MATCH text, first that applies.
-    function matchText(c as StepCtx) as String {
-        if (!c.active) {
-            return "Start the route on your Edge";
-        }
-        if (!c.hasPos) {
-            return "Waiting for GPS";
-        }
-        if (!c.ready) {
-            return "Edge is loading the course";
-        }
-        if (!c.away) {
-            return "Matching your route";
-        }
-        return "No match yet, ride to the route";   // only without a server (with one, "away" is ROUTES' business)
     }
 
     // Left text of a row: one fixed word in every state (the dot says done / current / pending; the right text says why).
