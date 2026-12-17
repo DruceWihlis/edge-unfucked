@@ -57,7 +57,7 @@ class ClimbsView {
             l = (rc.gain(i) - left).format("%d") + " m climbed";
         }
         Gfx.text(dc, Gfx.SAFE_L, base, _sub, l, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, Gfx.SAFE_R, base, _sub, Fmt.km1(rc.len(i)) + " km · " + rc.gain(i).format("%d") + " m",
+        Gfx.text(dc, Gfx.SAFE_R, base, _sub, Fmt.km1(rc.len(i)) + " km · " + rc.gain(i).format("%d") + " m total",
                  Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         // TO TOP / GAIN LEFT: label, numeral (label -> numeral top: 16 px, rule 11b)
         var cl = 141;
