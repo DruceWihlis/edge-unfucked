@@ -8,34 +8,79 @@ fixed it.
 
 **What Garmin ships**
 
-| <img src="docs/images/garmin-data.png" width="240" alt="Garmin data page"> | <img src="docs/images/garmin-climb.png" width="240" alt="Garmin map with ClimbPro"> |
-|:---:|:---:|
-| **Data page** | **Map with ClimbPro** |
-| What matters here? Good luck. | Everything, everywhere, all at once. |
+<table>
+<tr>
+<td align="center" valign="top" width="50%"><img src="docs/images/garmin-data.png" width="240" alt="Garmin data page"></td>
+<td align="center" valign="top" width="50%"><img src="docs/images/garmin-climb.png" width="240" alt="Garmin map with ClimbPro"></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%"><b>Data page</b></td>
+<td align="center" valign="top" width="50%"><b>Map with ClimbPro</b></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="50%">What matters here? Good luck.</td>
+<td align="center" valign="top" width="50%">Everything, everywhere, all at once.</td>
+</tr>
+</table>
 
 <sub>© [road.cc](https://road.cc/content/review/garmin-edge-1050-310155)</sub>
 
 **What you get**
 
-| <img src="docs/images/route.png" width="240" alt="Route screen"> | <img src="docs/images/heart.png" width="240" alt="Heart screen"> | <img src="docs/images/daylight.png" width="240" alt="Day & ride screen"> |
-|:---:|:---:|:---:|
-| **Route** | **Heart** | **Day & ride** |
-| Elevation, surface, distance and climbing to go, every climb ahead | Heart rate, time in zones and what kind of ride this is so far | Riding time, speed, daylight, finish and battery |
+<table>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/images/route.png" width="240" alt="Route screen"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/heart.png" width="240" alt="Heart screen"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/daylight.png" width="240" alt="Day & ride screen"></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%"><b>Route</b></td>
+<td align="center" valign="top" width="33%"><b>Heart</b></td>
+<td align="center" valign="top" width="33%"><b>Day &amp; ride</b></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%">Elevation, surface, distance and climbing to go, every climb ahead</td>
+<td align="center" valign="top" width="33%">Heart rate, time in zones and what kind of ride this is so far</td>
+<td align="center" valign="top" width="33%">Riding time, speed, daylight, finish and battery</td>
+</tr>
+</table>
 
 Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
 
 **Every climb, one tap away**
 
-| <img src="docs/images/climb.png" width="240" alt="The climb you are on"> | <img src="docs/images/climb-ahead.png" width="240" alt="A climb ahead"> | <img src="docs/images/climbs-list.png" width="240" alt="The list of climbs"> |
-|:---:|:---:|:---:|
-| **The climb you are on** | **A climb ahead** | **All climbs** |
-| What is left and how steep the next 2 km get. Opens by itself 300 m before the start | How far it is, how long, how high and how steep | The whole route at a glance. Tap a climb to open it |
+<table>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/images/climb.png" width="240" alt="The climb you are on"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/climb-ahead.png" width="240" alt="A climb ahead"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/climbs-list.png" width="240" alt="The list of climbs"></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%"><b>The climb you are on</b></td>
+<td align="center" valign="top" width="33%"><b>A climb ahead</b></td>
+<td align="center" valign="top" width="33%"><b>All climbs</b></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%">What is left and how steep the next 2 km get. Opens by itself 300 m before the start</td>
+<td align="center" valign="top" width="33%">How far it is, how long, how high and how steep</td>
+<td align="center" valign="top" width="33%">The whole route at a glance. Tap a climb to open it</td>
+</tr>
+</table>
 
 **Wrong turn? You will notice**
 
-| <img src="docs/images/off-route.png" width="240" alt="Route screen off route"> | <img src="docs/images/off-heart.png" width="240" alt="Heart screen off route"> | <img src="docs/images/off-daylight.png" width="240" alt="Day & ride screen off route"> |
-|:---:|:---:|:---:|
-| **Route** | **Heart** | **Day & ride** |
+<table>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/images/off-route.png" width="240" alt="Route screen off route"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/off-heart.png" width="240" alt="Heart screen off route"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/off-daylight.png" width="240" alt="Day & ride screen off route"></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%"><b>Route</b></td>
+<td align="center" valign="top" width="33%"><b>Heart</b></td>
+<td align="center" valign="top" width="33%"><b>Day &amp; ride</b></td>
+</tr>
+</table>
 
 Off the route every screen turns brown. No beeping, nothing covered, nothing moves.
 

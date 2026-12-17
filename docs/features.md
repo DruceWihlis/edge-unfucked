@@ -110,9 +110,18 @@ no profile on screen and the phone has been gone for 5 seconds.
 
 ### Climbs
 
-| <img src="images/climb.png" width="240" alt="The climb you are on"> | <img src="images/climb-ahead.png" width="240" alt="A climb ahead"> | <img src="images/climbs-list.png" width="240" alt="The list of climbs"> |
-|:---:|:---:|:---:|
-| **The climb you are on** | **A climb ahead** | **All climbs** |
+<table>
+<tr>
+<td align="center" valign="top" width="33%"><img src="images/climb.png" width="240" alt="The climb you are on"></td>
+<td align="center" valign="top" width="33%"><img src="images/climb-ahead.png" width="240" alt="A climb ahead"></td>
+<td align="center" valign="top" width="33%"><img src="images/climbs-list.png" width="240" alt="The list of climbs"></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%"><b>The climb you are on</b></td>
+<td align="center" valign="top" width="33%"><b>A climb ahead</b></td>
+<td align="center" valign="top" width="33%"><b>All climbs</b></td>
+</tr>
+</table>
 
 The server finds the climbs: at least 80 m of gain, 500 m long, 3 % on average. The bar at the top is the same on all three
 screens, the one you are on is filled. The whole strip above the graphic is the button, so it works with gloves:
