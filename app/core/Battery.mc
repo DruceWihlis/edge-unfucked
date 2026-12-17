@@ -207,7 +207,7 @@ class Battery {
         } else if (state == MEASURING) {
             return "now · ~" + measureMin.format("%d") + "m to forecast";
         }
-        return "no route";
+        return "";   // no finish to forecast for: the charge now speaks for itself
     }
 
     // "56 min" / "1h 10m" / "2h" from whole minutes.

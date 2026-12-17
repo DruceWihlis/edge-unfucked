@@ -287,15 +287,6 @@ class DaylightView extends EpField {
         return 1;
     }
 
-    // Note under the battery value. Without a finish estimate: "no route" only when no course is loaded; a course that is
-    // loaded but not followed (off it, not reached) says nothing.
-    private function batNote() as String {
-        if (_bat.state == Battery.NOROUTE && _m.courseLoaded()) {
-            return "";
-        }
-        return _bat.note();
-    }
-
     // Width of the battery value: "~" + number (+ unit); empty before the finish = the time left in small units.
     private function batW(dc as Dc, font as Graphics.FontType) as Number {
         var w = _bat.approx() ? Gfx.textW(dc, "~", _fUnit) + 2 : 0;
@@ -346,7 +337,7 @@ class DaylightView extends EpField {
         var nl = (e != null && _m.sun.valid) ? _m.sun.beforeText(e) : "";
         var nf = _fSub;
         if (_showBat) {
-            var d = (CR - Gfx.textW(dc, batNote(), _fSub) / 2) - (cl + Gfx.textW(dc, nl, _fSub) / 2);
+            var d = (CR - Gfx.textW(dc, _bat.note(), _fSub) / 2) - (cl + Gfx.textW(dc, nl, _fSub) / 2);
             nf = (d < 16) ? _fL19 : _fSub;
         }
         Gfx.iconLabel(dc, cl, t - 2, _fL19, Gfx.ICON_FLAG, "ESTIMATED FINISH", fc, Graphics.TEXT_JUSTIFY_CENTER);
@@ -368,6 +359,6 @@ class DaylightView extends EpField {
         }
         Gfx.text(dc, CR, t + 21, _fL19, b.label(), Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);   // same baseline as the finish label
         drawBat(dc, CR, base, fonts[k], CAPS[k], vc);
-        Gfx.text(dc, CR, note, nf, batNote(), Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, CR, note, nf, _bat.note(), Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
     }
 }

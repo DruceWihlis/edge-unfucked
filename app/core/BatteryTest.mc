@@ -87,7 +87,7 @@ function testBatteryNoRoute(logger as Test.Logger) as Boolean {
     var b = new Battery();
     feed(b, 0, 30, 71.0, -25.0, false, null);
     Test.assertEqualMessage(b.state, Battery.NOROUTE, "no finish");
-    Test.assertEqualMessage(b.note(), "no route", "note");
+    Test.assertEqualMessage(b.note(), "", "no note without a route");
     Test.assertEqualMessage(b.big(), "59%", "level now");
     return true;
 }

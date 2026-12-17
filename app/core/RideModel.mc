@@ -346,11 +346,6 @@ class RideModel {
         return approx || (off != null && off > LEAVE_OFF);
     }
 
-    // A course is loaded on the Edge (on it, off it, or not reached yet).
-    function courseLoaded() as Boolean {
-        return hasCourse || offDist != null;
-    }
-
     // Remaining distance / ascent are estimates: off the course or the course not reached yet.
     function estimate() as Boolean {
         return approx || preStart;

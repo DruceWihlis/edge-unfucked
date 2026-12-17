@@ -211,7 +211,7 @@ The bottom block is split in halves: **ESTIMATED FINISH** on the left, **BATTERY
 | **BATTERY 30%** | <img src="images/swatches/red.png" width="48" height="20" alt=""> **~56 min** / **~8h 10m** | not enough to finish | The battery dies before the finish; the big value is the time it lasts. |
 | **CHARGING** | <img src="images/swatches/green.png" width="48" height="20" alt=""> **88%** | ~10 min to full / full | Charging (the part above 80 % counts at half speed). |
 | White | <img src="images/swatches/white.png" width="48" height="20" alt=""> **71%** | now · ~20m to forecast | Still measuring (first 20 min, or after unplugging). |
-| White | <img src="images/swatches/white.png" width="48" height="20" alt=""> **71%** | no route | No route loaded. With a route loaded but not followed (off it): no note. |
+| White | <img src="images/swatches/white.png" width="48" height="20" alt=""> **71%** | – | No route loaded, or not on it: the charge now. |
 
 The measurement survives a restart of the field (course selected, Resume). **Setting "Show battery"** (default on): on
 the Edge, Connect IQ Data Fields > **Unf\*cked: Daylight** > **Settings**. Off: the finish is alone, centred.
