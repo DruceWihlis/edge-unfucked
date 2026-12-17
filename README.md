@@ -8,17 +8,19 @@ fixed it.
 
 **What Garmin ships**
 
-| <img src="docs/images/garmin-data.png" height="400" alt="Garmin data page"> | <img src="docs/images/garmin-climb.png" height="400" alt="Garmin map with ClimbPro"> |
-|:---:|:---:|
-| What matters here? Good luck. | Everything, everywhere, all at once. |
+<img src="docs/images/readme-garmin.png" width="504" alt="Garmin data page and Garmin map with ClimbPro">
+
+Left: what matters here? Good luck. Right: everything, everywhere, all at once.
 
 <sub>© [road.cc](https://road.cc/content/review/garmin-edge-1050-310155)</sub>
 
 **What you get**
 
-| <img src="docs/images/route.png" height="400" alt="Route"> | <img src="docs/images/heart.png" height="400" alt="Heart"> | <img src="docs/images/daylight.png" height="400" alt="Day & ride"> |
-|:---:|:---:|:---:|
-| **Route:** elevation, surface, distance and climbing to go | **Heart:** zones and effort | **Day & ride:** riding time, speed, daylight, finish and battery |
+<img src="docs/images/readme-screens.png" width="768" alt="Route, Heart and Day & ride screens">
+
+- **Route:** elevation, surface, distance and climbing to go
+- **Heart:** zones and effort
+- **Day & ride:** riding time, speed, daylight, finish and battery
 
 Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
 
@@ -58,7 +60,7 @@ want the elevation profile and the surface under your wheels:
 Every new route needs its GPX once. The QR code opens by itself only the first time; after that, tap the checklist at the
 top of the page to see it.
 
-The checklist has four steps: Phone, Pairing, Elevation, Route. A cyan dot means done. The white one is what the Edge is
+The checklist has four steps: Phone, Pairing, Elevation, Route. A cyan <img src="docs/images/swatches/cyan.png" width="24" height="10" alt=""> dot means done. The white one is what the Edge is
 waiting for, and the grey text next to it says why.
 
 Don't care? Tap **Skip**. Everything else works without it. The Route page then shows one grey line, **Tap to add

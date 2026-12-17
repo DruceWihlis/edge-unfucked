@@ -22,9 +22,9 @@ Up is where you are heading; the arrow points where the wind **blows to**. Down 
 
 | Colour | Means |
 |---|---|
-| **Red** | 8+ km/h of it straight against you |
-| **Green** | 8+ km/h of it pushing you |
-| **White** | anything less, including a strong crosswind |
+| <img src="images/swatches/red.png" width="48" height="20" alt=""> **Red** | 8+ km/h of it straight against you |
+| <img src="images/swatches/green.png" width="48" height="20" alt=""> **Green** | 8+ km/h of it pushing you |
+| <img src="images/swatches/white.png" width="48" height="20" alt=""> **White** | anything less, including a strong crosswind |
 
 The colour counts only the part of the wind along your direction, and stays until that part drops below 6 km/h, so it
 does not blink. A ring instead of an arrow: no heading yet (you have not moved). It is a forecast, not a sensor.
@@ -33,11 +33,11 @@ does not blink. A ring instead of an arrow: no heading yet (you have not moved).
 
 <img src="images/route.png" height="400" alt="Route screen">
 
-The yellow **Off route** pill (top right) shows on all three screens whenever you are off the course, including on the way to the route start. While the Route field waits for the server (pairing, your GPX) it checks every ~10 s by itself, so a freshly uploaded route should arrive within seconds (not yet verified on a real Edge; Garmin's background check, once every 5 minutes, is the fallback). The checklist says "waiting" / "checking".
+The yellow <img src="images/swatches/yellow.png" width="24" height="10" alt=""> **Off route** pill (top right) shows on all three screens whenever you are off the course, including on the way to the route start. While the Route field waits for the server (pairing, your GPX) it checks every ~10 s by itself, so a freshly uploaded route should arrive within seconds (not yet verified on a real Edge; Garmin's background check, once every 5 minutes, is the fallback). The checklist says "waiting" / "checking".
 
 **Profile colours** (the ridden part is grey, the dot and dashed line are you):
 
-| Green | Lime | Yellow | Orange | Red | Pink |
+| <img src="images/swatches/grade-green.png" width="48" height="20" alt=""><br>Green | <img src="images/swatches/grade-lime.png" width="48" height="20" alt=""><br>Lime | <img src="images/swatches/grade-yellow.png" width="48" height="20" alt=""><br>Yellow | <img src="images/swatches/grade-orange.png" width="48" height="20" alt=""><br>Orange | <img src="images/swatches/grade-red.png" width="48" height="20" alt=""><br>Red | <img src="images/swatches/grade-pink.png" width="48" height="20" alt=""><br>Pink |
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | under 2 % and descents | 2-4 % | 4-6 % | 6-8 % | 8-11 % | 11 %+ |
 
@@ -55,14 +55,14 @@ to open the QR and add the route; with the route you get elevation and surface t
 
 <img src="images/route-no-data.png" height="400" alt="Route screen without server data">
 
-**TO GO / TO CLIMB** turn grey with a `~` when you are off the route: then they are estimates.
+**TO GO / TO CLIMB** turn grey <img src="images/swatches/grey.png" width="24" height="10" alt=""> with a `~` when you are off the route: then they are estimates.
 
 **Surface** (needs the route server, same pairing as the profile): a 10 px band under the profile shows the whole route,
 and **SURFACE** the next 20 km from you: the length in km inside each part (the rest of the current one), the name
-under it where it fits. Where the road goes on, the right end fades out; where the route ends, a cyan flag stands after
+under it where it fits. Where the road goes on, the right end fades out; where the route ends, a cyan <img src="images/swatches/cyan.png" width="24" height="10" alt=""> flag stands after
 the strip. Without surface data for the route the band and SURFACE are simply not there and the profile gets the room.
 
-| Ultramarine | Orchid | Peach | Rust | Hatched |
+| <img src="images/swatches/surface-asphalt.png" width="48" height="20" alt=""><br>Ultramarine | <img src="images/swatches/surface-cobbles.png" width="48" height="20" alt=""><br>Orchid | <img src="images/swatches/surface-gravel.png" width="48" height="20" alt=""><br>Peach | <img src="images/swatches/surface-trail.png" width="48" height="20" alt=""><br>Rust | <img src="images/swatches/surface-unknown.png" width="48" height="20" alt=""><br>Hatched |
 |:---:|:---:|:---:|:---:|:---:|
 | asphalt | cobbles | gravel | trail | unknown |
 
@@ -78,7 +78,7 @@ the first minute / 100 m.
 
 **Zones** come from the cycling heart rate zones in your Garmin profile.
 
-| Z1 | Z2 | Z3 | Z4 | Z5 |
+| <img src="images/swatches/zone-1.png" width="48" height="20" alt=""><br>Z1 | <img src="images/swatches/zone-2.png" width="48" height="20" alt=""><br>Z2 | <img src="images/swatches/zone-3.png" width="48" height="20" alt=""><br>Z3 | <img src="images/swatches/zone-4.png" width="48" height="20" alt=""><br>Z4 | <img src="images/swatches/zone-5.png" width="48" height="20" alt=""><br>Z5 |
 |:---:|:---:|:---:|:---:|:---:|
 | Recovery | Endurance | Tempo | Threshold | Max |
 
@@ -99,27 +99,28 @@ the first minute / 100 m.
 <img src="images/daylight.png" height="400" alt="Day & ride screen">
 
 Four blocks. **Riding time** with the share of the elapsed time you were moving. **Speed**: average (moving) and
-maximum left and right, the current speed in the middle; under it how far you are above (green) or below (red) your
-average. The **day strip** is the whole day, midnight to midnight: dark blue night, light blue twilight, orange the
-first and last hour of sun, pale yellow day; white tick = now, cyan tick = [estimated finish](#estimated-finish). Under
-it the four sun times in a row: **first light, sunrise, sunset, last light** (past ones grey). First / last light =
+maximum left and right, the current speed in the middle; under it how far you are above (<img src="images/swatches/green.png" width="24" height="10" alt=""> green) or below (<img src="images/swatches/red.png" width="24" height="10" alt=""> red) your
+average. The **day strip** is the whole day, midnight to midnight (colours below). Under it the four sun times in a row: **first light, sunrise, sunset, last light** (past ones grey <img src="images/swatches/grey.png" width="24" height="10" alt="">). First / last light =
 civil twilight, sun 6° below the horizon: lights on before it. Sun times are calculated on the Edge from your position,
 no internet needed. Then **ESTIMATED FINISH** (with a route) and the battery.
+
+| <img src="images/swatches/day-night.png" width="48" height="20" alt=""><br>Night | <img src="images/swatches/day-twilight.png" width="48" height="20" alt=""><br>Twilight | <img src="images/swatches/day-golden.png" width="48" height="20" alt=""><br>First / last hour of sun | <img src="images/swatches/day-day.png" width="48" height="20" alt=""><br>Day | <img src="images/swatches/white.png" width="48" height="20" alt=""><br>Tick: now | <img src="images/swatches/cyan.png" width="48" height="20" alt=""><br>Tick: [finish](#estimated-finish) |
+|:---:|:---:|:---:|:---:|:---:|:---:|
 
 **ESTIMATED FINISH** says how far from sunset you land: "1h 46m before sunset".
 
 ### Battery at the finish
 
-The bottom block is split in halves: **ESTIMATED FINISH** on the left, **BATTERY** on the right. There is no icon: the colour of the big value is the state (white, yellow, red, green); the drain rate is measured over the last hour (ready after 20 min and a 2 % drop).
+The bottom block is split in halves: **ESTIMATED FINISH** on the left, **BATTERY** on the right. There is no icon: the colour of the big value is the state (white <img src="images/swatches/white.png" width="24" height="10" alt="">, yellow <img src="images/swatches/yellow.png" width="24" height="10" alt="">, red <img src="images/swatches/red.png" width="24" height="10" alt="">, green <img src="images/swatches/green.png" width="24" height="10" alt="">); the drain rate is measured over the last hour (ready after 20 min and a 2 % drop).
 
 | Label | Big value | Note | Means |
 |---|---|---|---|
-| **BATTERY 71%** | **~34%** white | at finish | Enough: 20 % or more left at the finish. The label says the level now. |
-| **BATTERY 40%** | **~8%** yellow | at finish | Tight: under 20 % at the finish. |
-| **BATTERY 30%** | **~56 min** / **~8h 10m** red | not enough to finish | The battery dies before the finish; the big value is the time it lasts. |
-| **CHARGING** | **88%** green | ~10 min to full / full | Charging (the part above 80 % counts at half speed). |
-| White | **71%** | now · forecast ~20m | Still measuring (first 20 min, or after unplugging). |
-| White | **71%** | no route | No route loaded. With a route loaded but not followed (off it): no note. |
+| **BATTERY 71%** | <img src="images/swatches/white.png" width="48" height="20" alt=""> **~34%** | at finish | Enough: 20 % or more left at the finish. The label says the level now. |
+| **BATTERY 40%** | <img src="images/swatches/yellow.png" width="48" height="20" alt=""> **~8%** | at finish | Tight: under 20 % at the finish. |
+| **BATTERY 30%** | <img src="images/swatches/red.png" width="48" height="20" alt=""> **~56 min** / **~8h 10m** | not enough to finish | The battery dies before the finish; the big value is the time it lasts. |
+| **CHARGING** | <img src="images/swatches/green.png" width="48" height="20" alt=""> **88%** | ~10 min to full / full | Charging (the part above 80 % counts at half speed). |
+| White | <img src="images/swatches/white.png" width="48" height="20" alt=""> **71%** | now · forecast ~20m | Still measuring (first 20 min, or after unplugging). |
+| White | <img src="images/swatches/white.png" width="48" height="20" alt=""> **71%** | no route | No route loaded. With a route loaded but not followed (off it): no note. |
 
 The measurement survives a restart of the field (course selected, Resume). **Setting "Show battery"** (default on): on
 the Edge, Connect IQ Data Fields > **Unf\*cked: Daylight** > **Settings**. Off: the finish is alone, centred.
