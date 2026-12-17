@@ -113,4 +113,11 @@ Want it on your 840? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Code: [MIT](LICENSE).
+[PolyForm Noncommercial 1.0.0](LICENSE): free to use, study, change and share for any noncommercial purpose
+(personal riding, hobby projects, research, clubs, charities, schools). **Commercial use** (selling it, building it into a
+paid product or service, using it in a company's business) **needs a separate license:** ask in
+[Issues](https://github.com/DruceWihlis/edge-unfucked/issues).
+
+Releases up to v0.4.0 were published under MIT and stay under MIT for the copies people already got.
+
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).

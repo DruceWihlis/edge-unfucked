@@ -7,3 +7,12 @@
 - **Another Edge model:** shared logic lives in `app/core/`; add screens, fonts and layout as a new folder next to
   `app/devices/edge1050/`.
 - Run `make test`, `make server-test` and `make build-all` before opening a pull request. Add a simulator screenshot for UI changes.
+
+## License of contributions
+
+The project is under [PolyForm Noncommercial 1.0.0](LICENSE); commercial licenses are granted separately by the copyright
+holder. So that this stays possible, by opening a pull request you agree that your contribution is licensed to everyone
+under the project license **and** to the copyright holder (DruceWihlis) under the [MIT License](https://opensource.org/license/mit),
+which allows including it in commercial licenses too. You keep the copyright of your work, and you confirm that you have
+the right to submit it.
+
