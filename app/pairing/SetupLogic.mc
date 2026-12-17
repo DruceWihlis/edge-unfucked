@@ -8,6 +8,11 @@ module SetupLogic {
     const FETCH_S = 300;      // fetch every 5 min: the shortest interval Connect IQ allows for background events
     const WINDOW_S = 3600;    // after Skip / Done / seen the server is still contacted for this long (a pairing in progress)
 
+    // Storage keys that "Reset Unf*cked route data" (Settings menu) deletes: the route list, the pairing reply, the last fetch
+    // result and the rider's acknowledgements of the setup screen (they open / close the fetch window). NOT the device token
+    // `dev`, so the server keeps recognising the Edge. One list: add a new route-related key here.
+    const RESET_KEYS = ["routes", "su", "net", "skip", "done", "seen"] as Array<String>;
+
     const TAP_NONE = 0;
     const TAP_SKIP = 1;
     const TAP_OPEN = 2;       // the profile area while the checklist / "tap to add profile" shows: opens the setup screen

@@ -162,6 +162,17 @@ class RouteApp extends Application.AppBase {
         return FgPoll.nextIn(_lastAt, _fails, System.getTimer());
     }
 
+    // Ask the server at once (Settings: Show QR code / Reset): the next pollTick(true) sends a request without waiting.
+    (:nodemo)
+    function kickFetch() as Void {
+        _lastAt = null;
+        _fails = 0;
+        _flightAt = null;
+    }
+
+    (:demo)
+    function kickFetch() as Void {}
+
     (:demo)
     function pollTick(wanted as Boolean) as Void {}
 
@@ -240,6 +251,12 @@ class RouteApp extends Application.AppBase {
         }
         WatchUi.requestUpdate();
         syncSchedule();
+    }
+
+    // On-device settings (data fields allow it since API 3.2.0): Connect IQ Data Fields > Unf*cked: Route > Settings.
+    (:typecheck(false))
+    function getSettingsView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] or Null {
+        return [new RouteSettingsMenu(), new RouteSettingsDelegate()];
     }
 
     (:typecheck(false))

@@ -63,23 +63,39 @@ class RouteView extends EpField {
         reloadSurface();
     }
 
-    // The matched route may have got its surface string (or a new one) with the last reply.
+    // New server data while a route is matched: all of its server data (profile, elevation, track, surface, climbs, hi / lo)
+    // comes from the newest candidate with the same name:len (a GPX uploaded again has a new id and, now, more data).
     private function reloadSurface() as Void {
         var k = _matchKey;
         if (_cur == null || k == null) {
             return;
         }
-        var c = candidates();
-        for (var i = 0; i < c.size(); i++) {
-            var n = c[i]["name"];
-            var key = ((n instanceof String) ? n : "?") + ":" + (c[i]["len"] as Number).format("%d");
-            if (key.equals(k)) {
-                _surf = surfaceOf(c[i]);
-                _rc = climbsOf(c[i]);
-                _surfPend = FgPoll.surfaceWait(true, _surf != null, c[i]["sp"] as Object or Null);
+        resync(k);
+    }
+
+    private function resync(key as String) as Void {
+        var old = _cur;
+        var pick = RouteMatch.newestWithKey(candidates(), key);
+        if (old == null || pick == null) {
+            return;
+        }
+        if (!RouteMatch.sameProfileData(old, pick)) {
+            var pos = _m.routePos;
+            var pre = _m.preStart;
+            var e = pick["e"];
+            _m.loadRoute(pick["p"] as String, (e instanceof String) ? e : null, pick["hi"] as Object or Null, pick["lo"] as Object or Null);
+            if (!_m.profile.hasProfile()) {   // the new copy is garbage: keep the old one
+                var oe = old["e"];
+                _m.loadRoute(old["p"] as String, (oe instanceof String) ? oe : null, old["hi"] as Object or Null, old["lo"] as Object or Null);
+                _m.setRoutePos(pos, pre);
                 return;
             }
+            _m.setRoutePos(pos, pre);
         }
+        _cur = pick;
+        _surf = surfaceOf(pick);
+        _rc = climbsOf(pick);
+        _surfPend = FgPoll.surfaceWait(true, _surf != null, pick["sp"] as Object or Null);
     }
 
     // Surface data of a candidate route, validated against its length; null = none.
@@ -313,6 +329,41 @@ class RouteView extends EpField {
         return false;
     }
 
+    // A command from Settings (Storage `cmd`, see RouteSettings): "qr" = open the pairing / QR screen even with a matched route (checklist
+    // when there is no pairing info yet); "reset" = the route data was deleted: drop the match and ask the server at once.
+    (:nodemo)
+    private function settingsCommand() as Void {
+        var c = null;
+        try {
+            c = Application.Storage.getValue("cmd");
+            if (c != null) {
+                Application.Storage.deleteValue("cmd");
+            }
+        } catch (e) {
+            c = null;
+        }
+        if (!(c instanceof String)) {
+            return;
+        }
+        var app = Application.getApp() as RouteApp;
+        if (c.equals("qr")) {
+            _su.load();
+            if (_su.showQr(Time.now().value())) {
+                app.kickFetch();
+            }
+        } else if (c.equals("reset")) {
+            dropMatch("reset");
+            _trkCache = {};
+            _su.reset();
+            _dirty = true;
+            app.kickFetch();
+        }
+        WatchUi.requestUpdate();
+    }
+
+    (:demo)
+    private function settingsCommand() as Void {}
+
     // Phone link and next allowed fetch for the setup screen; one log line per change of the screen state.
     (:nodemo)
     private function liveSetup() as Void {
@@ -351,6 +402,7 @@ class RouteView extends EpField {
         demoCourse();
         var now = System.getTimer();
         _su.tick(_m.timerMs > 0);
+        settingsCommand();
         _ticks++;
         syncFetch(false);      // once per second: the phone link decides when an event is registered
         liveSetup();
@@ -423,7 +475,7 @@ class RouteView extends EpField {
         var now = Time.now().value();
         var want = FgPoll.wanted(_su.urlSet, _su.fetchAllowed(now), _su.paired, _cur != null, _su.nRoutes,
                                  SetupLogic.uploadWaiting(_su.lastDone(), now), away, _su.courseSkip,
-                                 _cur != null && _surfPend);
+                                 _cur != null && _surfPend) || (_su.pinned && _su.show());   // (the QR from Settings waits for an upload)
         (Application.getApp() as RouteApp).pollTick(want);
     }
 
@@ -554,18 +606,14 @@ class RouteView extends EpField {
     // Load the matched route (sticky: the same route again changes nothing but the provisional flag).
     private function adopt(res as Dictionary) as Void {
         var pick = res["cand"] as Dictionary;
-        var n = pick["name"];
-        var nm = (n instanceof String) ? n : "?";
-        var key = nm + ":" + (pick["len"] as Number).format("%d");
+        var key = RouteMatch.keyOf(pick);
         var prov = res["prov"] as Boolean;
         var how = res["how"] as String;
         var k = _matchKey;
         if (k != null && k.equals(key) && _cur != null) {
             _prov = prov;
             _how = how;
-            _surf = surfaceOf(pick);
-            _rc = climbsOf(pick);
-            _surfPend = FgPoll.surfaceWait(true, _surf != null, pick["sp"] as Object or Null);
+            resync(key);   // (the pick may be an older copy: the newest one with this key wins)
             return;
         }
         var p = pick["p"];

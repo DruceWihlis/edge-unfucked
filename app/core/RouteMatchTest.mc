@@ -155,3 +155,27 @@ function testFindNoTrackLengthRule(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(((r as Dictionary)["how"] as String), "NAME", "name");
     return true;
 }
+
+(:test)
+function testNewestWithKeyTakesFirstOfDuplicates(logger as Test.Logger) as Boolean {
+    var c = [{"id" => "new", "name" => "Loop", "len" => 50000, "c" => "x"},
+             {"id" => "other", "name" => "Hill", "len" => 50000},
+             {"id" => "old", "name" => "Loop", "len" => 50000}] as Array<Dictionary>;
+    var r = RouteMatch.newestWithKey(c, RouteMatch.keyOf(c[2]));
+    Test.assertMessage(r != null, "found");
+    Test.assertEqualMessage(((r as Dictionary)["id"] as String), "new", "newest copy of the same name:len");
+    Test.assertMessage(RouteMatch.newestWithKey(c, "Nope:1") == null, "unknown key");
+    return true;
+}
+
+(:test)
+function testSameProfileData(logger as Test.Logger) as Boolean {
+    var a = {"p" => "v1;100;0", "e" => "e1", "hi" => 5, "lo" => null} as Dictionary;
+    var b = {"p" => "v1;100;0", "e" => "e1", "hi" => 5} as Dictionary;
+    Test.assertMessage(RouteMatch.sameProfileData(a, b), "equal, null and missing alike");
+    b = {"p" => "v1;100;0", "e" => "e2", "hi" => 5} as Dictionary;
+    Test.assertMessage(!RouteMatch.sameProfileData(a, b), "different elevation");
+    b = {"p" => "v1;100;0", "e" => "e1", "hi" => 5, "lo" => 3} as Dictionary;
+    Test.assertMessage(!RouteMatch.sameProfileData(a, b), "lo appeared");
+    return true;
+}

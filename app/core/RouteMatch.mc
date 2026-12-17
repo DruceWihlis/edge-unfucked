@@ -54,6 +54,37 @@ module RouteMatch {
         return hit;
     }
 
+    // Sticky identity of a matched route: name and length (a GPX uploaded again gets a new id but keeps both).
+    function keyOf(c as Dictionary) as String {
+        var n = c["name"];
+        var len = c["len"];
+        return ((n instanceof String) ? n : "?") + ":" + ((len instanceof Number) ? len.format("%d") : "?");
+    }
+
+    // The newest candidate with this key (the server lists the newest first, so the first hit), null = none. After a
+    // re-upload the old and the new copy share the key; all server data (p, e, t, s, c, hi, lo) must come from this one.
+    function newestWithKey(cands as Array<Dictionary>, key as String) as Dictionary or Null {
+        for (var i = 0; i < cands.size(); i++) {
+            if (keyOf(cands[i]).equals(key)) {
+                return cands[i];
+            }
+        }
+        return null;
+    }
+
+    // Do two candidates carry the same profile data (p, e, hi, lo)? If not, the loaded route must be reloaded.
+    function sameProfileData(a as Dictionary, b as Dictionary) as Boolean {
+        var ks = ["p", "e", "hi", "lo"] as Array<String>;
+        for (var i = 0; i < ks.size(); i++) {
+            var x = a[ks[i]] as Object or Null;
+            var y = b[ks[i]] as Object or Null;
+            if (x == null ? y != null : !(x as Object).equals(y)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // Length (m) from a "v1;<L>;..." profile string; 0 if unknown.
     function profileLen(p as String or Null) as Number {
         if (p == null || p.length() < 4) {

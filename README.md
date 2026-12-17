@@ -60,6 +60,10 @@ want the elevation profile and the surface under your wheels:
 Every new route needs its GPX once. The QR code opens by itself only the first time; after that, tap the checklist at the
 top of the page to see it.
 
+**Stuck with an old route, or the QR is gone?** On the Edge open Connect IQ Data Fields > Unf\*cked: Route > **Settings**:
+**Show QR code** shows the pairing screen even while a route is matched, **Reset Unf\*cked route data** wipes the route data
+on the Edge and fetches it fresh.
+
 The checklist has four steps: Phone, Pairing, Elevation, Route. A cyan <img src="docs/images/swatches/cyan.png" width="24" height="10" alt=""> dot means done. The white one is what the Edge is
 waiting for, and the grey text next to it says why.
 
