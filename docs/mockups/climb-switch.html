@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Climbs: how to show the tap</title>
+<title>Climbs: pill switch</title>
 <style>
   @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
   @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
@@ -20,10 +20,10 @@
 </style>
 </head>
 <body>
-<h1>Route &harr; Climbs: how does the rider know to tap?</h1>
+<h1>Route &harr; Climbs: the pill switch</h1>
 <p>Climbs live inside the Route field (one app, one QR). Data fields get only taps. In every option the Climbs screen also
-comes up by itself ~300 m before a climb and goes back ~200 m after the top; the tap is for "show me now". Dashed pink =
-the tap zone (not drawn on the Edge).</p>
+comes up by itself ~300 m before a climb and goes back ~200 m after the top; the tap is for "show me now".
+</p>
 <div id="v"></div>
 <script>
 const GREY = '#8c8c8c', WHITE = '#fff', LABEL = '#e2e2e2', CYAN = '#33ccff', ORANGE = '#ff8f1f', PINK = '#ff4fd8';
@@ -48,7 +48,7 @@ const BINS = [3, 5, 6, 7, 6, 4, 6, 8, 9, 7, 5, 4, 6, 8, 10, 11, 9, 7, 6, 5, 4, 6
 function climbs(back) {
   let s = '';
   // header
-  s += t(24, 41, 'CLIMB 3 OF 7', LABEL, 21) + back;
+  s += t(456, 41, 'CLIMB 3 OF 7', LABEL, 21, 'end') + back;
   // profile
   const x0 = 24, w = 432, top = 58, h = 250, n = BINS.length, done = (RPOS - cur[0]) / cur[1];
   let e = 0; const p = [0]; BINS.forEach(g => { e += g; p.push(e); });
@@ -68,38 +68,35 @@ function climbs(back) {
   s += `<rect x="24" y="${612}" width="8" height="24" rx="3" fill="${GC(5.9)}"/>` + t(44, 632, 'next in 10.7 km after the top', WHITE, 22) + t(456, 632, '95 m · 5.9%', GREY, 22, 'end');
   return svg(s + statusRow);
 }
-const backText = t(456, 41, 'ROUTE ›', GREY, 21, 'end');
-const backPill = `<rect x="352" y="16" width="112" height="34" rx="17" fill="none" stroke="${GREY}" stroke-width="2"/>` + t(408, 41, '‹ ROUTE', GREY, 20, 'middle');
+// The pill: same size, style and colour on both screens, top left.
+const pill = label => `<rect x="16" y="16" width="132" height="36" rx="18" fill="#000" stroke="${GREY}" stroke-width="2"/>` + t(82, 42, label, LABEL, 20, 'middle');
 
-// ---------- Options ----------
-const opts = [];
-// A: chevron after TO CLIMB
-opts.push(['A · Arrow on TO CLIMB',
-  'The TO CLIMB label gets a "›", the universal "there is more" sign. Tap the TO CLIMB half. Smallest change, but the arrow alone is easy to miss.',
-  route(t(428, 405, '›', ORANGE, 30) + zone(244, 372, 228, 158)),
-  'Climbs: "ROUTE ›" top right, tap the top line to go back.', climbs(backText + zone(8, 12, 464, 44))]);
-// B: teaser note under TO CLIMB
-opts.push(['B · Next climb under TO CLIMB',
-  'The grey note under TO CLIMB says what you will see: "climb 4 in 8.0 km ›" (on a climb: "on climb 3 of 7 ›"). Useful by itself, and it reads as a link. Tap the TO CLIMB half. Loses "406 m climbed".',
-  route(black(244, 496, 236, 26) + t(348, 516, 'climb 4 in 8.0 km ›', GREY, 22, 'middle') + zone(244, 372, 228, 158)),
-  'Climbs: the same kind of line, "ROUTE ›", top right.', climbs(backText + zone(8, 12, 464, 44))]);
-// C: pill on the profile
-opts.push(['C · CLIMBS pill on the profile',
-  'An outlined grey pill top left of the profile, the mirror of the yellow Off route pill. Looks like a button, because it is one. Tap the profile. Covers a bit of the profile.',
-  route(`<rect x="16" y="16" width="146" height="34" rx="17" fill="#000" stroke="${GREY}" stroke-width="2"/>` + peaks(30, 21, GREY) + t(64, 41, '7 CLIMBS', LABEL, 20) + zone(8, 10, 464, 290)),
-  'Climbs: the same pill, "‹ ROUTE", top right.', climbs(backPill + zone(8, 10, 464, 44))]);
-// D: climb numbers on the profile + one-time hint
-const mark = (x, y, n) => `<circle cx="${x}" cy="${y}" r="13" fill="#000" stroke="${WHITE}" stroke-width="2"/>` + t(x, y + 7, String(n), WHITE, 19, 'middle', 'n');
-opts.push(['D · Numbered climbs + a hint until the first tap',
-  'Every climb gets its number on the profile, so the profile itself says "climbs". A grey line "Tap the profile for climbs" sits in the line under it until the rider taps once (or after 3 rides), then never again.',
-  route(mark(268, 228, 4) + mark(318, 52, 5) + mark(426, 120, 6) + mark(462, 170, 7) +
-    black(0, 300, 480, 26) + t(240, 320, 'Tap the profile for climbs', GREY, 22, 'middle') + zone(8, 10, 464, 290)),
-  'Climbs: "Tap to go back" in the same place until the first tap, then just the profile tap.', climbs(t(456, 41, 'tap: route', GREY, 21, 'end') + zone(8, 12, 464, 300))]);
+// Climbs screen between climbs: the whole route with every climb, the next climb as halves.
+function between() {
+  let s = pill('ROUTE') + t(456, 42, '7 CLIMBS · 1502 m', LABEL, 21, 'end');
+  const LENR = 94, RP = 30.0, x0 = 24, w = 432, top = 70, h = 230, X = km => x0 + w * km / LENR;
+  s += `<rect x="${x0}" y="${top + h - 6}" width="${w}" height="6" fill="#333"/>`;
+  const AVG = [6.7, 6.5, 5.6, 5.9, 6.7, 4.3, 7.7];
+  CL.forEach((c, i) => { const xa = X(c[0]), xb = X(c[0] + c[1]), hh = 30 + (h - 60) * c[2] / 480, past = c[0] + c[1] < RP;
+    s += `<path d="M${xa} ${top + h} L${xb} ${top + h - hh} L${xb} ${top + h} Z" fill="${past ? '#555' : GC(AVG[i])}"/>`;
+    s += t((xa + xb) / 2 + 4, top + h - hh - 8, String(i + 1), past ? GREY : WHITE, 24, 'middle', 'n'); });
+  s += `<line x1="${X(RP)}" y1="${top}" x2="${X(RP)}" y2="${top + h}" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/>`;
+  s += t(24, top + h + 30, '3 done', GREY, 22) + t(456, top + h + 30, '4 to go · 780 m', GREY, 22, 'end');
+  const hy = 400;
+  const half = (cx, lab, num, unit, note) => t(cx, hy + 20, lab, LABEL, 21, 'middle') +
+    `<text x="${cx}" y="${hy + 104}" text-anchor="middle" class="n" fill="${WHITE}"><tspan font-size="96">${num}</tspan><tspan font-size="40">${unit}</tspan></text>` +
+    t(cx, hy + 135, note, GREY, 22, 'middle');
+  s += half(132, 'NEXT CLIMB IN', '8.0', 'km', 'climb 4 · 1.6 km') + half(348, 'ITS GAIN', '95', 'm', '5.9% avg · max 8%');
+  s += `<rect x="24" y="612" width="8" height="24" rx="3" fill="${GC(6.7)}"/>` + t(44, 632, 'then climb 5 in 21.3 km', WHITE, 22) + t(456, 632, '480 m · 6.7%', GREY, 22, 'end');
+  return svg(s + statusRow);
+}
 
-let html = '';
-opts.forEach(([title, note, r, cnote, c]) => {
-  html += `<h2>${title}</h2><p>${note}</p><div class="row">${fig(r, 'Route')}<div class="arrow">⇄</div>${fig(c, cnote)}</div>`;
-});
+let html = `<h2>C · the pill</h2><p>"7 CLIMBS" top left of the Route profile opens the climbs; on the climbs screen the same
+pill says "ROUTE" and goes back. Same size, place and colour. The climbs screen shows the climb you are on, or, between
+climbs, all of them with the next one (how to split and page them: next round).</p><div class="row">` +
+  fig(route(pill('7 CLIMBS')), 'Route') + '<div class="arrow">⇄</div>' +
+  fig(climbs(pill('ROUTE')), 'Climbs, on a climb') + fig(between(), 'Climbs, between climbs') + '</div>';
+
 html += `<h2>Other screens (unchanged)</h2><p>Heart and Day &amp; ride are separate apps and do not change.</p><div class="row">` +
   fig(svg('<image href="../images/heart.png" width="480" height="800"/>'), 'Heart') +
   fig(svg('<image href="../images/daylight.png" width="480" height="800"/>'), 'Day &amp; ride') + '</div>';
