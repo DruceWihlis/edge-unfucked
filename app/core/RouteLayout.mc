@@ -105,6 +105,14 @@ class RouteLayout {
         return spread(HDR_TOP, STATUS_TOP, [HDR_H, CLIMB_PROFILE_H + CLIMB_LINE_GAP + LINE_H, halvesH(capH), GRADE_H] as Array<Number>);
     }
 
+    static const CLIMB_LINE2 = 29;      // baseline step to the second grey line ("7.7% avg · 10% max") of a climb not being ridden
+
+    // Tops [header, climb profile + two grey lines, LENGTH / GAIN] of a climb not being ridden (no GRADE strip: its grades are
+    // the second grey line).
+    static function climbTopsAhead(capH as Number) as Array<Number> {
+        return spread(HDR_TOP, STATUS_TOP, [HDR_H, CLIMB_PROFILE_H + CLIMB_LINE_GAP + LINE_H + CLIMB_LINE2, halvesH(capH)] as Array<Number>);
+    }
+
     // Height of the table (column heads + rows) of the list with n rows, first ink = head cap top.
     static function tableH(n as Number) as Number {
         return HEAD_CAP + HEAD_GAP + (n - 1) * ROW_H + BAR_H;

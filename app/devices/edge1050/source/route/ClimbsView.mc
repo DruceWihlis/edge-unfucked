@@ -14,6 +14,7 @@ class ClimbsView {
     private var _time as Graphics.FontType;
     private var _unit as Graphics.FontType;  // u44
     private var _range as Graphics.FontType; // n28: the grades inside the GRADE strip
+    private var _live as Boolean = true;   // the climb drawn last is the one being ridden (set by drawClimb)
     private var _tops as Array<Number> = [] as Array<Number>;   // block tops of the climb screen (set by drawClimb)
     private const CAPS = [76, 59, 51] as Array<Number>;   // numeral cap heights of n108 / n84 / n72
     private const COL = [128, 184, 284, 376, 456] as Array<Number>;   // list columns: number left edge, right edges of the others
@@ -42,8 +43,9 @@ class ClimbsView {
         var k1 = Gfx.fitK(dc, Gfx.SAFE_L, 232, fonts, t[0], _unit, "km", _unit, false);
         var k2 = Gfx.fitK(dc, 244, Gfx.SAFE_R, fonts, t[1], _unit, "m", _unit, false);
         var k = (k1 > k2) ? k1 : k2;
-        var tops = RouteLayout.climbTops(CAPS[k]);
+        var tops = live ? RouteLayout.climbTops(CAPS[k]) : RouteLayout.climbTopsAhead(CAPS[k]);
         _tops = tops;
+        _live = live;
         // the rider's line + dot only from the approach (300 m before the start) to 200 m after the top
         drawProfile(dc, rc, i, pos, tops[1], live);
         var base = tops[1] + RouteLayout.CLIMB_PROFILE_H + RouteLayout.CLIMB_LINE_GAP + RouteLayout.LINE_H;
@@ -60,6 +62,10 @@ class ClimbsView {
         Gfx.text(dc, Gfx.SAFE_L, base, _sub, l, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         Gfx.text(dc, Gfx.SAFE_R, base, _sub, Fmt.km1(rc.len(i)) + " km · " + rc.gain(i).format("%d") + " m total",
                  Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        if (!live) {   // its grades, quietly, under "total" (the GRADE strip is only for the climb being ridden)
+            Gfx.text(dc, Gfx.SAFE_R, base + RouteLayout.CLIMB_LINE2, _sub,
+                     rc.avg(i).format("%.1f") + "% avg · " + rc.maxGrade(i).format("%d") + "% max", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        }
         // TO TOP / GAIN LEFT: label, numeral (label -> numeral top: 16 px, rule 11b)
         var cl = 141;
         var cr = 357;
@@ -76,6 +82,9 @@ class ClimbsView {
     // piece is the rest of the part you are in (the grade now). The top inside the 2 km: the strip ends there, a white flag follows.
     // Before the climb the strip starts at its start. Called after drawClimb (which lays out the blocks).
     function drawGrade(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric) as Void {
+        if (!_live) {
+            return;
+        }
         var top = _tops[3];
         Gfx.text(dc, Gfx.SAFE_L, top + 16, _lbl, "GRADE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
         var y0 = top + 32;
