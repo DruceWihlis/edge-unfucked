@@ -121,3 +121,15 @@ must not push the pending event back).
 - A `static function parse` cannot touch `private var` members of the object it builds (error "private symbol will not be found"); fields are public
   with a `_` prefix, like `Surface` (which uses public vars). The 64-char alphabet is decoded by `RouteTrack.b64`.
 - `RouteClimbs` keeps parallel Number arrays + one flat bins array with offsets; `done(d)` counts climbs with end <= d; `gainLeft` returns a rounded Number.
+
+## Climbs screens (phase 2)
+- **Call depth.** `drawText` from `onUpdate -> drawScreen -> drawClimbs -> drawList -> drawRow -> Gfx.value -> Gfx.text` died with
+  "Stack Overflow Error" in the simulator (one call shallower it worked). The list rows draw their cells with two `Gfx.text` calls in
+  `drawRow` instead of `Gfx.value`, and `drawGrade` is called from `drawClimbs`, not from `drawClimb`. Keep draw call chains of the
+  Route field short (API call at depth 8 works, 9 fails).
+- The strip code of SURFACE is shared with GRADE (`Gfx.stripPiece`; `Gfx.surfaceRect` takes a plain RGB colour above 4).
+- n36 got a "." (the list rows); only n36's .fnt / .png changed when regenerating fonts. The tab font l19 is loaded only while a climbs
+  screen shows and freed on return to Route.
+- **Memory** (simulator, demo build, used of 127424 B, sampled in `onUpdate`): before phase 2 on the Route screen 83.4 KB; after,
+  plain Route screen 93.5 KB (+10 KB, program code), on a climb 95.8 KB, list 95.7 KB (peak, +12.3 KB; includes the l19 font and the
+  ClimbsView object, both freed on return to Route).

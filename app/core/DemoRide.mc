@@ -22,6 +22,9 @@ import Toybox.System;
 // window is cut at the route end) | "surface-off" (the ride of "off": off route, the strip stays at the last on-course position).
 // "surface-short" (route start, many short pieces: A 1.2, R 0.4, A 0.8, G 2.0, U 0.3, T 6.3, A ...).
 // "offstart" (a course is loaded and the rider is off it from the start: the "Off route" pill must show on every screen).
+// "climbs-route" (matched route with climbs: the "10 CLIMBS" pill) | "climbs-on" | "climbs-top" (the top 1.5 km ahead: the GRADE strip ends with a flag) | "climbs-approach" | "climbs-list" | "climbs-list2" (second page) | "climbs-listnow" (the list while riding climb 5: outlined "now" row) |
+// "climbs-next" (the CLIMB tab between climbs: NEXT 4) | "climbs-later" (climb 8 picked in the list, not reached) |
+// "climbs-flat" (a route without climbs: no pill). All at a place in the first half of the route (before the detour).
 // "slow" (the ride of route:0.47 at 14.2 km/h, below the 18.5 average: red note on Day & ride) | "stopped" (0.3 km/h).
 // Every other scenario has a synthetic surface string covering all five categories (see surface()).
 // <f> in 0..1 = fixed fraction of the ride (screenshots). Fixed scenarios replay the ride in 30 s steps up to that
@@ -57,6 +60,7 @@ class DemoRide {
     var shortMode as Boolean = false;   // "surface-short"
     var speedMs as Float = 6.75;        // current speed of the replayed ride (24.3 km/h; "slow", "stopped")
     var battMode as String = "ok";  // "batt:<mode>" (Daylight battery block)
+    var climbAt as Number = -1;         // "climbs-*": the rider's place on the route, m (before the detour)
     var bigMinMax as Boolean = false;   // "minmax-big"
     var windFrom as Number = 20;    // degrees right of ahead
     private var _e as Number = 0;        // simulated odometer, m
@@ -95,6 +99,12 @@ class DemoRide {
             speedMs = scenario.equals("slow") ? 3.944 : 0.083;
             scenario = "route";
             fixed = 0.47;
+        } else if (scenario.find("climbs-") == 0) {
+            var cw = scenario;
+            scenario = "route";
+            fixed = 0.3;
+            var between = cw.find("climbs-list") == 0 || cw.equals("climbs-next") || cw.equals("climbs-later");
+            climbAt = cw.equals("climbs-top") ? 23000 : (((cw.equals("climbs-on") || cw.equals("climbs-listnow")) ? 21200 : (cw.equals("climbs-approach") ? 18700 : (between ? 12000 : 14000))));
         } else if (scenario.equals("surface-off")) {
             scenario = "off";
         } else if (scenario.equals("minmax-big")) {
@@ -162,6 +172,8 @@ class DemoRide {
             target = len / 2 + DETOUR_M / 2;
         } else if (endMode) {
             target = len - 8000 + DETOUR_M;   // 8 km before the end (the detour is over)
+        } else if (climbAt >= 0) {
+            target = climbAt;
         } else if (fixed >= 0.0) {
             target = (fixed * total).toNumber();
         } else {
@@ -205,6 +217,19 @@ class DemoRide {
             prev = e;
         }
         return s;
+    }
+
+    // Climbs string of the baked route: ten synthetic climbs on the 47 km demo route (rider at 12 km: three done; "climbs-on" at 21.2 km =
+    // 40 % up climb 5, "climbs-approach" at 18.7 km = 300 m before it); "climbs-flat" = no climbs; null for every other scenario.
+    function climbs() as String or Null {
+        if (label.equals("climbs-flat")) {
+            return "c1;50;";
+        }
+        if (label.find("climbs-") != 0) {
+            return null;
+        }
+        return "c1;50;AYAcBaKNQNMQR;BQAqCMKPPMORPNQ;CqAgBfJPMMQQN;EiA8C0KNLOQNMPQNORQ;F8BuFAKLMPOLNPNMPPNNQPMORPNPR;"
+            + "ISA4B4HKMNLLNNLMON;JsBGDmLNQOMPQNNQQNOSQ;LQAWBVLQQNOSR;MCCCGaKPNLOPMMQPMOQOMPQNNRQNPRPNQ;OEAgBpLPMOSPO";
     }
 
     // Daylight battery block: a fresh Battery model that went through a synthetic history of the scenario's state

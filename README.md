@@ -18,7 +18,7 @@ Left: what matters here? Good luck. Right: everything, everywhere, all at once.
 
 <img src="docs/images/readme-screens.png" width="768" alt="Route, Heart and Day & ride screens">
 
-- **Route:** elevation, surface, distance and climbing to go
+- **Route:** elevation, surface, distance and climbing to go, plus a screen for every climb ahead
 - **Heart:** zones and effort
 - **Day & ride:** riding time, speed, daylight, finish and battery
 

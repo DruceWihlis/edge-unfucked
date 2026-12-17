@@ -31,7 +31,7 @@ FONTS = [
     ("t60", COND, 60, NUM, -1),
     ("t52", COND, 52, NUM, 0),
     ("n32", COND, 32, NUM, 0),
-    ("n36", COND, 36, "0123456789hm—: °%–·-", 0),
+    ("n36", COND, 36, "0123456789hm—: °%–·-.", 0),   # "." for the climbs list
     ("n28", COND, 28, NUM + "–°", 0),   # status row: today's low-high (minus = "-" as formatted by the code)
     ("t20", COND, 20, "0123456789-°", 0),   # status row: low / high as a small column when the row is too wide
     ("u44", COND, 44, "kmbp~hin", 0),

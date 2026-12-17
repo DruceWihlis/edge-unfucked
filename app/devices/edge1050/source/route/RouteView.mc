@@ -17,6 +17,10 @@ class RouteView extends EpField {
     private var _cur as Dictionary or Null = null;      // matched stored route (candidate), null = none
     private var _surf as Surface or Null = null;         // surface of the matched route, null = none / invalid
     private var _surfPend as Boolean = false;            // the server says the surface of the matched route is still being computed
+    private var _rc as RouteClimbs or Null = null;       // climbs of the matched route, null = none / unknown
+    private var _nav as ClimbNav = new ClimbNav();         // which screen shows: Route, one climb, the list
+    private var _cv as ClimbsView or Null = null;          // drawing of the climbs screens (made when first needed)
+    private var _fTab as Graphics.FontType = Graphics.FONT_XTINY;   // l19: the tabs (loaded with _cv)
     private var _matchKey as String or Null = null;      // identity of the loaded match (name + length), null = none
     private var _how as String = "";                     // how it was matched (GEO, LEN, PROV-GEO, PROV-NAME, NAME)
     private var _prov as Boolean = false;                // provisional: rider not on the course yet
@@ -71,6 +75,7 @@ class RouteView extends EpField {
             var key = ((n instanceof String) ? n : "?") + ":" + (c[i]["len"] as Number).format("%d");
             if (key.equals(k)) {
                 _surf = surfaceOf(c[i]);
+                _rc = climbsOf(c[i]);
                 _surfPend = FgPoll.surfaceWait(true, _surf != null, c[i]["sp"] as Object or Null);
                 return;
             }
@@ -82,6 +87,24 @@ class RouteView extends EpField {
         var t = pick["s"];
         var len = pick["len"];
         return (t instanceof String && len instanceof Number) ? Surface.parse(t, len) : null;
+    }
+
+    // Climbs of a candidate route; null = none / garbage.
+    private function climbsOf(pick as Dictionary) as RouteClimbs or Null {
+        var t = pick["c"];
+        return (t instanceof String) ? RouteClimbs.parse(t) : null;
+    }
+
+    // Demo builds: the climbs string of the baked route (null = none).
+    (:demo)
+    private function demoClimbs() as String or Null {
+        var d = _demo;
+        return (d != null) ? d.climbs() : null;
+    }
+
+    (:nodemo)
+    private function demoClimbs() as String or Null {
+        return null;
     }
 
     // Demo builds: a synthetic surface string for the baked route (null = scenario "surface-none").
@@ -230,6 +253,9 @@ class RouteView extends EpField {
 
     // Tap at (x, y) in screen pixels. true = handled (Skip, Done, or the profile area while it is tappable), false = not ours.
     function onTapAt(x as Number, y as Number) as Boolean {
+        if (climbsTap(x, y)) {
+            return true;
+        }
         var now = Time.now().value();
         var lay = SetupLogic.buttons(_su.state());   // which buttons the setup screen has
         var v = noMatchView(now);
@@ -248,6 +274,43 @@ class RouteView extends EpField {
         syncFetch(a == SetupLogic.TAP_OPEN);
         WatchUi.requestUpdate();
         return true;
+    }
+
+    // The climbs of the matched route when there is at least one, else null (no pill, no climbs screens).
+    private function climbs() as RouteClimbs or Null {
+        var rc = _rc;
+        return (_cur != null && rc != null && rc.count() > 0) ? rc : null;
+    }
+
+    // Taps of the climbs screens: the header (ClimbHeader), the rows and the pager of the list. true = handled.
+    private function climbsTap(x as Number, y as Number) as Boolean {
+        var rc = climbs();
+        if (rc == null || _su.show()) {
+            return false;
+        }
+        var mode = _nav.mode();
+        var t = ClimbHeader.tap(mode, x, y);
+        if (t >= 0) {
+            _nav.go(t);
+            WatchUi.requestUpdate();
+            return true;
+        }
+        if (mode == ClimbNav.LIST) {
+            var rows = ClimbNav.rows(_nav.first, rc.count());
+            var tops = RouteLayout.listTops(rows, rc.count() > ClimbNav.ROWS);
+            var s = (tops.size() > 3) ? RouteLayout.pagerHit(x, y, tops[3]) : -1;
+            var k = RouteLayout.rowAt(y, tops[2], rows);
+            if (s >= 0) {
+                _nav.page(s == 0 ? -1 : 1, rc.count());
+            } else if (k >= 0) {
+                _nav.pick(_nav.first + k);
+            } else {
+                return false;
+            }
+            WatchUi.requestUpdate();
+            return true;
+        }
+        return false;
     }
 
     // Phone link and next allowed fetch for the setup screen; one log line per change of the screen state.
@@ -501,6 +564,7 @@ class RouteView extends EpField {
             _prov = prov;
             _how = how;
             _surf = surfaceOf(pick);
+            _rc = climbsOf(pick);
             _surfPend = FgPoll.surfaceWait(true, _surf != null, pick["sp"] as Object or Null);
             return;
         }
@@ -514,6 +578,7 @@ class RouteView extends EpField {
         }
         _cur = pick;
         _surf = surfaceOf(pick);
+        _rc = climbsOf(pick);
         _surfPend = FgPoll.surfaceWait(true, _surf != null, pick["sp"] as Object or Null);
         _joined = false;
         _matchKey = key;
@@ -531,6 +596,7 @@ class RouteView extends EpField {
         }
         _cur = null;
         _surf = null;
+        _rc = null;
         _surfPend = false;
         _matchKey = null;
         _how = "";
@@ -601,7 +667,7 @@ class RouteView extends EpField {
         }
         var b = WatchUi.loadResource(Rez.Strings.RouteProfile) as String;
         var bl = RouteMatch.profileLen(b);
-        c.add({"name" => "baked", "len" => bl, "p" => b, "s" => demoSurface(bl),
+        c.add({"name" => "baked", "len" => bl, "p" => b, "s" => demoSurface(bl), "c" => demoClimbs(),
                "e" => WatchUi.loadResource(Rez.Strings.RouteElevation) as String});
     }
 
@@ -647,6 +713,18 @@ class RouteView extends EpField {
             _fBtn = Graphics.FONT_XTINY;
             _setupFonts = false;
         }
+        var rc = climbs();
+        demoNav(true);
+        var mode = _nav.resolve(rc, _m.routePos, _m.preStart, _m.offRoute());
+        demoNav(false);
+        if (rc != null && mode != ClimbNav.ROUTE) {
+            drawClimbs(dc, rc, mode);
+            return;
+        }
+        if (_cv != null) {   // back on the route: the climbs drawing and its font are freed
+            _cv = null;
+            _fTab = Graphics.FONT_XTINY;
+        }
         var surf = (_cur != null) ? _surf : null;   // surface band + NEXT 20 KM only with a matched route and its data
         var ph = RouteLayout.profileH(surf != null);
         if (_m.shape.profileH != ph) {
@@ -680,7 +758,51 @@ class RouteView extends EpField {
         if (surf != null) {
             drawNext(dc, surf, tops[2]);
         }
+        if (rc != null) {
+            ClimbHeader.draw(dc, _fLbl, _fTab, ClimbNav.ROUTE, rc, _nav);   // the pill that opens the climbs
+        }
     }
+
+    // The climbs screens: the header (tab bar), then one climb or the list.
+    private function drawClimbs(dc as Dc, rc as RouteClimbs, mode as Number) as Void {
+        var cv = _cv;
+        if (cv == null) {
+            _fTab = WatchUi.loadResource(Rez.Fonts.l19) as Graphics.FontType;
+            cv = new ClimbsView(_fLbl, _fSub, _fClock, _fBig, _fMid, _fTime, _fUnit, _fRange);
+            _cv = cv;
+        }
+        ClimbHeader.draw(dc, _fLbl, _fTab, mode, rc, _nav);
+        if (mode == ClimbNav.CLIMB) {
+            cv.drawClimb(dc, rc, _nav.index, _m.routePos);
+            cv.drawGrade(dc, rc, _nav.index, _m.routePos);
+        } else {
+            cv.drawList(dc, rc, _m.routePos, _m.profile.length(), _nav.first);
+        }
+    }
+
+    // Demo builds: "climbs-list" / "climbs-list2" (second page) open the list by hand, "climbs-next" the CLIMB tab between climbs,
+    // "climbs-later" the climb 8 picked in the list. before = before resolving.
+    (:demo)
+    private function demoNav(before as Boolean) as Void {
+        var s = demoScenario();
+        if (s.find("climbs-") != 0) {
+            return;
+        }
+        if (before) {
+            if (s.find("climbs-list") == 0) {
+                _nav.go(ClimbNav.LIST);
+            } else if (s.equals("climbs-next")) {
+                _nav.go(ClimbNav.CLIMB);
+            } else if (s.equals("climbs-later")) {
+                _nav.pick(7);
+            }
+        } else if (s.equals("climbs-list2")) {
+            _nav.first = 4;
+        }
+    }
+
+    (:nodemo)
+    private function demoNav(before as Boolean) as Void {}
 
     // Top of the plain progress bar: the middle of the profile area.
     private function barY() as Number {
@@ -872,7 +994,6 @@ class RouteView extends EpField {
         var y0 = top + 32;
         var cur = surf.runAt(pos);
         var goesOn = surf.total() > pos + Surface.WINDOW;
-        var fadeX = 456 - 56;
         for (var i = cur; i < surf.n; i++) {
             var w = surf.clipped(i, pos);
             if (w == null) {
@@ -884,12 +1005,7 @@ class RouteView extends EpField {
             var wd = xb - xa - (last ? 0 : 2);   // 2 px black between pieces; a short piece keeps at least 4 px
             wd = (wd < 4) ? 4 : wd;
             var cat = surf.cat[i];
-            var xe = (goesOn && xa + wd > fadeX) ? ((xa > fadeX) ? xa : fadeX) : xa + wd;   // end of the unfaded part
-            Gfx.surfaceRect(dc, cat, xa, y0, xe - xa, 30, 256);
-            for (var sx = xe; sx < xa + wd; sx += 4) {   // the fade: slices, darker step by step
-                var f = 256 * (456 - sx - 2) / 56;
-                Gfx.surfaceRect(dc, cat, sx, y0, (sx + 4 > xa + wd) ? xa + wd - sx : 4, 30, (f < 12) ? 12 : f);
-            }
+            var xe = Gfx.stripPiece(dc, cat, xa, wd, y0, goesOn);
             // km inside: the rest of this piece, the full length of the others (also of the last one cut by the window)
             var km = (i == cur) ? surf.leftIn(pos) : surf.lengthOf(i);
             var s = Fmt.km1(km);

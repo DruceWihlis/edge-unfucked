@@ -12,11 +12,14 @@ class ClimbsView {
     private var _mid as Graphics.FontType;
     private var _time as Graphics.FontType;
     private var _unit as Graphics.FontType;  // u44
+    private var _range as Graphics.FontType; // n28: the grades inside the GRADE strip
+    private var _tops as Array<Number> = [] as Array<Number>;   // block tops of the climb screen (set by drawClimb)
     private const CAPS = [76, 59, 51] as Array<Number>;   // numeral cap heights of n108 / n84 / n72
     private const COL = [128, 184, 284, 376, 456] as Array<Number>;   // list columns: number left edge, right edges of the others
 
     function initialize(lbl as Graphics.FontType, sub as Graphics.FontType, num as Graphics.FontType, big as Graphics.FontType,
-                        mid as Graphics.FontType, time as Graphics.FontType, unit as Graphics.FontType) {
+                        mid as Graphics.FontType, time as Graphics.FontType, unit as Graphics.FontType, range as Graphics.FontType) {
+        _range = range;
         _lbl = lbl;
         _sub = sub;
         _num = num;
@@ -30,13 +33,13 @@ class ClimbsView {
     function drawClimb(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric) as Void {
         var left = rc.gainLeft(i, pos);
         var toTop = rc.toTop(i, pos);
-        var ahead = (toTop > rc.len(i)) ? rc.len(i) : toTop;   // the approach counts the climb only
         var t = [Fmt.km1(toTop), left.format("%d")] as Array<String>;
         var fonts = [_big, _mid, _time] as Array<Graphics.FontType>;
         var k1 = Gfx.fitK(dc, Gfx.SAFE_L, 232, fonts, t[0], _unit, "km", _unit, false);
         var k2 = Gfx.fitK(dc, 244, Gfx.SAFE_R, fonts, t[1], _unit, "m", _unit, false);
         var k = (k1 > k2) ? k1 : k2;
         var tops = RouteLayout.climbTops(CAPS[k]);
+        _tops = tops;
         // the rider's line + dot only from the approach (300 m before the start) to 200 m after the top
         var mark = pos >= rc.start(i) - ClimbNav.APPROACH_M && pos < rc.start(i) + rc.len(i) + ClimbNav.AFTER_M;
         drawProfile(dc, rc, i, pos, tops[1], mark);
@@ -52,10 +55,9 @@ class ClimbsView {
             l = (rc.gain(i) - left).format("%d") + " m climbed";
         }
         Gfx.text(dc, Gfx.SAFE_L, base, _sub, l, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, Gfx.SAFE_R, base, _sub, Fmt.km1(rc.len(i)) + " km · " + rc.gain(i).format("%d") + " m · "
-                 + rc.avg(i).format("%.1f") + "%", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
-        // TO TOP / GAIN LEFT: label, numeral, note (rule 11b: both inner gaps 16 px)
-        var avgAhead = (ahead > 0) ? left * 100.0 / ahead : 0.0;
+        Gfx.text(dc, Gfx.SAFE_R, base, _sub, Fmt.km1(rc.len(i)) + " km · " + rc.gain(i).format("%d") + " m",
+                 Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        // TO TOP / GAIN LEFT: label, numeral (label -> numeral top: 16 px, rule 11b)
         var cl = 141;
         var cr = 357;
         var top = tops[2];
@@ -64,9 +66,52 @@ class ClimbsView {
         var nb = top + 32 + CAPS[k];
         Gfx.valueFit(dc, cl, Gfx.SAFE_L, 232, nb, fonts[k], CAPS[k], t[0], _unit, "km", _unit, Gfx.FG, Gfx.LABEL, false);
         Gfx.valueFit(dc, cr, 244, Gfx.SAFE_R, nb, fonts[k], CAPS[k], t[1], _unit, "m", _unit, Gfx.FG, Gfx.LABEL, false);
-        Gfx.text(dc, cl, nb + 33, _sub, (ahead > 0 ? avgAhead.format("%.1f") + "%" : "--") + " avg ahead", Gfx.SUBTLE,
-                 Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, cr, nb + 33, _sub, rc.maxGrade(i).format("%d") + "% max", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    // GRADE: the grades of the next 2 km of the climb as a 30 px strip like SURFACE on Route (fixed 2 km scale from the rider, 2 px
+    // black between the pieces, the grade inside in black where it fits, the last 56 px fade out where the climb goes on). The first
+    // piece is the rest of the part you are in (the grade now). The top inside the 2 km: the strip ends there, a white flag follows.
+    // Before the climb the strip starts at its start. Called after drawClimb (which lays out the blocks).
+    function drawGrade(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric) as Void {
+        var top = _tops[3];
+        Gfx.text(dc, Gfx.SAFE_L, top + 16, _lbl, "GRADE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        var y0 = top + 32;
+        var g = rc.bins(i);
+        var n = g.size();
+        var s0 = rc.start(i);
+        var len = rc.len(i);
+        var q = (pos < s0) ? s0 : pos;            // where the strip starts, m on the route
+        var left = s0 + len - q;                  // metres of climb from there
+        if (left <= 0) {
+            Gfx.icon(dc, Gfx.ICON_FLAG, Gfx.SAFE_L, y0 + 1, Gfx.FG);   // at the top: nothing ahead
+            return;
+        }
+        var binM = len.toFloat() / n;
+        var k = ((q - s0) / binM).toNumber();
+        k = (k >= n) ? n - 1 : k;
+        var m = 0.0;                               // metres from the rider
+        var goesOn = left > 2000;
+        var end = goesOn ? 2000.0 : left.toFloat();
+        while (m < end && k < n) {
+            var b = s0 + binM * (k + 1) - q;       // end of this bin, m from the rider
+            b = (b > end) ? end : b;
+            var xa = 24 + (432 * m / 2000).toNumber();
+            var xb = 24 + (432 * b / 2000).toNumber();
+            var last = b >= end;
+            var wd = xb - xa - (last ? 0 : 2);
+            wd = (wd < 4) ? 4 : wd;
+            var xe = Gfx.stripPiece(dc, Gfx.GRADE[ClimbNav.gradeIdx(g[k].toFloat())], xa, wd, y0, goesOn);
+            var t = g[k].format("%d");
+            if (xe - xa >= Gfx.textW(dc, t, _range) + 8) {
+                Gfx.text(dc, (xa + xe) / 2 - 1, y0 + 25, _range, t, Gfx.BG, Graphics.TEXT_JUSTIFY_CENTER);
+            }
+            if (!goesOn && last) {
+                var fx = xb + 6;
+                Gfx.icon(dc, Gfx.ICON_FLAG, (fx > 428) ? 428 : fx, y0 + 1, Gfx.FG);
+            }
+            m = b;
+            k++;
+        }
     }
 
     // The climb as a profile of its bins: elevation = the grades added up, each bin in its grade colour, the ridden part
@@ -168,20 +213,18 @@ class ClimbsView {
         dc.setColor(past ? Gfx.PAST : Gfx.GRADE[ClimbNav.gradeIdx(rc.avg(i))], Gfx.BG);
         dc.fillRoundedRectangle(24, r, 8, RouteLayout.BAR_H, 3);
         Gfx.text(dc, 42, base, _num, (i + 1).format("%d"), col, Graphics.TEXT_JUSTIFY_LEFT);
-        if (past) {
-            Gfx.text(dc, COL[1], base, _sub, "done", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
-        } else if (now) {
-            Gfx.text(dc, COL[1], base, _sub, "now", Gfx.FG, Graphics.TEXT_JUSTIFY_RIGHT);
-        } else {
-            cell(dc, COL[1], base, Fmt.km1(rc.start(i) - pos), "km", col);
+        var nums = [Fmt.km1(rc.start(i) - pos), Fmt.km1(rc.len(i)), rc.gain(i).format("%d"), rc.avg(i).format("%.1f")] as Array<String>;
+        var units = ["km", "km", "m", "%"] as Array<String>;
+        for (var q = 0; q < 4; q++) {
+            if (q == 0 && (past || now)) {
+                Gfx.text(dc, COL[1], base, _sub, past ? "done" : "now", past ? Gfx.SUBTLE : Gfx.FG, Graphics.TEXT_JUSTIFY_RIGHT);
+                continue;
+            }
+            // number (big) + unit (small, grey) right-aligned at the column edge; drawn here, not through Gfx.value, because
+            // the call depth of the climbs list is at the limit of the Edge stack (see docs/findings.md)
+            Gfx.text(dc, COL[q + 1], base, _sub, units[q], Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, COL[q + 1] - Gfx.textW(dc, units[q], _sub) - 4, base, _num, nums[q], col, Graphics.TEXT_JUSTIFY_RIGHT);
         }
-        cell(dc, COL[2], base, Fmt.km1(rc.len(i)), "km", col);
-        cell(dc, COL[3], base, rc.gain(i).format("%d"), "m", col);
-        cell(dc, COL[4], base, rc.avg(i).format("%.1f"), "%", col);
-    }
-
-    private function cell(dc as Dc, x as Number, base as Number, num as String, unit as String, col as Number) as Void {
-        Gfx.value(dc, x, base, _num, num, _sub, unit, col, Gfx.SUBTLE, false, 0, Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
     // Whole route: every climb a wedge at its place (height by gain), upcoming in the colour of its avg grade, done grey,

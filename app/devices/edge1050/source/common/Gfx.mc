@@ -26,6 +26,9 @@ module Gfx {
     const SURF = [0x3d5cff, 0xb47cff, 0xe8a58a, 0xc0612b] as Array<Number>;   // asphalt, cobbles, gravel, trail
     const SURF_UNKNOWN_BG = 0x2a2a2a;
     const SURF_UNKNOWN_HATCH = 0x6a6a6a;
+    const SEP = 0x262626;           // thin separators of the climbs list
+    const OFF_LINE = 0x333333;      // a pager pill with nothing more that way: outline / text
+    const OFF_TEXT = 0x444444;
     const GRADE = [0x22e06a, 0xc8f032, 0xffdd00, 0xff8f1f, 0xff3b30, 0xff2d95] as Array<Number>;
 
     // Safe area (docs/design-principles.md "Garmin overlays"): Garmin's pause frame (red / amber) eats the screen edges
@@ -128,14 +131,15 @@ module Gfx {
         return (r << 16) | (g << 8) | b;
     }
 
-    // Filled rectangle in the colour of a surface category (0..4, see Surface); unknown = diagonal stripes. f = brightness
-    // 0..256 (the fade at the right end of the SURFACE strip darkens both stripe colours).
+    // Filled rectangle in the colour of a surface category (0..4, see Surface); unknown (4) = diagonal stripes; a value above 4
+    // is a plain RGB colour (the GRADE strip of the climbs screen shares the strip code). f = brightness 0..256 (the fade at the
+    // right end of the strips darkens both stripe colours).
     function surfaceRect(dc as Dc, cat as Number, x as Number, y as Number, w as Number, h as Number, f as Number) as Void {
         if (w <= 0) {
             return;
         }
-        if (cat < 4) {
-            dc.setColor(dim(SURF[cat], f), BG);
+        if (cat < 4 || cat > 4) {
+            dc.setColor(dim((cat < 4) ? SURF[cat] : cat, f), BG);
             dc.fillRectangle(x, y, w, h);
             return;
         }
@@ -150,6 +154,20 @@ module Gfx {
         }
         dc.setPenWidth(1);
         dc.clearClip();
+    }
+
+    // One piece of a 30 px strip (SURFACE on Route, GRADE on the climb screen) at x xa, wd wide: black 2 px gap already taken off by
+    // the caller. goesOn: the strip does not end here, so the last 56 px (up to x 456) fade to black in slices (no alpha on the
+    // Edge). Returns the end of the unfaded part (centre of the number inside = (xa + xe) / 2).
+    function stripPiece(dc as Dc, cat as Number, xa as Number, wd as Number, y as Number, goesOn as Boolean) as Number {
+        var fadeX = SAFE_R - 56;
+        var xe = (goesOn && xa + wd > fadeX) ? ((xa > fadeX) ? xa : fadeX) : xa + wd;   // end of the unfaded part
+        surfaceRect(dc, cat, xa, y, xe - xa, 30, 256);
+        for (var sx = xe; sx < xa + wd; sx += 4) {   // the fade: slices, darker step by step
+            var f = 256 * (SAFE_R - sx - 2) / 56;
+            surfaceRect(dc, cat, sx, y, (sx + 4 > xa + wd) ? xa + wd - sx : 4, 30, (f < 12) ? 12 : f);
+        }
+        return xe;
     }
 
     // Icon + label as one group; anchor x with just (LEFT / CENTER / RIGHT). top = top of the 28 px label box.

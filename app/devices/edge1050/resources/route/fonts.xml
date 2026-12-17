@@ -1,6 +1,7 @@
 <resources>
     <fonts>
         <font id="l23" filename="../fonts/l23.fnt" antialias="true"/>
+        <font id="l19" filename="../fonts/l19.fnt" antialias="true"/>
         <font id="s22" filename="../fonts/s22.fnt" antialias="true"/>
         <font id="n36" filename="../fonts/n36.fnt" antialias="true"/>
         <font id="n28" filename="../fonts/n28.fnt" antialias="true"/>

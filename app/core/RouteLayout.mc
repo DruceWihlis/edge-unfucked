@@ -74,4 +74,97 @@ class RouteLayout {
     static function profileRect() as Array<Number> {
         return [24, PROFILE_TOP, 432, PROFILE_H_PLAIN] as Array<Number>;
     }
+
+    // ---- Climbs screens (docs/spec-climbs.md). Same equal-gap rule (11a) on both.
+    static const HDR_TOP = 16;          // header line: the pill (and the text at its right), first ink
+    static const HDR_H = 36;
+    static const PILL_X = 16;
+    static const PILL_W = 132;
+    static const PILL_R = 18;
+    static const HIT_PAD = 16;          // tap zones are the buttons grown by this much
+    static const CLIMB_PROFILE_H = 320; // climb profile (never scaled: the dot stays round)
+    static const CLIMB_LINE_GAP = 13;   // climb profile -> the grey line under it
+    static const STRIP_H = 96;          // whole-route strip of the list
+    static const HEAD_CAP = 15;         // cap height of the column heads (s22)
+    static const HEAD_GAP = 16;         // heads baseline -> first row's ink
+    static const ROW_H = 70;
+    static const BAR_H = 42;            // ink height of one row (the colour bar)
+    static const PAGER_H = 36;
+
+    // Height of the TO TOP / GAIN LEFT block for a numeral of cap height capH: label cap (16) + 16 + numeral (no notes).
+    static function halvesH(capH as Number) as Number {
+        return 32 + capH;
+    }
+
+    static const GRADE_H = 62;          // GRADE: label cap (16) + 16 + the 30 px strip, like SURFACE
+
+    // Tops [header, climb profile + grey line, TO TOP / GAIN LEFT, GRADE].
+    static function climbTops(capH as Number) as Array<Number> {
+        return spread(HDR_TOP, STATUS_TOP, [HDR_H, CLIMB_PROFILE_H + CLIMB_LINE_GAP + LINE_H, halvesH(capH), GRADE_H] as Array<Number>);
+    }
+
+    // Height of the table (column heads + rows) of the list with n rows, first ink = head cap top.
+    static function tableH(n as Number) as Number {
+        return HEAD_CAP + HEAD_GAP + (n - 1) * ROW_H + BAR_H;
+    }
+
+    // Tops [header, strip, table, pager]; the pager only when there is more than one page (4 entries then, else 3).
+    static function listTops(rows as Number, pager as Boolean) as Array<Number> {
+        var h = [HDR_H, STRIP_H, tableH(rows)] as Array<Number>;
+        if (pager) {
+            h.add(PAGER_H);
+        }
+        return spread(HDR_TOP, STATUS_TOP, h);
+    }
+
+    // Ink top of row k (0-based on the page) given the table top.
+    static function rowTop(tableTop as Number, k as Number) as Number {
+        return tableTop + HEAD_CAP + HEAD_GAP + k * ROW_H;
+    }
+
+    // x of the left edge of the pager pill: 0 = UP (left), 1 = DOWN (right).
+    static function pagerX(side as Number) as Number {
+        return (side == 0) ? 24 : 324;
+    }
+
+    static function inBox(x as Number, y as Number, bx as Number, by as Number, bw as Number, bh as Number) as Boolean {
+        return x >= bx - HIT_PAD && x < bx + bw + HIT_PAD && y >= by - HIT_PAD && y < by + bh + HIT_PAD;
+    }
+
+    // Tap on the header pill (top left).
+    static function pillHit(x as Number, y as Number) as Boolean {
+        return inBox(x, y, PILL_X, HDR_TOP, PILL_W, HDR_H);
+    }
+
+    static const TAB_W = 330;           // the tab bar of the climbs screens: three equal segments
+    static const TAB_PAD = 10;          // tab zones are grown vertically by this much (they touch sideways)
+
+    // Tap on the tab bar: segment 0 = ROUTE, 1 = CLIMB, 2 = ALL; -1 = none.
+    static function tabHit(x as Number, y as Number) as Number {
+        if (x < PILL_X || x >= PILL_X + TAB_W || y < HDR_TOP - TAB_PAD || y >= HDR_TOP + HDR_H + TAB_PAD) {
+            return -1;
+        }
+        return (x - PILL_X) * 3 / TAB_W;
+    }
+
+    // Row (0-based on the page) at screen y of a table with `rows` rows, -1 = none. A row spans its 70 px pitch (the
+    // separator is in the middle of the gap between two rows' ink).
+    static function rowAt(y as Number, tableTop as Number, rows as Number) as Number {
+        var d = y - (rowTop(tableTop, 0) - (ROW_H - BAR_H) / 2);
+        if (d < 0) {
+            return -1;
+        }
+        var k = d / ROW_H;
+        return (k < rows) ? k : -1;
+    }
+
+    // Tap on a pager pill: 0 = UP, 1 = DOWN, -1 = none. top = top of the pager.
+    static function pagerHit(x as Number, y as Number, top as Number) as Number {
+        for (var s = 0; s < 2; s++) {
+            if (inBox(x, y, pagerX(s), top, PILL_W, PAGER_H)) {
+                return s;
+            }
+        }
+        return -1;
+    }
 }

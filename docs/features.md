@@ -66,6 +66,26 @@ the strip. Without surface data for the route the band and SURFACE are simply no
 |:---:|:---:|:---:|:---:|:---:|
 | asphalt | cobbles | gravel | trail | unknown |
 
+### Climbs
+
+A route with climbs (the server finds them: at least 80 m of gain, 500 m long, 3 % average) gets a small pill in the top left of
+the Route screen, **10 CLIMBS**. Tap it: on a climb (or within 300 m of one) it opens that climb, otherwise the list of all
+climbs. A route without climbs has no pill. Both climb screens have a tab bar, **ROUTE | CLIMB 5 | ALL 10**, the screen you are on filled;
+tap a tab to go there. Between climbs the middle tab says **NEXT 4** (the next climb). From 300 m before a climb until 200 m after its top the climb screen
+comes up by itself; a tap on ROUTE sends it away for that climb only. It never switches by itself off route or before the start.
+
+<img src="images/climb.png" height="400" alt="Climb screen"> <img src="images/climbs-list.png" height="400" alt="List of climbs">
+
+**One climb:** its profile in the grade colours (same as the route profile: <img src="images/swatches/grade-green.png" width="24" height="10" alt=""> green, <img src="images/swatches/grade-lime.png" width="24" height="10" alt=""> lime, <img src="images/swatches/grade-yellow.png" width="24" height="10" alt=""> yellow, <img src="images/swatches/grade-orange.png" width="24" height="10" alt=""> orange, <img src="images/swatches/grade-red.png" width="24" height="10" alt=""> red, <img src="images/swatches/grade-pink.png" width="24" height="10" alt=""> pink),
+the ridden part grey, you are the dot. Under it, left, **132 m climbed** (or **starts in 300 m** / **starts in 49.0 km** / **done**), right, the
+climb's length and gain. Then **TO TOP** (km) and **GAIN LEFT** (m). **GRADE** is a strip of the next 2 km of the climb like SURFACE on Route:
+one piece per part of the climb in its grade colour, the grade in % inside; the first piece is the part you are in (the grade right now).
+Where the climb goes on, the right end fades out; where the top is inside the 2 km, the strip ends there and a white flag follows.
+
+**All climbs:** the whole route with every climb as a wedge (height = gain, colour = average grade, done ones grey), then one row per
+climb: number, distance to its start, length, gain, average grade. Done climbs are grey with **done**, the climb you are on is outlined
+with **now**. A tap on a row opens that climb. With more than 6 climbs, **UP** and **DOWN** page the list (a dimmed button has nothing more that way).
+
 ### Estimated finish
 
 **now + distance left / average speed including stops.** A long coffee stop pushes it back, as it should. (The **avg**
