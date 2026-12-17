@@ -76,11 +76,17 @@ class RouteLayout {
     }
 
     // ---- Climbs screens (docs/spec-climbs.md). Same equal-gap rule (11a) on both.
-    static const HDR_TOP = 16;          // header line: the pill (and the text at its right), first ink
-    static const HDR_H = 36;
-    static const PILL_X = 16;
-    static const PILL_W = 132;
-    static const PILL_R = 18;
+    // ONE geometry for every pill and button (rule 8c): the yellow "Off route" pill, "N CLIMBS", the tab bar, UP / DOWN.
+    static const HDR_TOP = 24;          // top y of the header line (24 px from the top, rule 11)
+    static const HDR_H = 34;            // height of every pill
+    static const PILL_X = 24;           // left x (24 px from the edge)
+    static const PILL_W = 132;          // "N CLIMBS" / UP / DOWN
+    static const PILL_R = 8;            // corner radius
+    static const PILL_PAD = 14;         // inner padding each side of a text-sized pill (the Off route pill)
+    static const PILL_TEXT = 24;        // baseline of the text below the pill top (cap 16 centred in 34, like Gfx.offRoute)
+    static const TAB_INSET = 3;         // the active tab segment sits this far inside the bar
+    static const TAB_R = 5;             // ... with this corner radius (PILL_R - TAB_INSET)
+    static const TAB_GAP = 12;          // the tab bar ends at least this far left of the Off route pill
     static const HIT_PAD = 16;          // tap zones are the buttons grown by this much
     static const CLIMB_PROFILE_H = 320; // climb profile (never scaled: the dot stays round)
     static const CLIMB_LINE_GAP = 13;   // climb profile -> the grey line under it
@@ -89,7 +95,8 @@ class RouteLayout {
     static const HEAD_GAP = 16;         // heads baseline -> first row's ink
     static const ROW_H = 70;
     static const BAR_H = 42;            // ink height of one row (the colour bar)
-    static const PAGER_H = 36;
+    static const PAGER_H = 34;
+    static const ROWS_PAGE = 6;         // rows of a full page of the list
 
     // Height of the TO TOP / GAIN LEFT block for a numeral of cap height capH: label cap (16) + 16 + numeral (no notes).
     static function halvesH(capH as Number) as Number {
@@ -108,9 +115,26 @@ class RouteLayout {
         return HEAD_CAP + HEAD_GAP + (n - 1) * ROW_H + BAR_H;
     }
 
-    // Tops [header, strip, table, pager]; the pager only when there is more than one page (4 entries then, else 3).
+    static const STRIP_MAX = 260;       // the whole-route strip never grows beyond this
+
+    // The list always uses the gaps of a full page (6 rows + pager, fixed: rows sit right under the column heads, the pager
+    // stays put on every page). Fewer rows (no pager) leave free height, which goes into the strip (STRIP_H .. STRIP_MAX).
+    static function listGap() as Number {
+        return (STATUS_TOP - HDR_TOP - (HDR_H + STRIP_H + tableH(6) + PAGER_H)) / 4;
+    }
+
+    static function stripH(rows as Number, pager as Boolean) as Number {
+        if (pager) {
+            return STRIP_H;
+        }
+        var h = STATUS_TOP - HDR_TOP - HDR_H - tableH(rows) - 3 * listGap();
+        return (h < STRIP_H) ? STRIP_H : ((h > STRIP_MAX) ? STRIP_MAX : h);
+    }
+
+    // Tops [header, strip, table, pager]; the pager only when there is more than one page (4 entries then, else 3). With a pager
+    // the table is always laid out as 6 rows (the last page may have fewer).
     static function listTops(rows as Number, pager as Boolean) as Array<Number> {
-        var h = [HDR_H, STRIP_H, tableH(rows)] as Array<Number>;
+        var h = [HDR_H, stripH(rows, pager), tableH(pager ? ROWS_PAGE : rows)] as Array<Number>;
         if (pager) {
             h.add(PAGER_H);
         }
@@ -124,7 +148,7 @@ class RouteLayout {
 
     // x of the left edge of the pager pill: 0 = UP (left), 1 = DOWN (right).
     static function pagerX(side as Number) as Number {
-        return (side == 0) ? 24 : 324;
+        return (side == 0) ? PILL_X : 324;
     }
 
     static function inBox(x as Number, y as Number, bx as Number, by as Number, bw as Number, bh as Number) as Boolean {
@@ -136,7 +160,7 @@ class RouteLayout {
         return inBox(x, y, PILL_X, HDR_TOP, PILL_W, HDR_H);
     }
 
-    static const TAB_W = 330;           // the tab bar of the climbs screens: three equal segments
+    static const TAB_W = 288;           // the tab bar of the climbs screens: three equal segments of 96
     static const TAB_PAD = 10;          // tab zones are grown vertically by this much (they touch sideways)
 
     // Tap on the tab bar: segment 0 = ROUTE, 1 = CLIMB, 2 = ALL; -1 = none.

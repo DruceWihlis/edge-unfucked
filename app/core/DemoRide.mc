@@ -22,7 +22,7 @@ import Toybox.System;
 // window is cut at the route end) | "surface-off" (the ride of "off": off route, the strip stays at the last on-course position).
 // "surface-short" (route start, many short pieces: A 1.2, R 0.4, A 0.8, G 2.0, U 0.3, T 6.3, A ...).
 // "offstart" (a course is loaded and the rider is off it from the start: the "Off route" pill must show on every screen).
-// "climbs-route" (matched route with climbs: the "10 CLIMBS" pill) | "climbs-on" | "climbs-top" (the top 1.5 km ahead: the GRADE strip ends with a flag) | "climbs-approach" | "climbs-list" | "climbs-list2" (second page) | "climbs-listnow" (the list while riding climb 5: outlined "now" row) |
+// "climbs-route" (matched route with climbs: the "10 CLIMBS" pill) | "climbs-on" | "climbs-top" (the top 1.5 km ahead: the GRADE strip ends with a flag) | "climbs-approach" | "climbs-list" | "climbs-list2" (second page) | "climbs-list3" (only three climbs) | "climbs-listnow" (the list while riding climb 5: outlined "now" row) |
 // "climbs-next" (the CLIMB tab between climbs: NEXT 4) | "climbs-later" (climb 8 picked in the list, not reached) |
 // "climbs-flat" (a route without climbs: no pill). All at a place in the first half of the route (before the detour).
 // "slow" (the ride of route:0.47 at 14.2 km/h, below the 18.5 average: red note on Day & ride) | "stopped" (0.3 km/h).
@@ -105,6 +105,10 @@ class DemoRide {
             fixed = 0.3;
             var between = cw.find("climbs-list") == 0 || cw.equals("climbs-next") || cw.equals("climbs-later");
             climbAt = cw.equals("climbs-top") ? 23000 : (((cw.equals("climbs-on") || cw.equals("climbs-listnow")) ? 21200 : (cw.equals("climbs-approach") ? 18700 : (between ? 12000 : 14000))));
+            if (cw.equals("climbs-off")) {   // the list while off route: the yellow pill next to the tab bar
+                scenario = "off";
+                climbAt = -1;
+            }
         } else if (scenario.equals("surface-off")) {
             scenario = "off";
         } else if (scenario.equals("minmax-big")) {
@@ -227,6 +231,9 @@ class DemoRide {
         }
         if (label.find("climbs-") != 0) {
             return null;
+        }
+        if (label.equals("climbs-list3")) {   // only three climbs: the list keeps the gaps of a full page, the strip grows
+            return "c1;50;AYAcBaKNQNMQR;BQAqCMKPPMORPNQ;CqAgBfJPMMQQN;";
         }
         return "c1;50;AYAcBaKNQNMQR;BQAqCMKPPMORPNQ;CqAgBfJPMMQQN;EiA8C0KNLOQNMPQNORQ;F8BuFAKLMPOLNPNMPPNNQPMORPNPR;"
             + "ISA4B4HKMNLLNNLMON;JsBGDmLNQOMPQNNQQNOSQ;LQAWBVLQQNOSR;MCCCGaKPNLOPMMQPMOQOMPQNNRQNPRPNQ;OEAgBpLPMOSPO";

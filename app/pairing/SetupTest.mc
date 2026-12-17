@@ -352,7 +352,7 @@ function testStepMatchAndRight(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "tap for QR", "code known");
     Test.assertEqualMessage(Steps.rightText(pr, cur, c, false, 130), "tap for QR", "code known, nothing scheduled");
     c.ack = SetupLogic.ACK_DONE;
-    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "waiting 2:10", "after Done: the countdown");
+    Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 130), "2:10 to check", "after Done: the countdown");
     Test.assertEqualMessage(Steps.rightText(pr, cur, c, true, 0), "checking", "after Done at 0");
     Test.assertEqualMessage(Steps.rightText(pr, cur, c, false, 130), "tap for QR", "after Done, nothing scheduled");
     c.code = false;
@@ -368,7 +368,7 @@ function testStepMatchAndRight(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 272), "tap for QR", "elevation: tap for QR, not the countdown");
     Test.assertEqualMessage(Steps.rightText(rt, cur, c, false, 272), "tap for QR", "elevation, nothing scheduled");
     c.waiting = true;
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 272), "waiting 4:32", "elevation after Done: countdown");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 272), "4:32 to check", "elevation after Done: countdown");
     Test.assertEqualMessage(Steps.rightText(rt, cur, c, true, 0), "checking", "elevation after Done at 0");
     Test.assertEqualMessage(Steps.rightText(rt, cur, c, false, 272), "tap for QR", "after Done, nothing scheduled");
     c.failed = true;
@@ -385,7 +385,7 @@ function testStepMatchAndRight(logger as Test.Logger) as Boolean {
     c.active = false;
     Test.assertEqualMessage(Steps.rightText(mt, cur, c, true, 130), "not started", "no course");
     Test.assertEqualMessage(Steps.rightText(mt, Steps.ROW_PENDING, c, true, 130), "", "pending: empty");
-    Test.assertEqualMessage(Steps.eta(true, 130), "waiting 2:10", "eta");
+    Test.assertEqualMessage(Steps.eta(true, 130), "2:10 to check", "eta");
     return true;
 }
 

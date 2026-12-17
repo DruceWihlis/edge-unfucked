@@ -17,7 +17,7 @@ function testBatteryMeasuring(logger as Test.Logger) as Boolean {
     b.update(1000, 71.0, false, 1.45);
     Test.assertEqualMessage(b.state, Battery.MEASURING, "first sample");
     Test.assertEqualMessage(b.measureMin, 20, "20 min to go");
-    Test.assertEqualMessage(b.note(), "now · forecast ~20m", "note");
+    Test.assertEqualMessage(b.note(), "now · ~20m to forecast", "note");
     Test.assertEqualMessage(b.big(), "71%", "level now");
     Test.assertMessage(!b.approx(), "no tilde");
     feed(b, 1000, 6, 71.0, -10.0, false, 1.45);   // 6 min: 14 min to go -> rounded up to 15

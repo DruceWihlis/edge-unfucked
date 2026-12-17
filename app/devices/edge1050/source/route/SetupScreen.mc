@@ -127,7 +127,7 @@ module SetupScreen {
             l2 = "Bluetooth on, Garmin Connect open";
         } else if (st == 1) {
             l1 = "Couldn't reach the server";
-            l2 = "Next try in " + FetchSchedule.countdown(m.nextAt - Time.now().value());
+            l2 = FetchSchedule.countdown(m.nextAt - Time.now().value()) + " to next try";
         }
         Gfx.text(dc, 240, 414, fLbl, l1, Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
         if (l2 != null) {
@@ -135,7 +135,7 @@ module SetupScreen {
         }
         var ec = m.errCode;
         if (st == 1 && ec != null) {
-            Gfx.text(dc, 240, 482, fLbl, "Error " + ec.format("%d"), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, 240, 482, fLbl, ec.format("%d") + " error", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 }

@@ -5,7 +5,7 @@ import Toybox.Lang;
 // screens a tab bar. ALL of the navigation chrome is here, behind draw() and tap(), so it can be replaced without touching the
 // screens (docs/spec-climbs.md). Buttons (also the pager pills) share button().
 module ClimbHeader {
-    // An outlined pill at (x, y), 132 x 36, text centred; with arrow: a solid triangle in front of the text (-1 none, 0 up,
+    // An outlined pill at (x, y), PILL_W x HDR_H, text centred; with arrow: a solid triangle in front of the text (-1 none, 0 up,
     // 1 down). on = false: dim, for a pager pill with nothing more that way.
     function button(dc as Dc, x as Number, y as Number, font as Graphics.FontType, label as String, arrow as Number,
                     on as Boolean) as Void {
@@ -23,7 +23,7 @@ module ClimbHeader {
         var tri = (arrow >= 0) ? 12 + 8 : 0;
         var x0 = x + (w - tw - tri) / 2;
         if (arrow >= 0) {
-            var cy = y + 18;
+            var cy = y + RouteLayout.HDR_H / 2;
             dc.setColor(col, Gfx.BG);
             if (arrow == 0) {
                 dc.fillPolygon([[x0 + 6, cy - 5], [x0 + 12, cy + 5], [x0, cy + 5]] as Array<Graphics.Point2D>);
@@ -31,7 +31,7 @@ module ClimbHeader {
                 dc.fillPolygon([[x0, cy - 5], [x0 + 12, cy - 5], [x0 + 6, cy + 5]] as Array<Graphics.Point2D>);
             }
         }
-        Gfx.text(dc, x0 + tri, y + 26, font, label, col, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, x0 + tri, y + RouteLayout.PILL_TEXT, font, label, col, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     // The top line. ROUTE: the pill "N CLIMBS". CLIMB / LIST: the tab bar ROUTE | CLIMB k (NEXT k between climbs) | ALL n, the
@@ -58,9 +58,10 @@ module ClimbHeader {
         for (var i = 0; i < 3; i++) {
             if (i == mode) {
                 dc.setColor(Gfx.LABEL, Gfx.BG);
-                dc.fillRoundedRectangle(x0 + i * sw + 3, y + 3, sw - 6, h - 6, 15);
+                dc.fillRoundedRectangle(x0 + i * sw + RouteLayout.TAB_INSET, y + RouteLayout.TAB_INSET, sw - 2 * RouteLayout.TAB_INSET,
+                                        h - 2 * RouteLayout.TAB_INSET, RouteLayout.TAB_R);
             }
-            Gfx.text(dc, x0 + i * sw + sw / 2, y + 25, tabFont, labels[i], (i == mode) ? Gfx.BG : Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, x0 + i * sw + sw / 2, y + RouteLayout.PILL_TEXT, tabFont, labels[i], (i == mode) ? Gfx.BG : Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 

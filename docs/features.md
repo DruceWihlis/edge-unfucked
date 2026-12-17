@@ -83,7 +83,7 @@ comes up by itself; a tap on ROUTE sends it away for that climb only. It never s
 <img src="images/climb.png" height="400" alt="Climb screen"> <img src="images/climbs-list.png" height="400" alt="List of climbs">
 
 **One climb:** its profile in the grade colours (same as the route profile: <img src="images/swatches/grade-green.png" width="24" height="10" alt=""> green, <img src="images/swatches/grade-lime.png" width="24" height="10" alt=""> lime, <img src="images/swatches/grade-yellow.png" width="24" height="10" alt=""> yellow, <img src="images/swatches/grade-orange.png" width="24" height="10" alt=""> orange, <img src="images/swatches/grade-red.png" width="24" height="10" alt=""> red, <img src="images/swatches/grade-pink.png" width="24" height="10" alt=""> pink),
-the ridden part grey, you are the dot. Under it, left, **132 m climbed** (or **starts in 300 m** / **starts in 49.0 km** / **done**), right, the
+the ridden part grey, you are the dot. Under it, left, **132 m climbed** (or **300 m to start** / **49.0 km to start** / **done**), right, the
 climb's length and gain. Then **TO TOP** (km) and **GAIN LEFT** (m). **GRADE** is a strip of the next 2 km of the climb like SURFACE on Route:
 one piece per part of the climb in its grade colour, the grade in % inside; the first piece is the part you are in (the grade right now).
 Where the climb goes on, the right end fades out; where the top is inside the 2 km, the strip ends there and a white flag follows.
@@ -145,7 +145,7 @@ The bottom block is split in halves: **ESTIMATED FINISH** on the left, **BATTERY
 | **BATTERY 40%** | <img src="images/swatches/yellow.png" width="48" height="20" alt=""> **~8%** | at finish | Tight: under 20 % at the finish. |
 | **BATTERY 30%** | <img src="images/swatches/red.png" width="48" height="20" alt=""> **~56 min** / **~8h 10m** | not enough to finish | The battery dies before the finish; the big value is the time it lasts. |
 | **CHARGING** | <img src="images/swatches/green.png" width="48" height="20" alt=""> **88%** | ~10 min to full / full | Charging (the part above 80 % counts at half speed). |
-| White | <img src="images/swatches/white.png" width="48" height="20" alt=""> **71%** | now · forecast ~20m | Still measuring (first 20 min, or after unplugging). |
+| White | <img src="images/swatches/white.png" width="48" height="20" alt=""> **71%** | now · ~20m to forecast | Still measuring (first 20 min, or after unplugging). |
 | White | <img src="images/swatches/white.png" width="48" height="20" alt=""> **71%** | no route | No route loaded. With a route loaded but not followed (off it): no note. |
 
 The measurement survives a restart of the field (course selected, Resume). **Setting "Show battery"** (default on): on

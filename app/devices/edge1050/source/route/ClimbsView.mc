@@ -52,7 +52,7 @@ class ClimbsView {
             l = "done";
         } else if (pos < s) {
             var d = s - pos;
-            l = "starts in " + ((d >= 1000) ? Fmt.km1(d) + " km" : (((d + 5) / 10) * 10).format("%d") + " m");
+            l = ((d >= 1000) ? Fmt.km1(d) + " km" : (((d + 5) / 10) * 10).format("%d") + " m") + " to start";
         } else {
             l = (rc.gain(i) - left).format("%d") + " m climbed";
         }
@@ -176,7 +176,7 @@ class ClimbsView {
         var rows = ClimbNav.rows(first, count);
         var pager = count > ClimbNav.ROWS;
         var tops = RouteLayout.listTops(rows, pager);
-        drawStrip(dc, rc, pos, total, tops[1]);
+        drawStrip(dc, rc, pos, total, tops[1], RouteLayout.stripH(rows, pager));
         var th = tops[2] + RouteLayout.HEAD_CAP;   // baseline of the column heads
         Gfx.text(dc, COL[0] - 104, th, _sub, "#", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         Gfx.text(dc, COL[1], th, _sub, "TO START", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
@@ -191,7 +191,7 @@ class ClimbsView {
             var last = first + rows;
             ClimbHeader.button(dc, RouteLayout.pagerX(0), y, _lbl, "UP", 0, ClimbNav.canUp(first));
             ClimbHeader.button(dc, RouteLayout.pagerX(1), y, _lbl, "DOWN", 1, ClimbNav.canDown(first, count));
-            Gfx.text(dc, 240, y + 26, _sub, (first + 1).format("%d") + "-" + last.format("%d") + " of " + count.format("%d"),
+            Gfx.text(dc, 240, y + 25, _sub, (first + 1).format("%d") + "-" + last.format("%d") + " of " + count.format("%d"),
                      Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
@@ -230,10 +230,9 @@ class ClimbsView {
     }
 
     // Whole route: every climb a wedge at its place (height by gain), upcoming in the colour of its avg grade, done grey,
-    // the dashed rider line. top = first ink, STRIP_H high.
+    // the dashed rider line. top = first ink, stripH() high.
 
-    private function drawStrip(dc as Dc, rc as RouteClimbs, pos as Numeric, total as Number, top as Number) as Void {
-        var h = RouteLayout.STRIP_H;
+    private function drawStrip(dc as Dc, rc as RouteClimbs, pos as Numeric, total as Number, top as Number, h as Number) as Void {
         var bottom = top + h;
         dc.setColor(Gfx.OFF_LINE, Gfx.BG);
         dc.fillRectangle(24, bottom - 4, 432, 4);

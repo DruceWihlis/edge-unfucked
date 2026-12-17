@@ -1,7 +1,7 @@
 # Findings
 
 - Battery (Daylight): n84 had no "%" glyph; it was added to the n84 charset in `tools/mkfont.py` (also used by Route, unchanged there).
-- The MEASURING note "now · forecast ~20 min" is 218 px wide in s22 and ran 20 px into the right safe margin; it is "now · forecast ~20m" now.
+- The MEASURING note "now · forecast ~20 min" is 218 px wide in s22 and ran 20 px into the right safe margin; it is "now · ~20m to forecast" now.
 - `Application.Storage.setValue` needs a cast (`as Application.Storage.ValueType`) for a Dictionary built in Monkey C, else a type-check warning.
 - The simulator screenshots of `batt:off` and the default build are byte-identical to `docs/images/daylight.png`.
 
@@ -104,12 +104,19 @@ must not push the pending event back).
 
 | Route | Length | Climb | Start km | Len km | Gain m | Avg % | Max % | `c` length |
 |---|---|---|---|---|---|---|---|---|
-| komoot-06_planned (real) | 46.9 km | 1 | 3.3 | 3.66 | 141 | 3.9 | 10 | 73 (both) |
-| | | 2 | 11.8 | 9.14 | 465 | 5.1 | 16 | |
-| tools/testdata/demo.gpx | 47.0 km | 1 | 18.3 | 9.86 | 408 | 4.1 | 8 | 52 |
-| tools/testdata/synthetic_40km.gpx | 40.0 km | 1 | 5.5 | 7.66 | 245 | 3.2 | 10 | 44 |
+| komoot-06_planned (real) | 46.9 km | 1 | 3.4 | 3.54 | 141 | 4.0 | 10 | 71 (both) |
+| | | 2 | 11.9 | 9.06 | 465 | 5.1 | 16 | |
+| tools/testdata/demo.gpx | 47.0 km | 1 | 3.8 | 2.58 | 111 | 4.3 | 8 | 85 |
+| | | 2 | 19.3 | 8.76 | 402 | 4.6 | 8 | |
+| | | 3 | 35.9 | 2.78 | 117 | 4.2 | 7 | |
+| tools/testdata/synthetic_40km.gpx | 40.0 km | 1 | 5.6 | 6.68 | 235 | 3.5 | 10 | 40 |
 | flat_20km, single_climb_25km (0.8 % slope) | | none | | | | | | 6 (`c1;50;`) |
 
+- End trim (2026-12-17, `CLIMB_TRIM_M = 200`, `CLIMB_TRIM_PCT = 2.0`): before it demo.gpx was one 9.86 km, 408 m, 4.1 % climb at 18.3 km;
+  now the gentle lead-in is cut (start 19.3 km, avg 4.6 %) and two more real climbs (3.8 km and 35.9 km) that were under the 3 % avg while glued to
+  a gentle approach or plateau now pass the keep rule. synthetic_40km: 7.66 km / 3.2 % -> 6.68 km / 3.5 %. komoot-06 barely changes (starts 100 m later).
+  The start lands ~100-150 m before the true ramp (the window already rises 4 m once ~60 m of the ramp are inside it).
+- A git stash by a worker in the shared tree briefly swallowed another session's uncommitted work; do not use `git stash` here.
 - Typical `c` is 50-80 chars, far below the 500 cap; the cap only matters for routes with ~10+ climbs.
 - Climb 2 of the real route is one 9 km, 465 m block: the profile has a ~15 m dip at 16 km (373 -> 358 m) and a plateau at
   19-20 km, both absorbed because the tolerance grows to 10 % of the gain so far (~30 m by then). Per the rule, but for a

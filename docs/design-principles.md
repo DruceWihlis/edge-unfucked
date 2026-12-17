@@ -34,6 +34,13 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
       is the finish, which is cyan.
     - avg / max are always lowercase and grey, on every screen. Units are lowercase (km, m, bpm, km/h).
     - Messages, states and buttons are sentence case: "No route", "Tap to add elevation & surface", "Off route", "Skip", "Done".
+8b. **The number always comes first, the words after it. No exceptions, in every note, line and message with a number.**
+    Wrong: "starts in 38.3 km", "max 11%", "avg 18.5", "in 300 m", "next climb in 8.0 km", "empty in 56 min".
+    Right: "38.3 km to start", "11% max", "18.5 avg", "300 m to start", "8.0 km to climb 4", "~56 min left".
+    Before writing any text with a number, read it back: if a word stands before the number, turn it around.
+8c. **Pills and buttons look the same everywhere** (the yellow "Off route" pill, "N CLIMBS", the tab bar, ▲ UP / ▼ DOWN):
+    same height, corner radius and inner padding, and the same 24 px gap to the screen edges (rule 11). They never overlap:
+    the tab bar leaves room for the "Off route" pill at the right.
 9. **Icons are filled, not outlined:** flag = pennant (`Gfx.ICON_FLAG`), climb = two solid peaks (`Gfx.ICON_MOUNTAIN`).
 10. **Glanceable progress.** Thin progress bars for route and climb completion.
 
@@ -179,7 +186,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     pixel size per module, as large as fits. Before a code exists the same layout shows one of three states (rows at
     y 414 / 448 / 482, same fonts): phone not connected = still ring, "Connect your phone" + "Bluetooth on, Garmin
     Connect open"; connected and waiting = spinner + "Getting your code"; failed = still ring, "Couldn't reach the
-    server", "Next try in 4:32" (live countdown to the next allowed fetch) and a small grey "Error -104" with the real
+    server", "4:32 to next try" (live countdown to the next allowed fetch) and a small grey "-104 error" with the real
     code. With a code on screen the bottom row has two buttons of the same height with a 24 px gap that belongs to
     neither tap area: Skip (grey, left) and Done (accent 0x33ccff, black text, right), and under them the grey line
     "Added the GPX? Tap Done" (without a code "Everything else works without it"). Before a code exists only a
@@ -211,7 +218,5 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 ## Typography
 - Condensed, tabular-figure sans font for numbers (Barlow Condensed, OFL), pre-rendered as bitmap fonts for Connect IQ.
 
-## Climb display (future screen, replaces ClimbPro)
-- Karoo "Climber" splits the climb into about 100 m segments, each coloured by average gradient, with distance and
-  elevation to the top. Known weakness: gradient accuracy is noisy at 100 m resolution, so smooth the data.
-- Target: a minimal profile of the current climb, coloured segments, two big numbers (to top: distance, elevation).
+## Climb display
+- Built: the Climbs screens inside Route. Spec `docs/spec-climbs.md`, guide `docs/features.md` (Climbs).

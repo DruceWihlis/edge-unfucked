@@ -184,13 +184,17 @@ class EpField extends WatchUi.DataField {
         }
         demoPost();
         drawScreen(dc);
-        if (overlayShown()) {
-            return;
+        if (!overlayShown()) {
+            drawStatus(dc);
+            if (_m.offRoute()) {
+                Gfx.offRoute(dc, w, h, _fLbl);
+            }
         }
-        drawStatus(dc);
-        if (_m.offRoute()) {
-            Gfx.offRoute(dc, w, h, _fLbl);
-        }
+        afterDraw();
+    }
+
+    // Override: called at the end of every full-size draw (the Route field closes its tap lock here).
+    protected function afterDraw() as Void {
     }
 
     // Bottom status row: clock left (white = now); right, built right to left from SAFE_R as in the mockup:

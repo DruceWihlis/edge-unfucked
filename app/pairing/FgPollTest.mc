@@ -64,7 +64,7 @@ function testStepsStatusWordWhilePolling(logger as Test.Logger) as Boolean {
     c.waiting = true;
     c.phone = true;
     var rt = Steps.STEP_ROUTES;
-    Test.assertEqualMessage(Steps.rightText(rt, Steps.ROW_CUR, c, true, 200), "waiting 3:20", "background countdown");
+    Test.assertEqualMessage(Steps.rightText(rt, Steps.ROW_CUR, c, true, 200), "3:20 to check", "background countdown");
     c.poll = FgPoll.POLL_IDLE;
     Test.assertEqualMessage(Steps.rightText(rt, Steps.ROW_CUR, c, true, 200), "waiting", "polling: no countdown");
     c.poll = FgPoll.POLL_BUSY;

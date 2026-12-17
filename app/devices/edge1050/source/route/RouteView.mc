@@ -18,6 +18,7 @@ class RouteView extends EpField {
     private var _surf as Surface or Null = null;         // surface of the matched route, null = none / invalid
     private var _surfPend as Boolean = false;            // the server says the surface of the matched route is still being computed
     private var _rc as RouteClimbs or Null = null;       // climbs of the matched route, null = none / unknown
+    private var _lock as TapLock = new TapLock();         // ignores taps until the draw that shows the last tap
     private var _nav as ClimbNav = new ClimbNav();         // which screen shows: Route, one climb, the list
     private var _cv as ClimbsView or Null = null;          // drawing of the climbs screens (made when first needed)
     private var _fTab as Graphics.FontType = Graphics.FONT_XTINY;   // l19: the tabs (loaded with _cv)
@@ -267,9 +268,17 @@ class RouteView extends EpField {
     (:nodemo)
     private function demoSetup() as Void {}
 
-    // Tap at (x, y) in screen pixels. true = handled (Skip, Done, or the profile area while it is tappable), false = not ours.
+    // Tap at (x, y) in screen pixels. true = handled (Skip, Done, the profile area while it is tappable, the climbs header / rows /
+    // pager), false = not ours. While the tap lock holds (a tap changed something and the new state is not drawn yet) a tap
+    // inside one of our zones is swallowed (true, nothing happens); anywhere else it stays false (rule 32).
     function onTapAt(x as Number, y as Number) as Boolean {
-        if (climbsTap(x, y)) {
+        var t = System.getTimer();
+        var act = !_lock.blocked(t);
+        if (climbsTap(x, y, act)) {
+            if (act) {
+                _lock.arm(t);
+                WatchUi.requestUpdate();
+            }
             return true;
         }
         var now = Time.now().value();
@@ -280,6 +289,9 @@ class RouteView extends EpField {
         if (a == SetupLogic.TAP_NONE) {
             return false;
         }
+        if (!act) {
+            return true;
+        }
         if (a == SetupLogic.TAP_SKIP) {
             _su.skip(now);
         } else if (a == SetupLogic.TAP_DONE) {
@@ -288,8 +300,17 @@ class RouteView extends EpField {
             _su.reopen(now);
         }
         syncFetch(a == SetupLogic.TAP_OPEN);
+        _lock.arm(t);
         WatchUi.requestUpdate();
         return true;
+    }
+
+    // The end of every draw: the first one after a tap closes the tap lock (EpField.onUpdate) and logs the tap-to-draw latency.
+    protected function afterDraw() as Void {
+        var ms = _lock.drawn(System.getTimer());
+        if (ms >= 0) {
+            System.println("TAP->DRAW " + ms.format("%d"));
+        }
     }
 
     // The climbs of the matched route when there is at least one, else null (no pill, no climbs screens).
@@ -298,8 +319,9 @@ class RouteView extends EpField {
         return (_cur != null && rc != null && rc.count() > 0) ? rc : null;
     }
 
-    // Taps of the climbs screens: the header (ClimbHeader), the rows and the pager of the list. true = handled.
-    private function climbsTap(x as Number, y as Number) as Boolean {
+    // Taps of the climbs screens: the header (ClimbHeader), the rows and the pager of the list. true = in one of our zones; the
+    // screen only changes when act (not locked).
+    private function climbsTap(x as Number, y as Number, act as Boolean) as Boolean {
         var rc = climbs();
         if (rc == null || _su.show()) {
             return false;
@@ -307,8 +329,9 @@ class RouteView extends EpField {
         var mode = _nav.mode();
         var t = ClimbHeader.tap(mode, x, y);
         if (t >= 0) {
-            _nav.go(t);
-            WatchUi.requestUpdate();
+            if (act) {
+                _nav.go(t);
+            }
             return true;
         }
         if (mode == ClimbNav.LIST) {
@@ -317,13 +340,16 @@ class RouteView extends EpField {
             var s = (tops.size() > 3) ? RouteLayout.pagerHit(x, y, tops[3]) : -1;
             var k = RouteLayout.rowAt(y, tops[2], rows);
             if (s >= 0) {
-                _nav.page(s == 0 ? -1 : 1, rc.count());
+                if (act) {
+                    _nav.page(s == 0 ? -1 : 1, rc.count());
+                }
             } else if (k >= 0) {
-                _nav.pick(_nav.first + k);
+                if (act) {
+                    _nav.pick(_nav.first + k);
+                }
             } else {
                 return false;
             }
-            WatchUi.requestUpdate();
             return true;
         }
         return false;
@@ -831,7 +857,7 @@ class RouteView extends EpField {
             return;
         }
         if (before) {
-            if (s.find("climbs-list") == 0) {
+            if (s.find("climbs-list") == 0 || s.equals("climbs-off")) {
                 _nav.go(ClimbNav.LIST);
             } else if (s.equals("climbs-next")) {
                 _nav.go(ClimbNav.CLIMB);

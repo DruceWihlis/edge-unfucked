@@ -205,7 +205,7 @@ class Battery {
         } else if (state == CHARGING) {
             return full ? "full" : ((m != null) ? "~" + durText(m) + " to full" : "charging");
         } else if (state == MEASURING) {
-            return "now · forecast ~" + measureMin.format("%d") + "m";
+            return "now · ~" + measureMin.format("%d") + "m to forecast";
         }
         return "no route";
     }

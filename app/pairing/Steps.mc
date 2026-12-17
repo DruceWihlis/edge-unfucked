@@ -144,12 +144,12 @@ module Steps {
         return (row == STEP_PHONE) ? "Phone" : ((row == STEP_PAIR) ? "Pairing" : ((row == STEP_ROUTES) ? "Elevation" : "Route"));
     }
 
-    // The countdown to the next server check: "waiting 4:32"; at 0 "checking". Empty when nothing is scheduled.
+    // The countdown to the next server check: "4:32 to check"; at 0 "checking". Empty when nothing is scheduled.
     function eta(sched as Boolean, secs as Number) as String {
         if (!sched) {
             return "";
         }
-        return (secs <= 0) ? "checking" : "waiting " + FetchSchedule.countdown(secs);
+        return (secs <= 0) ? "checking" : FetchSchedule.countdown(secs) + " to check";
     }
 
     // The status word of the checklist: with the foreground poll running no 5 min countdown (it would be wrong): "waiting"

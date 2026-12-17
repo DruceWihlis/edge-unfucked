@@ -236,16 +236,15 @@ module Gfx {
     }
 
     // "Off route" pill (top right). Drawn last; the layout below never moves. Same gap to the screen edge on the right
-    // and on top (24 px = the pause frame + margin, see design-principles #11): right edge x 456, top y 24.
+    // and on top (24 px = the pause frame + margin, see design-principles #11): right edge x 456, top y 24; the geometry is shared with every pill (RouteLayout.HDR_*, PILL_*).
     function offRoute(dc as Dc, w as Number, h as Number, font as Graphics.FontType) as Void {
         dc.setColor(OFF, BG);
-        var tw = textW(dc, "Off route", font);
-        var pw = tw + 28;
+        var pw = textW(dc, "Off route", font) + 2 * RouteLayout.PILL_PAD;
         var x = SAFE_R - pw;   // right edge on the safe line
-        dc.fillRoundedRectangle(x, SAFE_L, pw, 34, 8);
+        dc.fillRoundedRectangle(x, RouteLayout.HDR_TOP, pw, RouteLayout.HDR_H, RouteLayout.PILL_R);
         // centred: horizontally by the text width (the font adds a trailing advance of ~2 px), vertically by the cap
         // height of the font (caps span baseline-16 .. baseline), pill centre y = 41
-        text(dc, x + pw / 2 - 1, SAFE_L + 17 + 7, font, "Off route", BG, Graphics.TEXT_JUSTIFY_CENTER);
+        text(dc, x + pw / 2 - 1, RouteLayout.HDR_TOP + RouteLayout.PILL_TEXT, font, "Off route", BG, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Small-field fallback: one big number (+ small label) in the built-in fonts.
