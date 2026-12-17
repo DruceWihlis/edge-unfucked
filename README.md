@@ -180,6 +180,4 @@ Want it on your 840? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 paid product or service, using it in a company's business) **needs a separate license:** write to [drucewihlis@gmail.com](mailto:drucewihlis@gmail.com) or ask in
 [Issues](https://github.com/DruceWihlis/edge-unfucked/issues).
 
-Releases up to v0.4.0 were published under MIT and stay under MIT for the copies people already got.
-
 Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
