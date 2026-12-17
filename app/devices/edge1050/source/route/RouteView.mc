@@ -789,10 +789,10 @@ class RouteView extends EpField {
             drawClimbs(dc, rc, mode);
             return;
         }
-        if (_cv != null) {   // back on the route: the climbs drawing and its font are freed
+        if (_cv != null) {   // back on the route: the climbs drawing is freed (the button font stays while the route has climbs)
             _cv = null;
-            _fTab = Graphics.FONT_XTINY;
         }
+        tabFont(rc != null);
         var surf = (_cur != null) ? _surf : null;   // surface band + NEXT 20 KM only with a matched route and its data
         var ph = RouteLayout.profileH(surf != null);
         if (_m.shape.profileH != ph) {
@@ -831,14 +831,25 @@ class RouteView extends EpField {
         }
     }
 
+    // l19, the font of every climbs button (the N CLIMBS pill, the tabs, the pagers): loaded while the route has climbs.
+    private var _tabOn as Boolean = false;
+
+    private function tabFont(on as Boolean) as Void {
+        if (on != _tabOn) {
+            _fTab = on ? WatchUi.loadResource(Rez.Fonts.l19) as Graphics.FontType : Graphics.FONT_XTINY;
+            _tabOn = on;
+        }
+    }
+
     // The climbs screens: the header (tab bar), then one climb or the list.
     private function drawClimbs(dc as Dc, rc as RouteClimbs, mode as Number) as Void {
         var cv = _cv;
+        tabFont(true);
         if (cv == null) {
-            _fTab = WatchUi.loadResource(Rez.Fonts.l19) as Graphics.FontType;
             cv = new ClimbsView(_fLbl, _fSub, _fClock, _fBig, _fMid, _fTime, _fUnit, _fRange);
             _cv = cv;
         }
+        cv.tab = _fTab;
         ClimbHeader.draw(dc, _fLbl, _fTab, mode, rc, _nav);
         if (mode == ClimbNav.CLIMB) {
             cv.drawClimb(dc, rc, _nav.index, _m.routePos);

@@ -31,16 +31,16 @@ module ClimbHeader {
                 dc.fillPolygon([[x0, cy - 5], [x0 + 12, cy - 5], [x0 + 6, cy + 5]] as Array<Graphics.Point2D>);
             }
         }
-        Gfx.text(dc, x0 + tri, y + RouteLayout.PILL_TEXT, font, label, col, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, x0 + tri, y + RouteLayout.PILL_TEXT_S, font, label, col, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     // The top line. ROUTE: the pill "N CLIMBS". CLIMB / LIST: the tab bar ROUTE | CLIMB k (NEXT k between climbs) | ALL n, the
-    // screen you are on filled. font = l23 (the pill), tabFont = l19 (the tabs).
+    // screen you are on filled. Every climbs button (pill, tabs, pagers) uses tabFont = l19, so they all look the same.
     function draw(dc as Dc, font as Graphics.FontType, tabFont as Graphics.FontType, mode as Number, rc as RouteClimbs,
                   nav as ClimbNav) as Void {
         var n = rc.count();
         if (mode == ClimbNav.ROUTE) {
-            button(dc, RouteLayout.PILL_X, RouteLayout.HDR_TOP, font, n.format("%d") + ((n == 1) ? " CLIMB" : " CLIMBS"), -1, true);
+            button(dc, RouteLayout.PILL_X, RouteLayout.HDR_TOP, tabFont, n.format("%d") + ((n == 1) ? " CLIMB" : " CLIMBS"), -1, true);
             return;
         }
         var x0 = RouteLayout.PILL_X;
@@ -61,7 +61,7 @@ module ClimbHeader {
                 dc.fillRoundedRectangle(x0 + i * sw + RouteLayout.TAB_INSET, y + RouteLayout.TAB_INSET, sw - 2 * RouteLayout.TAB_INSET,
                                         h - 2 * RouteLayout.TAB_INSET, RouteLayout.TAB_R);
             }
-            Gfx.text(dc, x0 + i * sw + sw / 2, y + RouteLayout.PILL_TEXT, tabFont, labels[i], (i == mode) ? Gfx.BG : Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, x0 + i * sw + sw / 2, y + RouteLayout.PILL_TEXT_S, tabFont, labels[i], (i == mode) ? Gfx.BG : Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 

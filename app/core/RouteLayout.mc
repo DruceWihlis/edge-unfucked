@@ -84,6 +84,7 @@ class RouteLayout {
     static const PILL_R = 8;            // corner radius
     static const PILL_PAD = 14;         // inner padding each side of a text-sized pill (the Off route pill)
     static const PILL_TEXT = 24;        // baseline of the text below the pill top (cap 16 centred in 34, like Gfx.offRoute)
+    static const PILL_TEXT_S = 22;      // the same for l19 (cap 13), the font of every climbs button: equal space above and below
     static const TAB_INSET = 3;         // the active tab segment sits this far inside the bar
     static const TAB_R = 5;             // ... with this corner radius (PILL_R - TAB_INSET)
     static const TAB_GAP = 12;          // the tab bar ends at least this far left of the Off route pill

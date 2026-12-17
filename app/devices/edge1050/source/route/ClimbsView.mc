@@ -5,6 +5,7 @@ import Toybox.Lang;
 // the list of all climbs (whole-route strip, table, pager). Pure drawing from RouteClimbs + the position; layout numbers
 // are in RouteLayout. Colour = grade, same thresholds as the route profile (ClimbNav.gradeIdx); done = Gfx.PAST / grey.
 class ClimbsView {
+    var tab as Graphics.FontType = Graphics.FONT_XTINY;   // l19, the font of every climbs button (set by RouteView)
     private var _lbl as Graphics.FontType;   // l23
     private var _sub as Graphics.FontType;   // s22
     private var _num as Graphics.FontType;   // n36: the digits of the list rows
@@ -189,8 +190,8 @@ class ClimbsView {
         if (pager) {
             var y = tops[3];
             var last = first + rows;
-            ClimbHeader.button(dc, RouteLayout.pagerX(0), y, _lbl, "UP", 0, ClimbNav.canUp(first));
-            ClimbHeader.button(dc, RouteLayout.pagerX(1), y, _lbl, "DOWN", 1, ClimbNav.canDown(first, count));
+            ClimbHeader.button(dc, RouteLayout.pagerX(0), y, tab, "UP", 0, ClimbNav.canUp(first));
+            ClimbHeader.button(dc, RouteLayout.pagerX(1), y, tab, "DOWN", 1, ClimbNav.canDown(first, count));
             Gfx.text(dc, 240, y + 25, _sub, (first + 1).format("%d") + "-" + last.format("%d") + " of " + count.format("%d"),
                      Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
         }
