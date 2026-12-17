@@ -659,9 +659,12 @@ class RouteView extends EpField {
         var bare = _cur == null && vNo >= 0 && Steps.bare(vNo);   // a course without server data: nothing in the profile area
         var tops = bare ? RouteLayout.topsBare(togoH) : RouteLayout.tops(surf != null, togoH);
         var base = RouteLayout.lineBase(surf != null);
+        if (surf != null) {
+            drawBand(dc, surf);   // before the profile: the position line runs on through the band
+        }
         if (_cur != null) {
             var pct = _m.routeFraction();
-            drawProfile(dc, pct);
+            drawProfile(dc, pct, surf != null);
             var txt = (pct * 100 + 0.5).toNumber().format("%d") + "% done";
             var off = _m.offDist;
             if (_m.preStart && off != null && off > 0) {   // matched, the rider is still on the way to the route
@@ -675,7 +678,6 @@ class RouteView extends EpField {
         }
         drawToGo(dc, tops[1], tt, tk);
         if (surf != null) {
-            drawBand(dc, surf);
             drawNext(dc, surf, tops[2]);
         }
     }
@@ -726,7 +728,8 @@ class RouteView extends EpField {
     // ---- 1. elevation profile 480 x 260 at y=17: grade colours, ridden part grey, dashed position line + dot. The marker
     // sits on the line at x = fraction * 480 (no clamp, the screen edge may cut it) with y interpolated between the
     // samples; the grey part ends exactly there and the colour runs go on from the same point.
-    private function drawProfile(dc as Dc, pct as Float) as Void {
+    // With the surface band the dashed line goes on down through it (one line: where you are on the surface too).
+    private function drawProfile(dc as Dc, pct as Float, band as Boolean) as Void {
         var sh = _m.shape;
         var y0 = RouteLayout.PROFILE_TOP;
         var h = sh.profileH;
@@ -763,6 +766,10 @@ class RouteView extends EpField {
         dc.setColor(Gfx.FG, Gfx.BG);
         for (var y = y0; y < y0 + h; y += 14) {
             dc.fillRectangle(mk[0] - 1, y, 3, (y + 8 > y0 + h) ? y0 + h - y : 8);
+        }
+        if (band) {   // a dash across the gap, then the band's full height (a dash gap must not hide it there)
+            dc.fillRectangle(mk[0] - 1, y0 + h + 1, 3, RouteLayout.BAND_GAP - 2);
+            dc.fillRectangle(mk[0] - 1, RouteLayout.bandTop(), 3, RouteLayout.BAND_H);
         }
         dc.fillCircle(mk[0], y0 + mk[1], 8);
     }
