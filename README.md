@@ -91,7 +91,7 @@ What every number, colour and arrow means: [field guide](docs/features.md).
 **From the Connect IQ Store** (easiest). In Garmin Connect on your phone, or on the store page, install:
 
 - [Unf\*cked: Route](https://apps.garmin.com/apps/16bdeeba-bf33-4141-b2a5-65491f2e0854)
-- [Unf\*cked: Heart](https://apps.garmin.com/apps/542e42a0-3a23-41a3-8bb7-c3b400a5addd) (called "Heart Rate" in the store until the next update)
+- [Unf\*cked: Heart](https://apps.garmin.com/apps/542e42a0-3a23-41a3-8bb7-c3b400a5addd)
 - [Unf\*cked: Daylight](https://apps.garmin.com/apps/afefd98a-88be-499f-9e36-601766b81c86)
 
 Then, on the Edge, add a data page with **one field** and pick **Unf\*cked: Route**, **Heart** or **Daylight**
