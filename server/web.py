@@ -2,7 +2,7 @@
 import json
 from html import escape as esc
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 FONTS = {"Barlow-Bold.woff2": "font/woff2", "BarlowCondensed-Bold.woff2": "font/woff2", "OFL.txt": "text/plain; charset=utf-8"}
 
 CSS = """

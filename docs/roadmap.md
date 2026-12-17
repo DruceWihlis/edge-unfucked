@@ -21,4 +21,3 @@ Next:
 - Postponed until a power meter: stamina screen ("will I make it to the end?", ENOUGH / TIGHT / EASE OFF; heart rate
   alone is likely too weak) and a power screen.
 - Other Edge models.
-- Rename "Heart" to "Heart" in the Connect IQ Store with the next upload (the app id and file name stay).

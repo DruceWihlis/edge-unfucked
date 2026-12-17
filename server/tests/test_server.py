@@ -754,7 +754,7 @@ def test_delete_all_page_and_plural():
 
 def test_privacy_page_has_version_and_back():
     t = client().get("/privacy").text
-    assert "Version 0.5.0" in t and ">Back<" in t and "<h1>" in t
+    assert "Version " + web.VERSION in t and ">Back<" in t and "<h1>" in t
 
 
 def test_fonts_served_from_a_fixed_list():
