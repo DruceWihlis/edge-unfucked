@@ -32,7 +32,7 @@ does not blink. A ring instead of an arrow: no heading yet (you have not moved).
 
 ## Off route (all three screens)
 
-<img src="images/readme-off-route.png" width="720" alt="Route, Heart and Day & ride while off route">
+<img src="images/off-route-all.png" width="720" alt="Route, Heart and Day & ride while off route">
 
 Off the course, also on the way to its start, all three screens turn **brown** <img src="images/swatches/off-route.png" width="24" height="10" alt=""> with a yellow <img src="images/swatches/yellow.png" width="24" height="10" alt=""> **OFF ROUTE** label at the
 top and a thin yellow line at the top and the bottom. Nothing is covered and nothing moves. Back on the course the screens are
@@ -110,7 +110,9 @@ no profile on screen and the phone has been gone for 5 seconds.
 
 ### Climbs
 
-<img src="images/climb.png" height="400" alt="The climb you are on"> <img src="images/climb-ahead.png" height="400" alt="A climb ahead"> <img src="images/climbs-list.png" height="400" alt="List of climbs">
+| <img src="images/climb.png" width="240" alt="The climb you are on"> | <img src="images/climb-ahead.png" width="240" alt="A climb ahead"> | <img src="images/climbs-list.png" width="240" alt="The list of climbs"> |
+|:---:|:---:|:---:|
+| **The climb you are on** | **A climb ahead** | **All climbs** |
 
 The server finds the climbs: at least 80 m of gain, 500 m long, 3 % on average. The bar at the top is the same on all three
 screens, the one you are on is filled. The whole strip above the graphic is the button, so it works with gloves:
@@ -122,16 +124,16 @@ screens, the one you are on is filled. The whole strip above the graphic is the 
 **By itself:** the climb screen comes up 300 m before a climb and goes away 200 m after its top. A tap on ROUTE sends it away
 for that climb only. It never comes up off route or before the start.
 
-**On a climb** (left picture)
+**The climb you are on**
 - The profile of the climb in the [grade colours](#route), the ridden part grey, you are the dashed line.
 - **21% climbed**: of its height, not its length. On the right its full length and gain.
 - **TO TOP** (km) and **GAIN LEFT** (m).
 - **GRADE**: the next 2 km of the climb, one piece per part, the grade in % inside. The first piece is where you are now. Where the
   climb goes on, the strip fades out; where it ends, a white flag marks the top.
 
-**A climb ahead** (middle picture): how far it is to the start, its average and maximum grade, **LENGTH** and **GAIN**.
+**A climb ahead:** how far it is to the start, its average and maximum grade, **LENGTH** and **GAIN**.
 
-**The list** (right picture)
+**All climbs**
 - The whole route with every climb as a wedge: the higher, the more gain; the colour is the average grade; done ones are grey. You are
   the dashed line.
 - One row per climb: distance to its start, length, gain, average grade. The climb you are on is outlined and says **now**, a done one is

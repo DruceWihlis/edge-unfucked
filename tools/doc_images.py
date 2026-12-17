@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build doc images: colour swatches (from Gfx.mc / Zones.mc) and the README screen strips.
+"""Build doc images: colour swatches (from Gfx.mc / Zones.mc) and the off route strip of the field guide.
 
 Run from the repo root: python3 tools/doc_images.py
 """
@@ -78,7 +78,4 @@ swatch("off-route", const("BG_OFF"))
 for n in ["NIGHT", "TWILIGHT", "GOLDEN", "DAY"]:
     swatch(f"day-{n.lower()}", const(n))
 
-strip(["garmin-data", "garmin-climb"], "readme-garmin.png")
-strip(["route", "heart", "daylight"], "readme-screens.png")
-strip(["climb", "climb-ahead", "climbs-list"], "readme-climbs.png")
-strip(["off-route", "off-heart", "off-daylight"], "readme-off-route.png")
+strip(["off-route", "off-heart", "off-daylight"], "off-route-all.png")
