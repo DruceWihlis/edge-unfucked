@@ -63,7 +63,7 @@ function climbs(back) {
   const half = (cx, lab, num, unit, note) => t(cx, hy + 20, lab, LABEL, 21, 'middle') +
     `<text x="${cx}" y="${hy + 104}" text-anchor="middle" class="n" fill="${WHITE}"><tspan font-size="96">${num}</tspan><tspan font-size="40">${unit}</tspan></text>` +
     t(cx, hy + 135, note, GREY, 22, 'middle');
-  s += half(132, 'TO TOP', '3.3', 'km', '6.3% avg ahead') + half(348, 'GAIN LEFT', '190', 'm', 'max 11% at the top');
+  s += half(132, 'TO TOP', '3.3', 'km', '6.3% avg ahead') + half(348, 'GAIN LEFT', '190', 'm', '11% max at the top');
   // next climb line
   s += `<rect x="24" y="${612}" width="8" height="24" rx="3" fill="${GC(5.9)}"/>` + t(44, 632, 'next in 10.7 km after the top', WHITE, 22) + t(456, 632, '95 m · 5.9%', GREY, 22, 'end');
   return svg(s + statusRow);
@@ -72,30 +72,47 @@ function climbs(back) {
 const pill = label => `<rect x="16" y="16" width="132" height="36" rx="18" fill="#000" stroke="${GREY}" stroke-width="2"/>` + t(82, 42, label, LABEL, 20, 'middle');
 
 // Climbs screen between climbs: the whole route with every climb, the next climb as halves.
-function between() {
-  let s = pill('ROUTE') + t(456, 42, '7 CLIMBS · 1502 m', LABEL, 21, 'end');
-  const LENR = 94, RP = 30.0, x0 = 24, w = 432, top = 70, h = 230, X = km => x0 + w * km / LENR;
-  s += `<rect x="${x0}" y="${top + h - 6}" width="${w}" height="6" fill="#333"/>`;
-  const AVG = [6.7, 6.5, 5.6, 5.9, 6.7, 4.3, 7.7];
-  CL.forEach((c, i) => { const xa = X(c[0]), xb = X(c[0] + c[1]), hh = 30 + (h - 60) * c[2] / 480, past = c[0] + c[1] < RP;
-    s += `<path d="M${xa} ${top + h} L${xb} ${top + h - hh} L${xb} ${top + h} Z" fill="${past ? '#555' : GC(AVG[i])}"/>`;
-    s += t((xa + xb) / 2 + 4, top + h - hh - 8, String(i + 1), past ? GREY : WHITE, 24, 'middle', 'n'); });
-  s += `<line x1="${X(RP)}" y1="${top}" x2="${X(RP)}" y2="${top + h}" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/>`;
-  s += t(24, top + h + 30, '3 done', GREY, 22) + t(456, top + h + 30, '4 to go · 780 m', GREY, 22, 'end');
-  const hy = 400;
-  const half = (cx, lab, num, unit, note) => t(cx, hy + 20, lab, LABEL, 21, 'middle') +
-    `<text x="${cx}" y="${hy + 104}" text-anchor="middle" class="n" fill="${WHITE}"><tspan font-size="96">${num}</tspan><tspan font-size="40">${unit}</tspan></text>` +
-    t(cx, hy + 135, note, GREY, 22, 'middle');
-  s += half(132, 'NEXT CLIMB IN', '8.0', 'km', 'climb 4 · 1.6 km') + half(348, 'ITS GAIN', '95', 'm', '5.9% avg · max 8%');
-  s += `<rect x="24" y="612" width="8" height="24" rx="3" fill="${GC(6.7)}"/>` + t(44, 632, 'then climb 5 in 21.3 km', WHITE, 22) + t(456, 632, '480 m · 6.7%', GREY, 22, 'end');
+// 10 climbs on a 120 km route: start km, length km, gain m, avg %, max %
+const CL10 = [[3.2, 2.1, 140, 6.7, 9], [12.8, 4.0, 260, 6.5, 10], [21.5, 5.8, 322, 5.6, 11], [38.0, 1.6, 95, 5.9, 8],
+  [51.3, 7.2, 480, 6.7, 13], [70.4, 2.8, 120, 4.3, 7], [79.0, 3.5, 230, 6.6, 12], [88.6, 1.1, 85, 7.7, 10],
+  [97.2, 9.4, 610, 6.5, 14], [112.0, 2.0, 105, 5.3, 9]];
+const LEN10 = 120;
+const sumGain = CL10.reduce((a, c) => a + c[2], 0);
+// Pager pill, same style as the ROUTE pill; off = nothing more that way.
+const pager = (x, label, on) => `<rect x="${x}" y="660" width="132" height="36" rx="18" fill="#000" stroke="${on ? GREY : '#333'}" stroke-width="2"/>` +
+  t(x + 66, 686, label, on ? LABEL : '#444', 20, 'middle');
+function list(first, rp) {
+  let s = pill('ROUTE') + t(456, 42, `${CL10.length} CLIMBS · ${sumGain} m`, LABEL, 21, 'end');
+  // whole-route strip: every climb as a wedge, done grey, rider line
+  const x0 = 24, w = 432, top = 72, h = 96, X = km => x0 + w * km / LEN10;
+  s += `<rect x="${x0}" y="${top + h - 4}" width="${w}" height="4" fill="#333"/>`;
+  CL10.forEach((c, i) => { const xa = X(c[0]), xb = Math.max(X(c[0] + c[1]), xa + 6), hh = 16 + (h - 20) * c[2] / 610, past = c[0] + c[1] <= rp;
+    s += `<path d="M${xa} ${top + h} L${xb} ${top + h - hh} L${xb} ${top + h} Z" fill="${past ? '#555' : GC(c[3])}"/>`; });
+  s += `<line x1="${X(rp)}" y1="${top - 4}" x2="${X(rp)}" y2="${top + h}" stroke="#fff" stroke-width="3" stroke-dasharray="7 5"/>`;
+  // column heads
+  const cy = 206, C = { n: 24, in: 184, len: 284, gain: 376, avg: 456 };
+  s += t(C.n, cy, '#', GREY, 18) + t(C.in, cy, 'TO START', GREY, 18, 'end') + t(C.len, cy, 'LENGTH', GREY, 18, 'end') +
+       t(C.gain, cy, 'GAIN', GREY, 18, 'end') + t(C.avg, cy, 'AVG', GREY, 18, 'end');
+  const rowH = 70, rows = 6;
+  CL10.slice(first, first + rows).forEach((c, k) => {
+    const i = first + k, y = 222 + k * rowH, base = y + 48, past = c[0] + c[1] <= rp, col = past ? GREY : WHITE;
+    if (k) s += `<rect x="24" y="${y}" width="432" height="1" fill="#262626"/>`;
+    s += `<rect x="24" y="${y + 14}" width="8" height="42" rx="3" fill="${past ? '#555' : GC(c[3])}"/>`;
+    s += `<text x="${C.n + 18}" y="${base}" class="n" fill="${col}" font-size="40">${i + 1}</text>`;
+    const num = (x, v, u) => `<text x="${x}" y="${base}" text-anchor="end" class="n" fill="${col}"><tspan font-size="40">${v}</tspan><tspan font-size="20" fill="${GREY}">${u}</tspan></text>`;
+    s += past ? t(C.in, base, 'done', GREY, 24, 'end') : num(C.in, f1(c[0] - rp), 'km');
+    s += num(C.len, f1(c[1]), 'km') + num(C.gain, c[2], 'm') + num(C.avg, f1(c[3]), '%');
+  });
+  const last = Math.min(first + rows, CL10.length);
+  s += pager(24, '▲ UP', first > 0) + t(240, 686, `${first + 1}-${last} of ${CL10.length}`, GREY, 20, 'middle') + pager(324, '▼ DOWN', last < CL10.length);
   return svg(s + statusRow);
 }
 
 let html = `<h2>C · the pill</h2><p>"7 CLIMBS" top left of the Route profile opens the climbs; on the climbs screen the same
 pill says "ROUTE" and goes back. Same size, place and colour. The climbs screen shows the climb you are on, or, between
-climbs, all of them with the next one (how to split and page them: next round).</p><div class="row">` +
+climbs, the list of all climbs, one row each: number, km to its start, length, gain, avg grade. Done climbs grey. ▲ UP / ▼ DOWN pills page it.</p><div class="row">` +
   fig(route(pill('7 CLIMBS')), 'Route') + '<div class="arrow">⇄</div>' +
-  fig(climbs(pill('ROUTE')), 'Climbs, on a climb') + fig(between(), 'Climbs, between climbs') + '</div>';
+  fig(climbs(pill('ROUTE')), 'Climbs, on a climb') + '</div><div class="row" style="margin-top:24px">' + fig(list(1, 30.0), 'Climbs, between climbs: the list opens on the last done climb (3 done, at km 30)') + fig(list(6, 30.0), 'After ▼ DOWN: climbs 7-10, ▼ greyed out') + '</div>';
 
 html += `<h2>Other screens (unchanged)</h2><p>Heart and Day &amp; ride are separate apps and do not change.</p><div class="row">` +
   fig(svg('<image href="../images/heart.png" width="480" height="800"/>'), 'Heart') +
