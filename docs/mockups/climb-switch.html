@@ -116,7 +116,6 @@ const tabs = (labels, on, w = 330) => {
   let s = `<rect x="${x0}" y="${y}" width="${w}" height="${h}" rx="18" fill="#000" stroke="${GREY}" stroke-width="2"/>`;
   labels.forEach((l, i) => {
     if (i === on) s += `<rect x="${x0 + i * sw + 3}" y="${y + 3}" width="${sw - 6}" height="${h - 6}" rx="15" fill="${LABEL}"/>`;
-    else if (i > 0 && i - 1 !== on) s += `<rect x="${x0 + i * sw}" y="${y + 9}" width="2" height="${h - 18}" fill="#444"/>`;
     s += t(x0 + i * sw + sw / 2, y + 25, l, i === on ? '#000' : LABEL, 19, 'middle');
   });
   return s;
