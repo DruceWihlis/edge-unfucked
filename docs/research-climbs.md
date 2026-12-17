@@ -119,7 +119,7 @@ rule 32): add one more handled area then.
   2. **Auto-follow**: the list is always anchored on the current / next climb; done climbs collapse into one grey line ("3 done"), so no scrolling is needed in normal riding.
   3. **Compact overview**: all climbs on one strip (the whole route profile with climbs coloured by grade, the rider dot), the way Garmin's elevation page
      shows the "macro" view; 15 climbs fit as marks on 400 px. No scrolling.
-  Recommend 3 + 2 + 1: overview strip at the top (everything at a glance), the next 3-4 climbs as rows below, a tap on the rows pages through the rest,
+  Recommend 3 + 2 + 1: overview strip at the top (the whole route), the next 3-4 climbs as rows below, a tap on the rows pages through the rest,
   a tap on a row opens that climb's profile (this is how Garmin's list works too, "touch one of the entries", PDF above). On 480 x 800 with rows of 96 px about 4
   rows fit under the strip and the detail block.
 

@@ -42,7 +42,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     inner padding, and the same 24 px gap to the screen edges (rule 11). The tab bar is full width (x 24..456) and never
     overlaps the Off route label above it (rule 25).
 9. **Icons are filled, not outlined:** flag = pennant (`Gfx.ICON_FLAG`), climb = two solid peaks (`Gfx.ICON_MOUNTAIN`).
-10. **Glanceable progress.** Thin progress bars for route and climb completion.
+10. **Progress as bars.** Thin progress bars for route and climb completion.
 
 ## Layout
 11. **Garmin overlays eat pixels: design around them, always.** Garmin draws over full-screen fields: the pause frame

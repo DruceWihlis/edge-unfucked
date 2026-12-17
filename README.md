@@ -63,7 +63,7 @@ Big numbers. Black background. Colour only when it means something. Readable at 
 <tr>
 <td align="center" valign="top" width="33%">What is left and how steep<br>the next 2 km get. Opens by<br>itself 300 m before the<br>start</td>
 <td align="center" valign="top" width="33%">How far it is, how long,<br>how high and how steep</td>
-<td align="center" valign="top" width="33%">The whole route at a<br>glance. Tap a climb to open<br>it</td>
+<td align="center" valign="top" width="33%">Every climb of the route.<br>Tap one to open it</td>
 </tr>
 </table>
 

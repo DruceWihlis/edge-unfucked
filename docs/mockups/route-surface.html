@@ -83,7 +83,7 @@ document.getElementById('legend').innerHTML = Object.values(CAT).map(c =>
 
 document.getElementById('opts').innerHTML =
   fig(screen(''), 'Route today', 'For comparison.') +
-  fig(screen(band()), '1 · Band under the profile', 'A thin surface band along the bottom of the elevation profile: the whole route at a glance, where you are = the dot above it. Nothing else changes.') +
+  fig(screen(band()), '1 · Band under the profile', 'A thin surface band along the bottom of the elevation profile: the whole route, where you are = the dot above it. Nothing else changes.') +
   fig(screen(band() + block(POS)), '2 · Band + surface block (instead of daylight)', 'Band as in 1, and the daylight strip (it is on the Daylight screen anyway) becomes the next 20 km of surface + "now / then". Without surface data the daylight strip comes back.') +
   fig(screen(block(POS)), '3 · Surface block only', 'Only the next 20 km instead of the daylight strip; the profile stays clean.');
 
