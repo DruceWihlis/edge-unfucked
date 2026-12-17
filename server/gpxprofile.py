@@ -22,6 +22,12 @@ ELEV_POINTS = 120       # elevation shape for the profile graphic: ELEV_POINTS i
 TRACK_POINTS = 49       # coarse route polyline for course matching on the device: TRACK_POINTS points by distance
 ELEV_OFFSET = 200       # stored value = round(elevation) + offset (so -200..3895 m fit in 12 bits)
 DEFAULT_STEP = 200
+CLIMB_MIN_GAIN = 80     # m: a climb must gain at least this much ...
+CLIMB_MIN_LEN = 500     # m: ... be at least this long ...
+CLIMB_MIN_AVG = 3.0     # %: ... and have at least this average grade
+CLIMB_DIP_M = 10        # m: a dip this deep (or CLIMB_DIP_FRAC of the climb so far, if larger) ends a climb
+CLIMB_DIP_FRAC = 0.10
+CLIMB_MAX_CHARS = 500   # size cap of the `c` string
 DEFAULT_MAX_LEN = 2000  # conservative; the real settings limit is undocumented (see docs/findings.md)
 
 
@@ -248,7 +254,8 @@ def build(pts, step=DEFAULT_STEP, max_len=DEFAULT_MAX_LEN, scale=ASCENT_SCALE):
             tdist.append(tdist[-1] + d)
             tpts.append(p)
     track = encode_track(track_shape(tpts, tdist))
-    return profile, {"track": track, "length_m": total, "ascent_m": cum[-1], "step": step, "string_len": len(profile),
+    climbs = encode_climbs(find_climbs(xs, ys), total)
+    return profile, {"climbs": climbs, "track": track, "length_m": total, "ascent_m": cum[-1], "step": step, "string_len": len(profile),
                      "elevation": elevation, "hi": int(round(max(ele))), "lo": int(round(min(ele)))}
 
 
@@ -293,4 +300,95 @@ def decode_track(s):
         lat += ALPHABET.index(c[0]) * 64 + ALPHABET.index(c[1]) - 2048
         lon += ALPHABET.index(c[2]) * 64 + ALPHABET.index(c[3]) - 2048
         out.append((lat / 10000.0, lon / 10000.0))
+    return out
+
+
+def _interp(xs, ys, x, j=0):
+    """Linear interpolation of ys at distance x (xs ascending); `j` is a start hint."""
+    while j < len(xs) - 2 and xs[j + 1] < x:
+        j += 1
+    span = xs[j + 1] - xs[j]
+    t = 0.0 if span <= 0 else min(1.0, max(0.0, (x - xs[j]) / span))
+    return ys[j] + t * (ys[j + 1] - ys[j])
+
+
+def find_climbs(xs, ys):
+    """Climbs of a (smoothed, resampled) profile: list of dicts start_m, len_m, gain_m, max_pct, bins (grades in %).
+    A climb starts at a local minimum and runs to its top; it survives a dip of max(CLIMB_DIP_M, CLIMB_DIP_FRAC * gain
+    so far) below the running top. Kept when gain >= CLIMB_MIN_GAIN, length >= CLIMB_MIN_LEN, avg >= CLIMB_MIN_AVG."""
+    n = len(ys)
+    out, pos = [], 0
+    while pos < n - 1:
+        start = pos
+        while start < n - 1 and ys[start + 1] <= ys[start]:   # down to the local minimum
+            start += 1
+        top, i = start, start + 1
+        while i < n:
+            if ys[i] <= ys[start]:                 # a lower point than the start: the climb has not really begun
+                start = top = i
+            elif ys[i] > ys[top]:
+                top = i
+            elif ys[i] < ys[top] - max(CLIMB_DIP_M, CLIMB_DIP_FRAC * (ys[top] - ys[start])):
+                break
+            i += 1
+        pos = max(top, pos + 1)
+        gain, length = ys[top] - ys[start], xs[top] - xs[start]
+        if gain >= CLIMB_MIN_GAIN and length >= CLIMB_MIN_LEN and gain / length * 100 >= CLIMB_MIN_AVG:
+            out.append(_climb(xs, ys, start, top))
+    return out
+
+
+def _climb(xs, ys, a, b):
+    length = xs[b] - xs[a]
+    best, j = 0.0, a
+    for i in range(a, b):
+        j = max(j, i + 1)
+        while j < b and xs[j] - xs[i] < 100:
+            j += 1
+        if xs[j] > xs[i]:
+            best = max(best, (ys[j] - ys[i]) / (xs[j] - xs[i]) * 100)
+    nb = min(40, max(6, int(round(length / 250))))
+    edges = [_interp(xs, ys, xs[a] + length * k / nb) for k in range(nb + 1)]
+    run = length / nb
+    return {"start_m": xs[a], "len_m": length, "gain_m": ys[b] - ys[a], "max_pct": min(63, max(0, int(round(best)))),
+            "bins": [int(round((edges[k + 1] - edges[k]) / run * 100)) for k in range(nb)]}
+
+
+def _c1(v):
+    return ALPHABET[min(63, max(0, v))]
+
+
+def _c2(v):
+    v = min(4095, max(0, v))
+    return ALPHABET[v >> 6] + ALPHABET[v & 63]
+
+
+def _climb_unit(route_len_m):
+    return 50 if route_len_m <= 204000 else 100 if route_len_m <= 409000 else 200
+
+
+def encode_climbs(climbs, route_len_m):
+    """Climbs string "c1;<U>;<climb>;..." (see docs/spec-climbs.md): climb = start(2, units of U) len(2) gain(2, m) max(1, %)
+    bins (grade % + 8, 1 char each). At most CLIMB_MAX_CHARS: the climbs with the smallest gain are dropped first."""
+    unit = _climb_unit(route_len_m)
+    items = [(c, "%s%s%s%s%s" % (_c2(int(round(c["start_m"] / unit))), _c2(int(round(c["len_m"] / unit))),
+                                 _c2(int(round(c["gain_m"]))), _c1(c["max_pct"]), "".join(_c1(g + 8) for g in c["bins"])))
+             for c in climbs]
+    while True:
+        s = "c1;%d;%s" % (unit, ";".join(e for _, e in items))
+        if len(s) <= CLIMB_MAX_CHARS or not items:
+            return s
+        items.pop(min(range(len(items)), key=lambda k: items[k][0]["gain_m"]))
+
+
+def decode_climbs(s):
+    """Inverse of encode_climbs (reference for the Monkey C parser): list of dicts like find_climbs, in metres."""
+    parts = s.split(";")
+    if parts[0] != "c1":
+        raise ValueError("unsupported version " + parts[0])
+    unit, out = int(parts[1]), []
+    for c in (p for p in parts[2:] if p):
+        v = [ALPHABET.index(ch) for ch in c]
+        out.append({"start_m": (v[0] * 64 + v[1]) * unit, "len_m": (v[2] * 64 + v[3]) * unit, "gain_m": v[4] * 64 + v[5],
+                    "max_pct": v[6], "bins": [x - 8 for x in v[7:]]})
     return out

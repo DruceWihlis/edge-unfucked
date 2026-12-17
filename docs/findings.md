@@ -97,3 +97,27 @@ must not push the pending event back).
   When Valhalla fails the Overpass fallback needs one query per 150 points at 1.1 s each: a track with teleports (stitched
   from unrelated files, 2800 km) took 283 s. So the pending window is short normally and long only on fallback; both are
   covered by the poll.
+
+## Climbs on real GPX (server detector, 2026-12-17)
+`gpxprofile.find_climbs` on the same 20 m resample + 100 m smoothing as the profile; rule from `docs/spec-climbs.md`
+(gain >= 80 m, length >= 500 m, avg >= 3 %, dip max(10 m, 10 % of gain so far)). `c` string length cap 500 chars.
+
+| Route | Length | Climb | Start km | Len km | Gain m | Avg % | Max % | `c` length |
+|---|---|---|---|---|---|---|---|---|
+| komoot-06_planned (real) | 46.9 km | 1 | 3.3 | 3.66 | 141 | 3.9 | 10 | 73 (both) |
+| | | 2 | 11.8 | 9.14 | 465 | 5.1 | 16 | |
+| tools/testdata/demo.gpx | 47.0 km | 1 | 18.3 | 9.86 | 408 | 4.1 | 8 | 52 |
+| tools/testdata/synthetic_40km.gpx | 40.0 km | 1 | 5.5 | 7.66 | 245 | 3.2 | 10 | 44 |
+| flat_20km, single_climb_25km (0.8 % slope) | | none | | | | | | 6 (`c1;50;`) |
+
+- Typical `c` is 50-80 chars, far below the 500 cap; the cap only matters for routes with ~10+ climbs.
+- Climb 2 of the real route is one 9 km, 465 m block: the profile has a ~15 m dip at 16 km (373 -> 358 m) and a plateau at
+  19-20 km, both absorbed because the tolerance grows to 10 % of the gain so far (~30 m by then). Per the rule, but for a
+  rider it is a long "climb" with a saddle inside; worth a look on the device before retuning anything.
+- `fit_routes` now sheds `c` of older routes before `s` (a route costs ~75 chars more in the reply); the existing `s`
+  budget tests strip `c` from their fixtures because they are about `s`.
+
+## Edge: RouteClimbs (monkeyc)
+- A `static function parse` cannot touch `private var` members of the object it builds (error "private symbol will not be found"); fields are public
+  with a `_` prefix, like `Surface` (which uses public vars). The 64-char alphabet is decoded by `RouteTrack.b64`.
+- `RouteClimbs` keeps parallel Number arrays + one flat bins array with offsets; `done(d)` counts climbs with end <= d; `gainLeft` returns a rounded Number.

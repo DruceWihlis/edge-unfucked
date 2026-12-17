@@ -19,7 +19,7 @@ DEVICE_TTL = 90 * 24 * 3600
 MAX_ROUTES_PER_DEVICE = 20
 MAX_DEVICES = 10000
 ROUTE_EXTRA = ("hi", "lo")      # nullable route columns, added to existing databases at start
-ROUTE_TEXT = ("surface", "surface_status")   # nullable TEXT columns: run-length surface string, pending / ok / failed
+ROUTE_TEXT = ("surface", "surface_status", "climbs")   # nullable TEXT columns: surface string, pending / ok / failed, climbs string `c`
 PENDING_TIMEOUT = 600           # s: a route still `pending` after this is reported as `failed`
 CODE_EXTRA = ("used",)          # nullable code column: epoch s of the pairing that used the code (kept until it expires)
 PAIR_OK, PAIR_SAME, PAIR_USED, PAIR_NONE = "ok", "same", "used", "none"   # results of Store.pair
@@ -205,10 +205,10 @@ class Store:
         with self._tx() as db:
             if db.execute("SELECT COUNT(*) FROM routes WHERE device_id=?", (device_id,)).fetchone()[0] >= MAX_ROUTES_PER_DEVICE:
                 raise Full("route limit")
-            db.execute("INSERT INTO routes(id,device_id,name,len,asc,p,e,t,created,hi,lo,surface_status) "
-                       "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            db.execute("INSERT INTO routes(id,device_id,name,len,asc,p,e,t,created,hi,lo,surface_status,climbs) "
+                       "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                        (rid, device_id, route["name"], route["len"], route["asc"], route["p"], route["e"], route["t"],
-                        route["changed"], route.get("hi"), route.get("lo"), route.get("surface_status")))
+                        route["changed"], route.get("hi"), route.get("lo"), route.get("surface_status"), route.get("c")))
         return rid
 
     def set_surface(self, rid, surface, status):
@@ -222,12 +222,14 @@ class Store:
         also `surface_status` (the web page): NULL for routes stored before the feature, `pending` older than
         PENDING_TIMEOUT counts as `failed` (the task died with a restart)."""
         with self._db() as db:
-            rows = db.execute("SELECT id,name,len,asc,p,e,t,created,hi,lo,surface,surface_status FROM routes WHERE device_id=? "
+            rows = db.execute("SELECT id,name,len,asc,p,e,t,created,hi,lo,surface,surface_status,climbs FROM routes WHERE device_id=? "
                               "ORDER BY created DESC, rowid DESC LIMIT ?", (device_id, limit)).fetchall()
         out = []
         for r in rows:
             d = dict({"id": r["id"], "name": r["name"], "len": r["len"], "asc": r["asc"], "p": r["p"], "e": r["e"],
                       "t": r["t"], "changed": r["created"]}, **{c: r[c] for c in ROUTE_EXTRA if r[c] is not None})
+            if r["climbs"]:
+                d["c"] = r["climbs"]   # absent for routes stored before the feature (the GPX is not kept)
             ss = r["surface_status"]
             if ss == "pending" and self.now() - r["created"] > PENDING_TIMEOUT:
                 ss = "failed"

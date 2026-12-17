@@ -324,6 +324,7 @@ def test_privacy_mentions_public_services():
 # ---- reply budget with s
 def _routes_with_s(n, slen):
     base = main.make_route("a", "N" * 60, SYN, 0)
+    base.pop("c")   # these budget tests are about `s`; `c` is shed before `s` (see test_climbs.py)
     return [dict(base, id=str(i), changed=i, s="s1;" + ("A9R9" * 100)[:slen - 3]) for i in range(n)]
 
 

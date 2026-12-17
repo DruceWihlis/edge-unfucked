@@ -208,7 +208,7 @@ class RouteApp extends Application.AppBase {
                 if (r instanceof Dictionary && r["p"] instanceof String && r["len"] instanceof Number) {
                     keep.add({"id" => r["id"], "name" => r["name"], "len" => r["len"], "p" => r["p"],
                               "e" => r["e"], "t" => r["t"], "changed" => r["changed"],
-                              "hi" => r["hi"], "lo" => r["lo"], "s" => r["s"], "sp" => r["sp"]});
+                              "hi" => r["hi"], "lo" => r["lo"], "s" => r["s"], "sp" => r["sp"], "c" => r["c"]});
                 }
             }
             Storage.setValue("routes", keep);

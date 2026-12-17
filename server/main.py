@@ -34,7 +34,7 @@ def route_from_pts(rid, name, pts, changed=0):
     profile, info = gpxprofile.build(pts)
     return {"id": rid, "name": name, "len": int(round(info["length_m"])), "asc": int(round(info["ascent_m"])),
             "p": profile, "e": info["elevation"], "t": info["track"], "changed": int(changed),
-            "hi": info["hi"], "lo": info["lo"]}
+            "hi": info["hi"], "lo": info["lo"], "c": info["climbs"]}
 
 
 def dumps(obj):
@@ -43,11 +43,15 @@ def dumps(obj):
 
 def fit_routes(routes, limit, cap=MAX_RESPONSE, extra=None):
     """Newest first; keep at most `limit`. Until the whole reply (plus `extra` keys) fits `cap` bytes: first take the
-    surface string `s` off the oldest routes (the newest keeps its `s` the longest), then drop the oldest routes."""
+    climbs string `c` off the older routes (the newest keeps its `c`), then the surface string `s` off the oldest routes
+    (the newest keeps its `s` the longest), then drop the oldest routes."""
     routes = [dict(r) for r in sorted(routes, key=lambda r: r["changed"], reverse=True)[:limit]]
     while routes and len(dumps(dict({"v": 1, "routes": routes}, **(extra or {}))).encode()) > cap:
+        old_c = next((r for r in reversed(routes[1:]) if "c" in r), None)
         old = next((r for r in reversed(routes[1:]) if "s" in r), None)
-        if old is not None:
+        if old_c is not None:
+            del old_c["c"]
+        elif old is not None:
             del old["s"]
         elif len(routes) == 1 and "s" in routes[0]:
             del routes[0]["s"]

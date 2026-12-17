@@ -582,7 +582,7 @@ class RouteView extends EpField {
                     any = true;
                 }
                 c.add({"id" => rt["id"], "name" => rt["name"], "len" => rt["len"], "p" => rt["p"], "e" => rt["e"],
-                       "t" => t, "trk" => trk, "hi" => rt["hi"], "lo" => rt["lo"], "s" => rt["s"], "sp" => rt["sp"]});
+                       "t" => t, "trk" => trk, "hi" => rt["hi"], "lo" => rt["lo"], "s" => rt["s"], "sp" => rt["sp"], "c" => rt["c"]});
             }
         }
         _anyTrack = any;
