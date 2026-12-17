@@ -241,10 +241,10 @@ module Gfx {
         dc.setColor(OFF, BG);
         var pw = textW(dc, "Off route", font) + 2 * RouteLayout.PILL_PAD;
         var x = SAFE_R - pw;   // right edge on the safe line
-        dc.fillRoundedRectangle(x, RouteLayout.HDR_TOP, pw, RouteLayout.HDR_H, RouteLayout.PILL_R);
-        // centred: horizontally by the text width (the font adds a trailing advance of ~2 px), vertically by the cap
-        // height of the font (caps span baseline-16 .. baseline), pill centre y = 41
-        text(dc, x + pw / 2 - 1, RouteLayout.HDR_TOP + RouteLayout.PILL_TEXT, font, "Off route", BG, Graphics.TEXT_JUSTIFY_CENTER);
+        // one row higher and taller than HDR_*: the outer edge of the outlined pills (their 2 px line covers y 23..57)
+        dc.fillRoundedRectangle(x, RouteLayout.HDR_TOP - 1, pw, RouteLayout.HDR_H + 1, RouteLayout.PILL_R);
+        // centred: horizontally by the text width (the font adds a trailing advance of ~2 px), vertically: ink 33..47 in 23..57
+        text(dc, x + pw / 2 - 1, RouteLayout.HDR_TOP + RouteLayout.PILL_TEXT - 1, font, "Off route", BG, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Small-field fallback: one big number (+ small label) in the built-in fonts.

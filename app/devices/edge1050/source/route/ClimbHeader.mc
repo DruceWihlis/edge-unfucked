@@ -59,7 +59,7 @@ module ClimbHeader {
             if (i == mode) {
                 dc.setColor(Gfx.LABEL, Gfx.BG);
                 dc.fillRoundedRectangle(x0 + i * sw + RouteLayout.TAB_INSET, y + RouteLayout.TAB_INSET, sw - 2 * RouteLayout.TAB_INSET,
-                                        h - 2 * RouteLayout.TAB_INSET, RouteLayout.TAB_R);
+                                        h - 2 * RouteLayout.TAB_INSET - 1, RouteLayout.TAB_R);   // -1: the 2 px outline sits half a pixel high, so the fill keeps 2 px to it on both sides
             }
             Gfx.text(dc, x0 + i * sw + sw / 2, y + RouteLayout.PILL_TEXT_S, tabFont, labels[i], (i == mode) ? Gfx.BG : Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
         }

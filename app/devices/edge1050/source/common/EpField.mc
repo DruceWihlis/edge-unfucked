@@ -256,7 +256,7 @@ class EpField extends WatchUi.DataField {
         var w = _m.wWind;
         if (w != null) {
             px[X_SPEED] = x;
-            px[X_ARROW] = x - Gfx.textW(dc, windText(w), _fClock) - 28;
+            px[X_ARROW] = x - Gfx.textW(dc, windText(w), _fClock) - 33;   // the arrow reaches 16 px from its centre in any direction: >= 4 px to the number
             x = px[X_ARROW] - 17;
         }
         var lo = _m.wLo;
