@@ -5,9 +5,10 @@ import Toybox.Lang;
 // The Route screen has three blocks: profile (+ surface band) + grey line, TO GO / TO CLIMB, NEXT 20 KM; the surface
 // parts exist only when the matched route has surface data. Pure and device independent (RouteLayoutTest).
 class RouteLayout {
-    static const PROFILE_TOP = 17;      // the profile graphic starts here (text starts at y 24 elsewhere)
-    static const PROFILE_H = 260;       // with the surface band + SURFACE block
-    static const PROFILE_H_PLAIN = 360; // without surface data the profile takes that room (redrawn, never stretched)
+    // ONE box for the graphic of all three Route screens (profile, climbs strip, climb): it never moves when the tabs switch.
+    // The room above is for the pills (y 24..58) and the number over the highest climb.
+    static const PROFILE_TOP = 90;
+    static const PROFILE_H = 242;
     static const STATUS_TOP = 735;      // first ink of the status row (clock + weather)
     static const BAND_GAP = 8;          // profile -> surface band
     static const BAND_H = 10;
@@ -36,12 +37,8 @@ class RouteLayout {
     }
 
     // Height of the first Route block: profile + grey line, with the surface band between them when surf.
-    static function profileH(surf as Boolean) as Number {
-        return surf ? PROFILE_H : PROFILE_H_PLAIN;
-    }
-
     static function firstH(surf as Boolean) as Number {
-        return profileH(surf) + (surf ? BAND_GAP + BAND_H + LINE_GAP_BAND : LINE_GAP_PLAIN) + LINE_H;
+        return PROFILE_H + (surf ? BAND_GAP + BAND_H + LINE_GAP_BAND : LINE_GAP_PLAIN) + LINE_H;
     }
 
     // Tops [profile, to go, surface] of the Route blocks (the last one is only there with surface data). togoH = height
@@ -64,9 +61,10 @@ class RouteLayout {
         return PROFILE_TOP + PROFILE_H + BAND_GAP;
     }
 
-    // [x, y, w, h] of the profile area while no route is matched (the placeholder / checklist; also its tap area).
+    // [x, y, w, h] of the tap area while no route is matched (the placeholder / checklist): from the top down to the end of
+    // the first block.
     static function profileRect() as Array<Number> {
-        return [24, PROFILE_TOP, 432, PROFILE_H_PLAIN] as Array<Number>;
+        return [24, HDR_TOP, 432, lineBase(false) - HDR_TOP] as Array<Number>;
     }
 
     // ---- Climbs screens (docs/spec-climbs.md). Same equal-gap rule (11a) on both.
@@ -83,15 +81,12 @@ class RouteLayout {
     static const TAB_R = 5;             // ... with this corner radius (PILL_R - TAB_INSET)
     static const TAB_GAP = 12;          // the tab bar ends at least this far left of the Off route pill
     static const HIT_PAD = 16;          // tap zones are the buttons grown by this much
-    static const CLIMB_PROFILE_H = 320; // climb profile (never scaled: the dot stays round)
-    static const CLIMB_LINE_GAP = 13;   // climb profile -> the grey line under it
-    static const STRIP_H = 96;          // whole-route strip of the list
     static const HEAD_CAP = 15;         // cap height of the column heads (s22)
     static const HEAD_GAP = 16;         // heads baseline -> first row's ink
     static const ROW_H = 70;
     static const BAR_H = 42;            // ink height of one row (the colour bar)
     static const PAGER_H = 34;
-    static const ROWS_PAGE = 6;         // rows of a full page of the list
+    static const ROWS_PAGE = 4;         // rows of a full page of the list
 
     // Height of the TO TOP / GAIN LEFT block for a numeral of cap height capH: label cap (16) + 16 + numeral (no notes).
     static function halvesH(capH as Number) as Number {
@@ -100,17 +95,22 @@ class RouteLayout {
 
     static const GRADE_H = 62;          // GRADE: label cap (16) + 16 + the 30 px strip, like SURFACE
 
-    // Tops [header, climb profile + grey line, TO TOP / GAIN LEFT, GRADE].
-    static function climbTops(capH as Number) as Array<Number> {
-        return spread(HDR_TOP, STATUS_TOP, [HDR_H, CLIMB_PROFILE_H + CLIMB_LINE_GAP + LINE_H, halvesH(capH), GRADE_H] as Array<Number>);
+    // Tops of a climbs screen: the header, then blocks with equal gaps, the first one (the graphic) in the shared box.
+    static function underHeader(h as Array<Number>) as Array<Number> {
+        var tops = [HDR_TOP] as Array<Number>;
+        tops.addAll(spread(PROFILE_TOP, STATUS_TOP, h));
+        return tops;
     }
 
-    static const CLIMB_LINE2 = 29;      // baseline step to the second grey line ("7.7% avg · 10% max") of a climb not being ridden
+    // Tops [header, climb profile + grey line, TO TOP / GAIN LEFT, GRADE].
+    static function climbTops(capH as Number) as Array<Number> {
+        return underHeader([firstH(false), halvesH(capH), GRADE_H] as Array<Number>);
+    }
 
-    // Tops [header, climb profile + two grey lines, LENGTH / GAIN] of a climb not being ridden (no GRADE strip: its grades are
-    // the second grey line).
+    // Tops [header, climb profile + grey line, LENGTH / GAIN] of a climb not being ridden (no GRADE strip: its grades are in
+    // the grey line).
     static function climbTopsAhead(capH as Number) as Array<Number> {
-        return spread(HDR_TOP, STATUS_TOP, [HDR_H, CLIMB_PROFILE_H + CLIMB_LINE_GAP + LINE_H + CLIMB_LINE2, halvesH(capH)] as Array<Number>);
+        return underHeader([firstH(false), halvesH(capH)] as Array<Number>);
     }
 
     // Height of the table (column heads + rows) of the list with n rows, first ink = head cap top.
@@ -118,30 +118,14 @@ class RouteLayout {
         return HEAD_CAP + HEAD_GAP + (n - 1) * ROW_H + BAR_H;
     }
 
-    static const STRIP_MAX = 260;       // the whole-route strip never grows beyond this
-
-    // The list always uses the gaps of a full page (6 rows + pager, fixed: rows sit right under the column heads, the pager
-    // stays put on every page). Fewer rows (no pager) leave free height, which goes into the strip (STRIP_H .. STRIP_MAX).
-    static function listGap() as Number {
-        return (STATUS_TOP - HDR_TOP - (HDR_H + STRIP_H + tableH(6) + PAGER_H)) / 4;
-    }
-
-    static function stripH(rows as Number, pager as Boolean) as Number {
-        if (pager) {
-            return STRIP_H;
-        }
-        var h = STATUS_TOP - HDR_TOP - HDR_H - tableH(rows) - 3 * listGap();
-        return (h < STRIP_H) ? STRIP_H : ((h > STRIP_MAX) ? STRIP_MAX : h);
-    }
-
     // Tops [header, strip, table, pager]; the pager only when there is more than one page (4 entries then, else 3). With a pager
-    // the table is always laid out as 6 rows (the last page may have fewer).
+    // the table is always laid out as a full page.
     static function listTops(rows as Number, pager as Boolean) as Array<Number> {
-        var h = [HDR_H, stripH(rows, pager), tableH(pager ? ROWS_PAGE : rows)] as Array<Number>;
+        var h = [PROFILE_H, tableH(pager ? ROWS_PAGE : rows)] as Array<Number>;
         if (pager) {
             h.add(PAGER_H);
         }
-        return spread(HDR_TOP, STATUS_TOP, h);
+        return underHeader(h);
     }
 
     // Ink top of row k (0-based on the page) given the table top.

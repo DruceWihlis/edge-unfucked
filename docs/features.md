@@ -41,7 +41,7 @@ acknowledgements on the Edge (the device token stays, the server still knows the
 server at once for a fresh code and the current route list. Uploading the same GPX again on the site is enough to refresh a
 matched route: the newest copy with the same name and length supplies all its data (profile, elevation, surface, climbs).
 
-**Profile colours** (the ridden part is grey, the dot and dashed line are you):
+**Profile colours** (the ridden part is grey, the dashed line is you):
 
 | <img src="images/swatches/grade-green.png" width="48" height="20" alt=""><br>Green | <img src="images/swatches/grade-lime.png" width="48" height="20" alt=""><br>Lime | <img src="images/swatches/grade-yellow.png" width="48" height="20" alt=""><br>Yellow | <img src="images/swatches/grade-orange.png" width="48" height="20" alt=""><br>Orange | <img src="images/swatches/grade-red.png" width="48" height="20" alt=""><br>Red | <img src="images/swatches/grade-pink.png" width="48" height="20" alt=""><br>Pink |
 |:---:|:---:|:---:|:---:|:---:|:---:|
@@ -66,7 +66,7 @@ to open the QR and add the route; with the route you get elevation and surface t
 **Surface** (needs the route server, same pairing as the profile): a 10 px band under the profile shows the whole route,
 and **SURFACE** the next 20 km from you: the length in km inside each part (the rest of the current one), the name
 under it where it fits. Where the road goes on, the right end fades out; where the route ends, a cyan <img src="images/swatches/cyan.png" width="24" height="10" alt=""> flag stands after
-the strip. Without surface data for the route the band and SURFACE are simply not there and the profile gets the room.
+the strip. Without surface data for the route the band and SURFACE are simply not there.
 
 | <img src="images/swatches/surface-asphalt.png" width="48" height="20" alt=""><br>Ultramarine | <img src="images/swatches/surface-cobbles.png" width="48" height="20" alt=""><br>Orchid | <img src="images/swatches/surface-gravel.png" width="48" height="20" alt=""><br>Peach | <img src="images/swatches/surface-trail.png" width="48" height="20" alt=""><br>Rust | <img src="images/swatches/surface-unknown.png" width="48" height="20" alt=""><br>Hatched |
 |:---:|:---:|:---:|:---:|:---:|
@@ -83,14 +83,15 @@ comes up by itself; a tap on ROUTE sends it away for that climb only. It never s
 <img src="images/climb.png" height="400" alt="Climb screen"> <img src="images/climbs-list.png" height="400" alt="List of climbs">
 
 **One climb:** its profile in the grade colours (same as the route profile: <img src="images/swatches/grade-green.png" width="24" height="10" alt=""> green, <img src="images/swatches/grade-lime.png" width="24" height="10" alt=""> lime, <img src="images/swatches/grade-yellow.png" width="24" height="10" alt=""> yellow, <img src="images/swatches/grade-orange.png" width="24" height="10" alt=""> orange, <img src="images/swatches/grade-red.png" width="24" height="10" alt=""> red, <img src="images/swatches/grade-pink.png" width="24" height="10" alt=""> pink),
-the ridden part grey, you are the dot. Under it, left, **132 m climbed** (or **300 m to start** / **49.0 km to start** / **done**), right, the
-climb's length and gain. Then **TO TOP** (km) and **GAIN LEFT** (m). **GRADE** is a strip of the next 2 km of the climb like SURFACE on Route:
+the ridden part grey, you are the dashed line. Under it, left, **33% climbed** (of its height, not its length) (or **300 m to start** / **49.0 km to start** / **done**), right, the
+climb's length and gain. A climb you are not riding shows **LENGTH** and **GAIN** big and its average and maximum grade on the right.
+On the climb you get **TO TOP** (km) and **GAIN LEFT** (m). **GRADE** is a strip of the next 2 km of the climb like SURFACE on Route:
 one piece per part of the climb in its grade colour, the grade in % inside; the first piece is the part you are in (the grade right now).
 Where the climb goes on, the right end fades out; where the top is inside the 2 km, the strip ends there and a white flag follows.
 
 **All climbs:** the whole route with every climb as a wedge (height = gain, colour = average grade, done ones grey), then one row per
 climb: number, distance to its start, length, gain, average grade. Done climbs are grey with **done**, the climb you are on is outlined
-with **now**. A tap on a row opens that climb. With more than 6 climbs, **UP** and **DOWN** page the list (a dimmed button has nothing more that way).
+with **now**. A tap on a row opens that climb. With more than 4 climbs, **UP** and **DOWN** page the list (a dimmed button has nothing more that way).
 
 ### Estimated finish
 

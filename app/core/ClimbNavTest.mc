@@ -86,16 +86,16 @@ function testClimbNavPick(logger as Test.Logger) as Boolean {
 (:test)
 function testClimbNavPaging(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(ClimbNav.initialFirst(0, 10), 0, "nothing done");
-    Test.assertEqualMessage(ClimbNav.initialFirst(3, 10), 1, "done - 2");
-    Test.assertEqualMessage(ClimbNav.initialFirst(9, 10), 4, "kept inside the list");
+    Test.assertEqualMessage(ClimbNav.initialFirst(3, 10), 2, "done - 1");
+    Test.assertEqualMessage(ClimbNav.initialFirst(9, 10), 6, "kept inside the list");
     Test.assertEqualMessage(ClimbNav.initialFirst(5, 4), 0, "short list");
-    Test.assertEqualMessage(ClimbNav.pageFirst(1, 10, 1), 4, "down: the last page is full");
-    Test.assertEqualMessage(ClimbNav.pageFirst(4, 10, -1), 0, "up");
-    Test.assertEqualMessage(ClimbNav.pageFirst(0, 14, 1), 6, "a whole page");
-    Test.assertEqualMessage(ClimbNav.pageFirst(0, 5, 1), 0, "one page: no move");
+    Test.assertEqualMessage(ClimbNav.pageFirst(3, 10, 1), 6, "down: the last page is full");
+    Test.assertEqualMessage(ClimbNav.pageFirst(3, 10, -1), 0, "up");
+    Test.assertEqualMessage(ClimbNav.pageFirst(0, 14, 1), 4, "a whole page");
+    Test.assertEqualMessage(ClimbNav.pageFirst(0, 4, 1), 0, "one page: no move");
     Test.assertMessage(!ClimbNav.canUp(0) && ClimbNav.canUp(1), "up at the top");
-    Test.assertMessage(ClimbNav.canDown(1, 10) && !ClimbNav.canDown(4, 10) && !ClimbNav.canDown(0, 6), "down at the end");
-    Test.assertEqualMessage(ClimbNav.rows(4, 10), 6, "full page");
+    Test.assertMessage(ClimbNav.canDown(1, 10) && !ClimbNav.canDown(6, 10) && !ClimbNav.canDown(0, 4), "down at the end");
+    Test.assertEqualMessage(ClimbNav.rows(4, 10), 4, "full page");
     Test.assertEqualMessage(ClimbNav.rows(8, 10), 2, "short page");
     var rc = RouteClimbs.parse(GOLDEN_CLIMBS) as RouteClimbs;
     var n = new ClimbNav();

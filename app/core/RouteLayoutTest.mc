@@ -22,10 +22,15 @@ function testRouteTops(logger as Test.Logger) as Boolean {
     var b = RouteLayout.tops(false, RouteLayout.TOGO_H);
     Test.assertEqualMessage(a.size(), 3, "surface: three blocks");
     Test.assertEqualMessage(b.size(), 2, "no surface: two blocks");
-    Test.assertEqualMessage(a[0], 17, "profile at y 17");
-    Test.assertEqualMessage(RouteLayout.lineBase(true) - RouteLayout.lineBase(false), 260 + 29 - 360 - 13, "band + shorter profile");
+    Test.assertEqualMessage(a[0], RouteLayout.PROFILE_TOP, "profile at the top of the shared box");
+    Test.assertEqualMessage(RouteLayout.lineBase(true) - RouteLayout.lineBase(false), 29 - 13, "the band is the only difference");
     Test.assertMessage(735 - (b[1] + RouteLayout.TOGO_H) >= 0, "no surface: fits");
-    Test.assertEqualMessage(RouteLayout.profileH(false), 360, "no surface: taller profile");
+    Test.assertEqualMessage(b[0], a[0], "no surface: same box");
+    // no jump between the tabs: the graphic of all three screens starts at the same y (its height is the one PROFILE_H)
+    Test.assertEqualMessage(RouteLayout.listTops(3, false)[1], a[0], "list, few climbs: same box");
+    Test.assertEqualMessage(RouteLayout.listTops(4, true)[1], a[0], "list with a pager: same box");
+    Test.assertEqualMessage(RouteLayout.climbTops(76)[1], a[0], "climb: same box");
+    Test.assertEqualMessage(RouteLayout.climbTopsAhead(51)[1], a[0], "climb not ridden: same box");
     var small = RouteLayout.tops(true, RouteLayout.TOGO_H - 17);
     Test.assertMessage(small[1] != a[1] || small[2] != a[2], "a shorter block moves the blocks");
     var one = RouteLayout.spread(24, 735, [100] as Array<Number>);
@@ -36,35 +41,28 @@ function testRouteTops(logger as Test.Logger) as Boolean {
 (:test)
 function testClimbLayouts(logger as Test.Logger) as Boolean {
     var c = RouteLayout.climbTops(76);
-    var h = [RouteLayout.HDR_H, RouteLayout.CLIMB_PROFILE_H + RouteLayout.CLIMB_LINE_GAP + RouteLayout.LINE_H, RouteLayout.halvesH(76), RouteLayout.GRADE_H] as Array<Number>;
-    var g1 = c[1] - (c[0] + h[0]);
+    var h = [RouteLayout.HDR_H, RouteLayout.firstH(false), RouteLayout.halvesH(76), RouteLayout.GRADE_H] as Array<Number>;
     var g2 = c[2] - (c[1] + h[1]);
     var g4 = c[3] - (c[2] + h[2]);
     var g3 = RouteLayout.STATUS_TOP - (c[3] + h[3]);
-    Test.assertMessage(g1 >= 16 && (g1 - g3).abs() <= 1 && (g2 - g3).abs() <= 1 && (g4 - g3).abs() <= 1, "climb screen: equal gaps");
+    Test.assertMessage(g2 > 16 && (g2 - g3).abs() <= 1 && (g4 - g3).abs() <= 1, "climb screen: equal gaps");
     Test.assertEqualMessage(c[0], 24, "header at the top (24 px, like the Off route pill)");
-    var l = RouteLayout.listTops(6, true);
+    var l = RouteLayout.listTops(4, true);
     Test.assertEqualMessage(l.size(), 4, "list with a pager: four blocks");
-    var a = l[1] - (l[0] + RouteLayout.HDR_H);
-    var b = l[2] - (l[1] + RouteLayout.STRIP_H);
-    var d = l[3] - (l[2] + RouteLayout.tableH(6));
+    var b = l[2] - (l[1] + RouteLayout.PROFILE_H);
+    var d = l[3] - (l[2] + RouteLayout.tableH(4));
     var e = RouteLayout.STATUS_TOP - (l[3] + RouteLayout.PAGER_H);
-    Test.assertMessage(a >= 16 && (a - e).abs() <= 1 && (b - e).abs() <= 1 && (d - e).abs() <= 1, "list: equal gaps");
-    Test.assertEqualMessage(RouteLayout.listTops(4, false).size(), 3, "no pager: three blocks");
-    // fewer rows: same gaps as a full page, the free height goes into the strip (capped)
-    var f3 = RouteLayout.listTops(3, false);
-    var s3 = RouteLayout.stripH(3, false);
-    Test.assertMessage(s3 > RouteLayout.STRIP_H && s3 <= RouteLayout.STRIP_MAX, "3 rows: taller strip, capped");
-    Test.assertMessage(f3[2] - (f3[1] + s3) >= RouteLayout.listGap(), "3 rows: gaps at least a full page's (the strip is capped, the rest is shared equally)");
-    Test.assertEqualMessage(RouteLayout.stripH(6, true), RouteLayout.STRIP_H, "pager: strip stays");
-    var p4 = RouteLayout.listTops(4, true);
-    Test.assertEqualMessage(p4[3], l[3], "last page with fewer rows: the pager does not move");
-    Test.assertEqualMessage(p4[2], l[2], "... nor the table");
-    var f6 = RouteLayout.listTops(6, false);
-    Test.assertMessage(RouteLayout.stripH(6, false) >= RouteLayout.STRIP_H && f6[0] == 24, "6 rows without a pager fit");
-    var e3 = RouteLayout.STATUS_TOP - (f3[2] + RouteLayout.tableH(3));
-    var a3 = f3[1] - (f3[0] + RouteLayout.HDR_H);
-    Test.assertMessage((e3 - a3).abs() <= 1 && (f3[2] - (f3[1] + s3) - a3).abs() <= 1, "3 rows: equal gaps (rule 11a)");
+    Test.assertMessage(b > 16 && (b - e).abs() <= 1 && (d - e).abs() <= 1, "list: equal gaps");
+    Test.assertEqualMessage(RouteLayout.ROWS_PAGE, ClimbNav.ROWS, "layout and paging agree on a page");
+    var l2 = RouteLayout.listTops(2, true);
+    Test.assertMessage(l2[2] == l[2] && l2[3] == l[3], "last page with fewer rows: table and pager do not move");
+    for (var n = 1; n <= 4; n++) {
+        var f = RouteLayout.listTops(n, false);
+        Test.assertEqualMessage(f.size(), 3, "no pager: three blocks");
+        var fb = f[2] - (f[1] + RouteLayout.PROFILE_H);
+        var fe = RouteLayout.STATUS_TOP - (f[2] + RouteLayout.tableH(n));
+        Test.assertMessage(fb > 16 && (fb - fe).abs() <= 1, "no pager: equal gaps (rule 11a)");
+    }
     Test.assertEqualMessage(RouteLayout.rowTop(100, 2) - RouteLayout.rowTop(100, 1), 70, "row pitch");
     Test.assertMessage(RouteLayout.pillHit(90, 41) && RouteLayout.pillHit(8, 8) && RouteLayout.pillHit(170, 70), "pill zone incl. the margin");
     Test.assertMessage(!RouteLayout.pillHit(180, 41) && !RouteLayout.pillHit(90, 90), "outside the pill zone");
@@ -89,11 +87,11 @@ function testClimbLayouts(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(ClimbHeader.tap(ClimbNav.LIST, x0 + 250, 41), ClimbNav.CLIMB, "tap on #k from the list");
     Test.assertEqualMessage(RouteLayout.pagerX(0), RouteLayout.PILL_X, "pagers use the same left edge");
     Test.assertEqualMessage(RouteLayout.pagerX(1) + RouteLayout.PILL_W, 456, "DOWN ends on the safe line");
-    var tt = RouteLayout.listTops(6, true)[2];
-    Test.assertEqualMessage(RouteLayout.rowAt(RouteLayout.rowTop(tt, 0) + 10, tt, 6), 0, "row 0");
-    Test.assertEqualMessage(RouteLayout.rowAt(RouteLayout.rowTop(tt, 5) + 40, tt, 6), 5, "row 5");
-    Test.assertEqualMessage(RouteLayout.rowAt(RouteLayout.rowTop(tt, 3) - 15, tt, 6), 2, "the gap above row 3 is row 2's");
-    Test.assertEqualMessage(RouteLayout.rowAt(tt + 5, tt, 6), -1, "column heads");
+    var tt = RouteLayout.listTops(4, true)[2];
+    Test.assertEqualMessage(RouteLayout.rowAt(RouteLayout.rowTop(tt, 0) + 10, tt, 4), 0, "row 0");
+    Test.assertEqualMessage(RouteLayout.rowAt(RouteLayout.rowTop(tt, 3) + 40, tt, 4), 3, "row 3");
+    Test.assertEqualMessage(RouteLayout.rowAt(RouteLayout.rowTop(tt, 3) - 15, tt, 4), 2, "the gap above row 3 is row 2's");
+    Test.assertEqualMessage(RouteLayout.rowAt(tt + 5, tt, 4), -1, "column heads");
     Test.assertEqualMessage(RouteLayout.rowAt(RouteLayout.rowTop(tt, 3) + 10, tt, 3), -1, "below the last row of a short page");
     Test.assertEqualMessage(RouteLayout.pagerHit(80, 680, 660), 0, "UP");
     Test.assertEqualMessage(RouteLayout.pagerHit(380, 680, 660), 1, "DOWN");

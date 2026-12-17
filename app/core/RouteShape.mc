@@ -6,7 +6,7 @@ import Toybox.Lang;
 // grade colour per interval (smoothed, short runs merged).
 class RouteShape {
     const PROFILE_W = 480;
-    var profileH as Number = RouteLayout.PROFILE_H_PLAIN;   // height of the graphic in px (RouteLayout.profileH; setHeight)
+    var profileH as Number = RouteLayout.PROFILE_H;   // height of the graphic in px
 
     var minEle as Number = 0;                // lowest / highest sample, m (the shape cuts sharp peaks: see MinMax.pick)
     var maxEle as Number = 0;
@@ -70,8 +70,7 @@ class RouteShape {
         return true;
     }
 
-    // Height of the graphic (the Route settings hide blocks and the profile takes their space): recompute the pixel Y of
-    // every sample. The grade colours do not depend on it.
+    // Height of the graphic: the pixel Y of every sample. The grade colours do not depend on it.
     function setHeight(h as Number) as Void {
         profileH = h;
         if (count < 2) {

@@ -794,10 +794,6 @@ class RouteView extends EpField {
         }
         tabFont(rc != null);
         var surf = (_cur != null) ? _surf : null;   // surface band + NEXT 20 KM only with a matched route and its data
-        var ph = RouteLayout.profileH(surf != null);
-        if (_m.shape.profileH != ph) {
-            _m.shape.setHeight(ph);   // redrawn at the new height (never scaled): the dot stays round, the dashes keep their length
-        }
         var tt = togoTexts();
         var tk = togoK(dc, tt);
         var togoH = RouteLayout.TOGO_H - (CAPS[0] - CAPS[tk]);
@@ -873,7 +869,7 @@ class RouteView extends EpField {
                 _nav.pick(7);
             }
         } else if (s.equals("climbs-list2")) {
-            _nav.first = 4;
+            _nav.first = 6;
         }
     }
 
@@ -882,7 +878,7 @@ class RouteView extends EpField {
 
     // Top of the plain progress bar: the middle of the profile area.
     private function barY() as Number {
-        return RouteLayout.PROFILE_TOP + RouteLayout.PROFILE_H_PLAIN / 2 - 5;
+        return RouteLayout.PROFILE_TOP + RouteLayout.PROFILE_H / 2 - 5;
     }
 
     // Plain progress bar in the profile area (no profile of this course).
@@ -897,7 +893,7 @@ class RouteView extends EpField {
 
     // The profile area without a matched route (see Steps.view): the checklist, or one grey tap line.
     private function drawNoMatch(dc as Dc, v as Number) as Void {
-        var mid = RouteLayout.PROFILE_TOP + RouteLayout.PROFILE_H_PLAIN / 2;
+        var mid = RouteLayout.PROFILE_TOP + RouteLayout.PROFILE_H / 2;
         if (v == Steps.VIEW_STEPS) {
             var c = stepCtx();
             StepsScreen.draw(dc, c, Steps.currentFor(c), _fLbl, _su.sched,
@@ -909,7 +905,7 @@ class RouteView extends EpField {
         }
     }
 
-    // ---- 1. elevation profile 480 x 260 at y=17: grade colours, ridden part grey, dashed position line + dot. The marker
+    // ---- 1. elevation profile 480 x 242 at y=90 (RouteLayout, the box all three screens share): grade colours, ridden part grey, dashed position line (no dot). The marker
     // sits on the line at x = fraction * 480 (no clamp, the screen edge may cut it) with y interpolated between the
     // samples; the grey part ends exactly there and the colour runs go on from the same point.
     // With the surface band the dashed line goes on down through it (one line: where you are on the surface too).
@@ -957,7 +953,6 @@ class RouteView extends EpField {
                 dc.fillRectangle(mk[0] - 1, top, 3, y + 8 - top);
             }
         }
-        dc.fillCircle(mk[0], y0 + mk[1], 8);
     }
 
     // Profile points of samples a..b (inclusive) in screen coordinates.

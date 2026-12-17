@@ -232,8 +232,8 @@ class DemoRide {
         if (label.find("climbs-") != 0) {
             return null;
         }
-        if (label.equals("climbs-list3")) {   // only three climbs: the list keeps the gaps of a full page, the strip grows
-            return "c1;50;AYAcBaKNQNMQR;BQAqCMKPPMORPNQ;CqAgBfJPMMQQN;";
+        if (label.equals("climbs-list3")) {   // only three climbs, one done: the list keeps the gaps of a full page, the strip grows
+            return "c1;50;BQAqCLKPPMORPNQ;F8BaEKKLNPOMQRNLOPQ;KoA8CSIMNLOPNMN;";
         }
         return "c1;50;AYAcBaKNQNMQR;BQAqCMKPPMORPNQ;CqAgBfJPMMQQN;EiA8C0KNLOQNMPQNORQ;F8BuFAKLMPOLNPNMPPNNQPMORPNPR;"
             + "ISA4B4HKMNLLNNLMON;JsBGDmLNQOMPQNNQQNOSQ;LQAWBVLQQNOSR;MCCCGaKPNLOPMMQPMOQOMPQNNRQNPRPNQ;OEAgBpLPMOSPO";

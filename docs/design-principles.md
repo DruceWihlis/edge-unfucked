@@ -50,15 +50,15 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     often, so these pixels are unusable on every screen: no text, numbers or markers within `Gfx.SAFE_L` / `Gfx.SAFE_R`
     (24 px) of the sides or below `Gfx.SAFE_BOTTOM` (y 768, bottom 32 px, taken from the device; do not waste more).
     Full-bleed decorative graphics (profile fill) may reach the edges, and so may the rider marker on the elevation
-    profile (dashed line + dot): it stands exactly on the profile line at x = fraction * 480 and may be cut by the
+    profile (a dashed line, no dot): it stands exactly on the profile line at x = fraction * 480 and may be cut by the
     screen edge (a clamped marker hangs in the air at the start and freezes at the end). Never re-layout when overlays appear or
     disappear: the layout is static (no jumping UI).
 11a. **Equal black gaps on every screen.** The free black space is shared equally between all blocks of a screen,
     including the gap between the last block and the status row (clock + weather): no block may sit tight on the
     status row. Measure from the last ink of one block to the first ink of the next (`tools/ink_rows.py`); gaps inside a
     block stay clearly smaller than the gaps between blocks. The top margin is the minimum on every screen (no extra
-    black above the first block: the Edge bezel is black anyway): text from y 24 (pause frame), the Route profile graphic
-    may start higher (y 17).
+    black above the first block: the Edge bezel is black anyway): text from y 24 (pause frame). Exception: the
+    Route graphic box (rule 20a) leaves room for the pills above it.
 11b. **Label / value / note = one block with equal inner gaps.** In a block made of a label, a big value and a note
     (TO GO, TO CLIMB, ESTIMATED FINISH, BATTERY, HEART RATE, ...) the gap from the label (incl. its icon) to the cap top
     of the value equals the gap from the value's baseline to the top of the note, measured on the ink
@@ -107,9 +107,11 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     between the two neighbouring samples) and the ridden grey part ends exactly under it (`RouteShape.pointAt`).
 20. **Route = three blocks with equal gaps:** profile (with the surface band) + done line, to go / to climb, SURFACE,
     then the status row (rule 11a). The riding time + speed block and the daylight strip live on Day & ride. Without
-    surface data (no `s` for the matched route, no match) there is no SURFACE block and the profile is redrawn taller
-    (360 px instead of 260; never scaled: the rider dot stays round, the dashes keep their length); the two remaining
-    blocks share the space. Check with `tools/ink_rows.py shot.png`.
+    surface data (no `s` for the matched route, no match) there is no SURFACE block; the profile keeps its place and the two
+    remaining blocks share the space. Check with `tools/ink_rows.py shot.png`.
+20a. **No jump between ROUTE | n CLIMBS | #k.** The graphic of all three screens (route profile, climb wedges, one climb)
+    stands in one box, y 90..332 (`RouteLayout.PROFILE_TOP` / `PROFILE_H`), with the same base line; the route profile and
+    the wedges also share the x axis (0..480), so the rider line stays put. Only what is under the box changes.
 21. **Surface = colour + hatching, never grey on grey.** asphalt ultramarine `0x3d5cff`, cobbles orchid `0xb47cff`,
     gravel peach `0xe8a58a`, trail rust `0xc0612b`, unknown hatched grey. A band 10 px high under the profile (same x axis
     as the profile, 8 px black above it) shows the whole route. The SURFACE strip (30 px, always a 20 km scale from the
@@ -142,7 +144,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 29. **Ask once, then stay quiet.** The setup screen opens by itself only until the rider has seen it: a code on
     screen for 5 s, or a tap on Skip or Done, counts as seen and is stored. After that it never opens by itself again:
     not when the field is reopened, not when a course is selected (that re-creates the field), not after a restart or a
-    401 re-registration, and never once the timer has run. From then on the profile area (y 18..228) says what is going on and a tap on it opens the screen
+    401 re-registration, and never once the timer has run. From then on the profile area (from the top down to the TO GO block) says what is going on and a tap on it opens the screen
     again (while the Edge is not paired this restarts the 1 h window; a paired rider's tap writes nothing, see 32). A matched profile always wins. While no route
     is matched it shows one of these (pure function `Steps.view`, unit tested as a table): the setup screen if open; without
     a server URL nothing (`VIEW_NONE`, not tappable); the one grey line "Tap to add elevation & surface" (`VIEW_ADD`,

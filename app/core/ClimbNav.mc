@@ -13,7 +13,7 @@ class ClimbNav {
     static const OPEN = 3;            // go() only: the Route pill = CLIMB when the rider is on a climb, else LIST
     static const APPROACH_M = 300;
     static const AFTER_M = 200;
-    static const ROWS = 6;            // climbs per page of the list
+    static const ROWS = 4;            // climbs per page of the list
 
     var want as Number = ROUTE;       // opened by hand: CLIMB / LIST, ROUTE = not opened
     var picked as Number = -1;        // climb picked in the list (shown by CLIMB until the CLIMB tab is chosen)
@@ -43,10 +43,10 @@ class ClimbNav {
         return -1;
     }
 
-    // First climb of the list when it opens: two before the first one not done, kept inside the list.
+    // First climb of the list when it opens: the last one done, then what is ahead, kept inside the list.
     static function initialFirst(done as Number, count as Number) as Number {
         var hi = (count > ROWS) ? count - ROWS : 0;
-        var f = done - 2;
+        var f = done - 1;
         return (f < 0) ? 0 : ((f > hi) ? hi : f);
     }
 
