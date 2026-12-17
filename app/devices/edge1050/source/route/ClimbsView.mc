@@ -236,7 +236,7 @@ class ClimbsView {
     private function drawStrip(dc as Dc, rc as RouteClimbs, pos as Numeric, total as Number, top as Number, h as Number) as Void {
         var bottom = top + h;
         dc.setColor(Gfx.OFF_LINE, Gfx.BG);
-        dc.fillRectangle(24, bottom - 4, 432, 4);
+        dc.fillRectangle(24, bottom - 3, 432, 4);   // the base line ends on the same row as the wedges
         var most = 1;
         for (var i = 0; i < rc.count(); i++) {
             most = (rc.gain(i) > most) ? rc.gain(i) : most;
@@ -263,8 +263,13 @@ class ClimbsView {
         }
         var rx = 24 + (432.0 * pos / len).toNumber();
         dc.setColor(Gfx.FG, Gfx.BG);
-        for (var y = top; y < bottom; y += 14) {
-            dc.fillRectangle(rx - 1, y, 3, (y + 8 > bottom) ? bottom - y : 8);
+        // the rider line like on the Route profile: dashes counted from the bottom, ending 3 px below the base line
+        var end = bottom + 4;
+        for (var y = end - 8; y > top - 8; y -= 14) {
+            var t0 = (y < top) ? top : y;
+            if (y + 8 - t0 >= 3) {
+                dc.fillRectangle(rx - 1, t0, 3, y + 8 - t0);
+            }
         }
     }
 }
