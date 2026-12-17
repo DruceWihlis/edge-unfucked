@@ -329,8 +329,7 @@ class RouteView extends EpField {
         return false;
     }
 
-    // A command from Settings (Storage `cmd`, see RouteSettings): "qr" = open the pairing / QR screen even with a matched route (checklist
-    // when there is no pairing info yet); "reset" = the route data was deleted: drop the match and ask the server at once.
+    // A command from Settings (Storage `cmd`, see RouteSettings): "reset" = the route data was deleted: drop the match and ask the server at once.
     (:nodemo)
     private function settingsCommand() as Void {
         var c = null;
@@ -346,12 +345,7 @@ class RouteView extends EpField {
             return;
         }
         var app = Application.getApp() as RouteApp;
-        if (c.equals("qr")) {
-            _su.load();
-            if (_su.showQr(Time.now().value())) {
-                app.kickFetch();
-            }
-        } else if (c.equals("reset")) {
+        if (c.equals("reset")) {
             dropMatch("reset");
             _trkCache = {};
             _su.reset();
@@ -475,7 +469,7 @@ class RouteView extends EpField {
         var now = Time.now().value();
         var want = FgPoll.wanted(_su.urlSet, _su.fetchAllowed(now), _su.paired, _cur != null, _su.nRoutes,
                                  SetupLogic.uploadWaiting(_su.lastDone(), now), away, _su.courseSkip,
-                                 _cur != null && _surfPend) || (_su.pinned && _su.show());   // (the QR from Settings waits for an upload)
+                                 _cur != null && _surfPend);
         (Application.getApp() as RouteApp).pollTick(want);
     }
 

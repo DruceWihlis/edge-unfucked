@@ -162,7 +162,7 @@ class RouteApp extends Application.AppBase {
         return FgPoll.nextIn(_lastAt, _fails, System.getTimer());
     }
 
-    // Ask the server at once (Settings: Show QR code / Reset): the next pollTick(true) sends a request without waiting.
+    // Ask the server at once (Settings: Reset): the next pollTick(true) sends a request without waiting.
     (:nodemo)
     function kickFetch() as Void {
         _lastAt = null;

@@ -1,6 +1,5 @@
 <resources>
     <string id="AppName">Unf*cked: Route</string>
     <string id="RouteProfileTitle">Route profile (gpx2profile.py output, or total ascent in m)</string>
-    <string id="ShowQrTitle">Show QR code</string>
     <string id="ResetTitle">Reset Unf*cked route data</string>
 </resources>

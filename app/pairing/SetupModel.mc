@@ -18,7 +18,6 @@ class SetupModel {
     var byTap as Boolean = false;       // the rider opened it with a tap on the profile area, even mid-ride
     var courseSkip as Boolean = false;  // a paired rider's Skip: no profile wanted for this course (memory only, no Storage)
     var qrDoneAt as Number or Null = null;   // epoch s of Done on the paired QR screen (memory only: a countdown hint)
-    var pinned as Boolean = false;      // the QR screen was asked for in Settings: a matched route does not close it (memory only)
     var ready as Boolean = false;       // first tick() done: timerSeen is known
     var code as String or Null = null;
     var site as String or Null = null;
@@ -102,7 +101,6 @@ class SetupModel {
         if (paired && !was) {
             opened = false;   // the pairing just worked: the screen is done. A paired rider's own tap is not closed by a fetch.
             byTap = false;
-            pinned = false;
         }
     }
 
@@ -177,7 +175,6 @@ class SetupModel {
     // Skip. Paired: "no profile for this course, leave me alone": memory only (nothing stored, fetching goes on).
     function skip(now as Number) as Void {
         opened = false;
-        pinned = false;
         byTap = false;
         if (paired) {
             courseSkip = true;
@@ -190,7 +187,6 @@ class SetupModel {
     // A paired rider's Done only closes the screen (the acknowledgements belong to pairing) and starts the countdown hint.
     function done(now as Number) as Void {
         opened = false;
-        pinned = false;
         byTap = false;
         courseSkip = false;
         if (paired) {
@@ -203,28 +199,16 @@ class SetupModel {
     // A route got matched: a paired rider's QR screen steps aside (a matched profile is never hidden).
     function matched() as Void {
         courseSkip = false;
-        if (paired && opened && !pinned) {
+        if (paired && opened) {
             opened = false;
             byTap = false;
         }
-    }
-
-    // Settings > "Show QR code": open the pairing / QR screen even with a matched route. false (nothing happens) while there is
-    // no pairing info at all: the normal checklist stays.
-    function showQr(now as Number) as Boolean {
-        if (!urlSet || !(paired || code != null)) {
-            return false;
-        }
-        reopen(now);
-        pinned = true;
-        return true;
     }
 
     // Settings > "Reset Unf*cked route data": the Storage keys are already deleted; forget everything derived from them.
     function reset() as Void {
         opened = false;
         byTap = false;
-        pinned = false;
         courseSkip = false;
         qrDoneAt = null;
         codeSince = null;

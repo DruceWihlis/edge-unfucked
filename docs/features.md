@@ -36,9 +36,7 @@ does not blink. A ring instead of an arrow: no heading yet (you have not moved).
 The yellow <img src="images/swatches/yellow.png" width="24" height="10" alt=""> **Off route** pill (top right) shows on all three screens whenever you are off the course, including on the way to the route start. While the Route field waits for the server (pairing, your GPX) it checks every ~10 s by itself, so a freshly uploaded route should arrive within seconds (not yet verified on a real Edge; Garmin's background check, once every 5 minutes, is the fallback). The checklist says "waiting" / "checking".
 
 **Settings** (stuck with an old route? Cannot reach the QR because a route is matched?): on the Edge, Connect IQ Data Fields >
-Unf\*cked: Route > **Settings**. **Show QR code** opens the pairing / QR screen on the Route page even with a matched
-route (tap **Done** to close it; the field asks the server every few seconds meanwhile, so an upload arrives quickly; with no
-pairing info yet the normal checklist shows). **Reset Unf\*cked route data** deletes the stored routes, pairing info and setup
+Unf\*cked: Route > **Settings**. **Reset Unf\*cked route data** deletes the stored routes, pairing info and setup
 acknowledgements on the Edge (the device token stays, the server still knows the Edge), drops the current match and asks the
 server at once for a fresh code and the current route list. Uploading the same GPX again on the site is enough to refresh a
 matched route: the newest copy with the same name and length supplies all its data (profile, elevation, surface, climbs).
