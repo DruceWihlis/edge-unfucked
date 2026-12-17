@@ -50,7 +50,7 @@ function climbs(back) {
   // header
   s += t(456, 41, 'CLIMB 3 OF 7', LABEL, 21, 'end') + back;
   // profile
-  const x0 = 24, w = 432, top = 58, h = 250, n = BINS.length, done = (RPOS - cur[0]) / cur[1];
+  const x0 = 24, w = 432, top = 58, h = 300, n = BINS.length, done = (RPOS - cur[0]) / cur[1];
   let e = 0; const p = [0]; BINS.forEach(g => { e += g; p.push(e); });
   const Y = v => top + h - (h - 10) * v / e;
   BINS.forEach((g, k) => { const xa = x0 + w * k / n, xb = x0 + w * (k + 1) / n;
@@ -59,13 +59,11 @@ function climbs(back) {
   s += `<line x1="${rx}" y1="${top}" x2="${rx}" y2="${top + h}" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/><circle cx="${rx}" cy="${ry}" r="9" fill="#fff" stroke="#000" stroke-width="3"/>`;
   s += t(24, top + h + 30, '2.5 km done', GREY, 22) + t(456, top + h + 30, '5.8 km · 322 m · 5.6%', GREY, 22, 'end');
   // halves
-  const hy = 400;
+  const hy = 460;
   const half = (cx, lab, num, unit, note) => t(cx, hy + 20, lab, LABEL, 21, 'middle') +
     `<text x="${cx}" y="${hy + 104}" text-anchor="middle" class="n" fill="${WHITE}"><tspan font-size="96">${num}</tspan><tspan font-size="40">${unit}</tspan></text>` +
     t(cx, hy + 135, note, GREY, 22, 'middle');
-  s += half(132, 'TO TOP', '3.3', 'km', '6.3% avg ahead') + half(348, 'GAIN LEFT', '190', 'm', '11% max at the top');
-  // next climb line
-  s += `<rect x="24" y="${612}" width="8" height="24" rx="3" fill="${GC(5.9)}"/>` + t(44, 632, 'next in 10.7 km after the top', WHITE, 22) + t(456, 632, '95 m · 5.9%', GREY, 22, 'end');
+  s += half(132, 'TO TOP', '3.3', 'km', '6.3% avg ahead') + half(348, 'GAIN LEFT', '190', 'm', '11% max');
   return svg(s + statusRow);
 }
 // The pill: same size, style and colour on both screens, top left.
