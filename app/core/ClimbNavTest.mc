@@ -103,7 +103,11 @@ function testClimbNavPaging(logger as Test.Logger) as Boolean {
     n.resolve(rc, 17000, false, false);
     Test.assertEqualMessage(n.first, 0, "opens at the start page");
     Test.assertEqualMessage(ClimbNav.gradeIdx(1.9), 0, "green");
-    Test.assertEqualMessage(ClimbNav.gradeIdx(4.0), 2, "yellow");
-    Test.assertEqualMessage(ClimbNav.gradeIdx(11.0), 5, "pink");
+    Test.assertEqualMessage(ClimbNav.gradeIdx(4.9), 1, "lime");
+    Test.assertEqualMessage(ClimbNav.gradeIdx(5.0), 2, "yellow");
+    Test.assertEqualMessage(ClimbNav.gradeIdx(8.0), 3, "orange");
+    Test.assertEqualMessage(ClimbNav.gradeIdx(15.0), 4, "15 %: red");
+    Test.assertEqualMessage(ClimbNav.gradeIdx(18.0), 5, "pink");
+    Test.assertEqualMessage(ClimbNav.gradeIdx(25.0), 5, "25 %: pink");
     return true;
 }

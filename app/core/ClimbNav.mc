@@ -23,9 +23,9 @@ class ClimbNav {
     private var _mode as Number = ROUTE;
     private var _focus as Number = -1;
 
-    // Grade colour index 0..5 for a grade in % (the thresholds of the route profile: 2 / 4 / 6 / 8 / 11).
+    // Grade colour index 0..5 for a grade in % (2 / 5 / 8 / 12 / 18: red = hard, pink = brutal; the one place for these thresholds).
     static function gradeIdx(g as Float) as Number {
-        return (g < 2.0) ? 0 : ((g < 4.0) ? 1 : ((g < 6.0) ? 2 : ((g < 8.0) ? 3 : ((g < 11.0) ? 4 : 5))));
+        return (g < 2.0) ? 0 : ((g < 5.0) ? 1 : ((g < 8.0) ? 2 : ((g < 12.0) ? 3 : ((g < 18.0) ? 4 : 5))));
     }
 
     // The climb whose window contains pos (the climb the rider is on first, then the first window), never `skip`; -1 = none.

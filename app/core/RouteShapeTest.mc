@@ -38,3 +38,13 @@ function testShapePointAt(logger as Test.Logger) as Boolean {
     Test.assertMessage(p[0] == 466, "x = fraction * width near the end");
     return true;
 }
+
+// One 500 m piece at 20 % on a flat route: pink, not averaged away; its neighbours are not red or pink by themselves.
+(:test)
+function testShapeKeepsShortSteepPiece(logger as Test.Logger) as Boolean {
+    var sh = new RouteShape();
+    Test.assertMessage(sh.load("e1;13;EsEsEsEsEsEsGQGQGQGQGQGQGQ", 6000), "loads");
+    Test.assertEqualMessage(sh.cols[5], 5, "the steep piece is pink");
+    Test.assertMessage(sh.cols[0] == 0 && sh.cols[11] == 0, "flat ends are green");
+    return true;
+}

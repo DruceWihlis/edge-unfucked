@@ -256,7 +256,7 @@ class RouteView extends EpField {
         }
         var ready = s.equals("steps-away") || s.equals("steps-upload-new") || s.equals("steps-waiting-new") || s.equals("steps-code")
                     || s.equals("steps-done") || s.equals("steps-error") || s.equals("steps-upload");   // the Edge reports a distance
-        _m.offDist = ready ? 1800.0 : 0.0;
+        _m.offDist = s.equals("steps-away") ? 1800.0 : (ready ? 60.0 : 0.0);   // 60 m: away enough for the checklist, not yet Off route
     }
 
     // Demo "noprofile": a course is active and no uploaded route matches it.

@@ -3,7 +3,7 @@ import Toybox.Lang;
 // Elevation shape of the route for the profile graphic: "e1;<count>;<data>", 2 chars per sample
 // (hi*64+lo of round(elevation)+200 m), samples evenly spaced along the route. Made by tools/gpx2profile.py.
 // load() precomputes everything the drawing needs once: pixel Y per sample for a profileH high graphic and the
-// grade colour per interval (smoothed, short runs merged).
+// grade colour per interval (smoothed, short runs merged; steep pieces keep their own colour).
 class RouteShape {
     const PROFILE_W = 480;
     var profileH as Number = RouteLayout.PROFILE_H;   // height of the graphic in px
@@ -103,12 +103,15 @@ class RouteShape {
         return [x, y] as Array<Number>;
     }
 
+    private const STEEP_IDX = 4;   // red
+
     private function decode(c as Char) as Number {
         return RouteTrack.b64(c);
     }
 
     // Grade colour index per interval: grade over 3 samples of the +-2 sample moving average, thresholds
-    // 2/4/6/8/11 %, runs shorter than 3 intervals merged into the previous run (3 passes).
+    // ClimbNav.gradeIdx, runs shorter than 3 intervals merged into the previous run (3 passes). Then every interval that is
+    // red or pink by itself (STEEP_IDX, not smoothed) gets its colour back: a short brutal ramp must not be averaged away.
     private function gradeColors(ele as Array<Number>, segs as Number, stepM as Number) as Array<Number> {
         var sm = new [segs + 1] as Array<Float>;
         for (var i = 0; i <= segs; i++) {
@@ -128,7 +131,7 @@ class RouteShape {
             var a = (i > 1) ? i - 1 : 0;
             var b = (i + 2 < segs) ? i + 2 : segs;
             var g = (sm[b] - sm[a]) / ((b - a) * stepM) * 100.0;
-            out[i] = (g < 2.0) ? 0 : ((g < 4.0) ? 1 : ((g < 6.0) ? 2 : ((g < 8.0) ? 3 : ((g < 11.0) ? 4 : 5))));
+            out[i] = ClimbNav.gradeIdx(g.toFloat());
         }
         for (var pass = 0; pass < 3; pass++) {
             var i = 0;
@@ -144,6 +147,12 @@ class RouteShape {
                     }
                 }
                 i = j;
+            }
+        }
+        for (var i = 0; i < segs; i++) {
+            var raw = ClimbNav.gradeIdx((ele[i + 1] - ele[i]).toFloat() / stepM * 100.0);
+            if (raw >= STEEP_IDX && raw > out[i]) {
+                out[i] = raw;
             }
         }
         return out;

@@ -52,7 +52,10 @@ climbs has no bar.
 
 | <img src="images/swatches/grade-green.png" width="48" height="20" alt=""><br>Green | <img src="images/swatches/grade-lime.png" width="48" height="20" alt=""><br>Lime | <img src="images/swatches/grade-yellow.png" width="48" height="20" alt=""><br>Yellow | <img src="images/swatches/grade-orange.png" width="48" height="20" alt=""><br>Orange | <img src="images/swatches/grade-red.png" width="48" height="20" alt=""><br>Red | <img src="images/swatches/grade-pink.png" width="48" height="20" alt=""><br>Pink |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| under 2 % and descents | 2-4 % | 4-6 % | 6-8 % | 8-11 % | 11 %+ |
+| under 2 % and descents | 2-5 % | 5-8 % | 8-12 % | 12-18 % | 18 %+ |
+
+Red means hard, pink means brutal. On long routes one colour covers a longer piece of road, so the profile shows red and pink
+even for a single short piece; the [climb screen](#climbs) shows it in more detail.
 
 **The line under the profile:**
 
@@ -121,7 +124,7 @@ for that climb only. It never comes up off route or before the start.
 
 **On a climb** (left picture)
 - The profile of the climb in the [grade colours](#route), the ridden part grey, you are the dashed line.
-- **33% climbed**: of its height, not its length. On the right its full length and gain.
+- **21% climbed**: of its height, not its length. On the right its full length and gain.
 - **TO TOP** (km) and **GAIN LEFT** (m).
 - **GRADE**: the next 2 km of the climb, one piece per part, the grade in % inside. The first piece is where you are now. Where the
   climb goes on, the strip fades out; where it ends, a white flag marks the top.

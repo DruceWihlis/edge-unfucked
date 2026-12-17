@@ -14,6 +14,10 @@ Draft. Everything below the line goes into the GitHub release. Not ridden with y
 - One bar at the top, ROUTE | 10 CLIMBS | #5, in the same place on all three screens, with a tap area big enough for gloves.
   The graphic and its base line stay where they are when you switch.
 
+**Profile colours**
+- New limits: 2 / 5 / 8 / 12 / 18 %. Red starts at 12 % and pink at 18 % (it was 8 and 11), so a hard climb and a brutal one no
+  longer look the same. A short steep piece keeps its colour on the route profile instead of being averaged away.
+
 **Off route** (all three screens)
 - The whole screen turns brown, with a yellow OFF ROUTE label and thin yellow lines. It replaces the small yellow pill. Nothing is
   covered and nothing moves; the lines hide while the ride is paused, when Garmin draws its own frame.
