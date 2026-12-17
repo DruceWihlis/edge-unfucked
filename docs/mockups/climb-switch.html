@@ -199,6 +199,51 @@ const gOpts = [
 ];
 navHtml = `<h2>Grade on the climb screen</h2><p>Each percent once: grade now, avg left, max left ("left" = from you to the top; before the climb starts that is the whole climb). The top right line is just "5.8 km · 322 m".</p><div class="row">` +
   gOpts.map(([v, note]) => fig(climbG(v), `<b style="color:#fff">${v}</b> · ${note}`)).join('') + '</div>' + navHtml;
+
+// ---------- G3 v2: GRADE strip styled like SURFACE, equal gaps (rule 11a) ----------
+function climbG3b(topEnds) {
+  // block heights: tabs 16..52 fixed; profile (h) + grey line (30 to its baseline); halves 100 (label cap top .. digits baseline);
+  // grade 62 (label 16, 16, strip 30), no notes; status row from 735
+  const H = 250, B = [H + 30, 100, 62], g = (735 - 52 - B.reduce((a, b) => a + b, 0)) / 4;
+  let y = 52 + g, s = tabs(T3, 1);
+  const x0 = 24, w = 432, top = y, n = BINS.length, done = (RPOS - cur[0]) / cur[1];
+  let e = 0; const p = [0]; BINS.forEach(q => { e += q; p.push(e); });
+  const Y = q => top + H - (H - 10) * q / e;
+  BINS.forEach((q, k) => { const xa = x0 + w * k / n, xb = x0 + w * (k + 1) / n;
+    s += `<path d="M${xa} ${top + H} L${xa} ${Y(p[k])} L${xb} ${Y(p[k + 1])} L${xb} ${top + H} Z" fill="${(k + 1) / n <= done ? '#555' : GC(q)}" stroke="#000" stroke-width="1"/>`; });
+  const kNow = Math.floor(done * n), rx = x0 + w * done, ry = Y(p[kNow] + (done * n - kNow) * BINS[kNow]);
+  s += `<line x1="${rx}" y1="${top}" x2="${rx}" y2="${top + H}" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/><circle cx="${rx}" cy="${ry}" r="9" fill="#fff" stroke="#000" stroke-width="3"/>`;
+  s += t(24, top + H + 30, '132 m climbed', GREY, 22) + t(456, top + H + 30, '5.8 km · 322 m', GREY, 22, 'end');
+  y += B[0] + g;
+  // halves (label cap top = y)
+  const big = (cx, yy, num, unit) => `<text x="${cx}" y="${yy}" text-anchor="middle" class="n" fill="${WHITE}"><tspan font-size="96">${num}</tspan><tspan font-size="40">${unit}</tspan></text>`;
+  s += t(132, y + 16, 'TO TOP', LABEL, 21, 'middle') + big(132, y + 100, topEnds ? '1.6' : '3.3', 'km') +
+       t(348, y + 16, 'GAIN LEFT', LABEL, 21, 'middle') + big(348, y + 100, topEnds ? '96' : '190', 'm');
+  y += B[1] + g;
+  // GRADE: label, 30 px strip on a fixed 2 km scale from the rider, numbers inside, fade at the right when the climb goes on
+  s += t(24, y + 16, 'GRADE', LABEL, 21);
+  const sy = y + 32, binM = 200, first = 120;   // the rest of the current 200 m bin, then whole bins
+  const grades = topEnds ? [9, 11, 8, 7, 6, 5, 6, 4] : [6, 7, 9, 11, 8, 7, 5, 6, 7, 6, 5];
+  const endM = topEnds ? 1600 : Infinity;
+  let m = 0, k = 0;
+  const id = 'fade' + (topEnds ? 1 : 0);
+  s += `<defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="1"/></linearGradient></defs>`;
+  while (m < 2000 && m < endM && k < grades.length) {
+    const len = k === 0 ? first : binM, a = m, b = Math.min(m + len, 2000, endM);
+    const xa = 24 + 432 * a / 2000, xb = 24 + 432 * b / 2000, last = b >= 2000 || b >= endM, wd = xb - xa - (last ? 0 : 2);
+    s += `<rect x="${xa}" y="${sy}" width="${wd}" height="30" fill="${GC(grades[k])}"/>`;
+    if (wd >= String(grades[k]).length * 13 + 8) s += t(xa + wd / 2, sy + 24, String(grades[k]), '#000', 26, 'middle', 'n');
+    m = b; k++;
+  }
+  if (!topEnds) s += `<rect x="${456 - 56}" y="${sy}" width="56" height="30" fill="url(#${id})"/>`;
+  else { const fx = 24 + 432 * endM / 2000 + 6; s += `<rect x="${fx}" y="${sy}" width="4" height="30" fill="${WHITE}"/><path d="M${fx + 4} ${sy} h18 l-6 7 l6 7 h-18 z" fill="${WHITE}"/>`; }
+  return svg(s + statusRow);
+}
+navHtml = `<h2>G3, round 2: GRADE like SURFACE</h2><p>GRADE strip on a fixed 2 km scale from you, 30 px, 2 px black between pieces, the % inside
+where it fits; the first piece is the rest of the part you are in (= grade now). The climb goes on: the right end fades out
+(like SURFACE). The top is inside the 2 km: the strip ends there with a white flag (the route end on SURFACE has a cyan one).
+Equal black gaps between all blocks.</p><div class="row">` + fig(climbG3b(false), 'Mid-climb: 3.3 km to the top') + fig(climbG3b(true), 'Near the top: 1.6 km left, flag at the top') +
+  fig(route(pill('10 CLIMBS')), 'Route, for comparison (SURFACE)') + '</div>' + navHtml;
 let html = navHtml + `<h2>C · the pill (previous round)</h2><p>"7 CLIMBS" top left of the Route profile opens the climbs; on the climbs screen the same
 pill says "ROUTE" and goes back. Same size, place and colour. The climbs screen shows the climb you are on, or, between
 climbs, the list of all climbs, one row each: number, km to its start, length, gain, avg grade. Done climbs grey. ▲ UP / ▼ DOWN pills page it.</p><div class="row">` +
