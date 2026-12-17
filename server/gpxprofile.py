@@ -27,6 +27,8 @@ CLIMB_MIN_LEN = 500     # m: ... be at least this long ...
 CLIMB_MIN_AVG = 3.0     # %: ... and have at least this average grade
 CLIMB_DIP_M = 10        # m: a dip this deep (or CLIMB_DIP_FRAC of the climb so far, if larger) ends a climb
 CLIMB_DIP_FRAC = 0.10
+CLIMB_TRIM_M = 200      # m: window for trimming a flat lead-in / summit plateau off a climb
+CLIMB_TRIM_PCT = 2.0    # %: the start moves forward / the top back while this window rises less than this
 CLIMB_MAX_CHARS = 500   # size cap of the `c` string
 DEFAULT_MAX_LEN = 2000  # conservative; the real settings limit is undocumented (see docs/findings.md)
 
@@ -332,10 +334,28 @@ def find_climbs(xs, ys):
                 break
             i += 1
         pos = max(top, pos + 1)
+        start, top = _trim(xs, ys, start, top)
         gain, length = ys[top] - ys[start], xs[top] - xs[start]
         if gain >= CLIMB_MIN_GAIN and length >= CLIMB_MIN_LEN and gain / length * 100 >= CLIMB_MIN_AVG:
             out.append(_climb(xs, ys, start, top))
     return out
+
+
+def _trim(xs, ys, a, b):
+    """Cut a gentle lead-in and a flat summit plateau off a climb: move the start forward while the next CLIMB_TRIM_M
+    rises less than CLIMB_TRIM_PCT, and the top back while the last CLIMB_TRIM_M before it does (shorter windows near
+    the other end are scaled)."""
+    while a < b:
+        x2 = min(xs[a] + CLIMB_TRIM_M, xs[b])
+        if _interp(xs, ys, x2) - ys[a] >= CLIMB_TRIM_PCT / 100 * (x2 - xs[a]):
+            break
+        a += 1
+    while b > a:
+        x1 = max(xs[b] - CLIMB_TRIM_M, xs[a])
+        if ys[b] - _interp(xs, ys, x1) >= CLIMB_TRIM_PCT / 100 * (xs[b] - x1):
+            break
+        b -= 1
+    return a, b
 
 
 def _climb(xs, ys, a, b):

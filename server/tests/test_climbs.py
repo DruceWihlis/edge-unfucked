@@ -158,3 +158,23 @@ def test_climbs_column_is_added_to_an_existing_database(tmp_path):
     store_mod.Store(str(tmp_path))
     db = sqlite3.connect(str(tmp_path / "app.db"))
     assert "climbs" in [r[1] for r in db.execute("PRAGMA table_info(routes)")]
+
+
+def test_flat_lead_in_is_trimmed():
+    xs, ys = profile([(1000, 0), (2000, 10), (3000, 180), (1000, -50)])    # 0.5 % approach, then 6 %
+    (c,) = gp.find_climbs(xs, ys)
+    assert c["start_m"] == pytest.approx(3000, abs=150) and c["len_m"] == pytest.approx(3000, abs=150)
+    assert c["gain_m"] / c["len_m"] * 100 == pytest.approx(6, abs=0.3)
+
+
+def test_flat_summit_plateau_is_trimmed():
+    xs, ys = profile([(1000, 0), (3000, 180), (2000, 10), (1000, -50)])
+    (c,) = gp.find_climbs(xs, ys)
+    assert c["start_m"] == pytest.approx(1000, abs=150) and c["len_m"] == pytest.approx(3000, abs=150)
+    assert c["gain_m"] / c["len_m"] * 100 == pytest.approx(6, abs=0.3)
+
+
+def test_trim_then_keep_rule():
+    # a real 400 m ramp hidden behind a long gentle approach is dropped once trimmed (too short)
+    xs, ys = profile([(1000, 0), (3000, 12), (400, 40), (1000, -50)])
+    assert gp.find_climbs(xs, ys) == []
