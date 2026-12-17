@@ -964,13 +964,15 @@ class RouteView extends EpField {
             start = [sh.xs[j], y0 + sh.ys[j]] as Graphics.Point2D;
             i = j;
         }
+        // One dashed line (8 on, 6 off) from the top of the profile down; with the surface band it runs on through the band and
+        // ends 3 px below it. The rhythm is counted from the bottom, so the last dash always ends exactly there.
         dc.setColor(Gfx.FG, Gfx.BG);
-        for (var y = y0; y < y0 + h; y += 14) {
-            dc.fillRectangle(mk[0] - 1, y, 3, (y + 8 > y0 + h) ? y0 + h - y : 8);
-        }
-        if (band) {   // a dash across the gap, then the band's full height (a dash gap must not hide it there)
-            dc.fillRectangle(mk[0] - 1, y0 + h + 1, 3, RouteLayout.BAND_GAP - 2);
-            dc.fillRectangle(mk[0] - 1, RouteLayout.bandTop(), 3, RouteLayout.BAND_H);
+        var end = band ? RouteLayout.bandTop() + RouteLayout.BAND_H + 3 : y0 + h;
+        for (var y = end - 8; y > y0 - 8; y -= 14) {
+            var top = (y < y0) ? y0 : y;
+            if (y + 8 - top >= 3) {   // no 1-2 px crumbs at the top
+                dc.fillRectangle(mk[0] - 1, top, 3, y + 8 - top);
+            }
         }
         dc.fillCircle(mk[0], y0 + mk[1], 8);
     }
