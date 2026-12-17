@@ -5,7 +5,7 @@ import Toybox.System;
 import Toybox.Time;
 
 // Full-screen setup / pairing screen of the Route field (480x800, everything inside the safe area):
-// caption, one line why, QR (black on white, quiet zone 4 modules, integer module size, as large as fits), the pairing
+// title, QR (black on a white card with round corners, quiet zone 4 modules, integer module size, as large as fits), the pairing
 // code in big digits, the site address and Skip (grey) and Done (accent) buttons; without a code only a full-width Skip. Before the first server reply it shows a spinner
 // and "Getting your code"; without a phone link "Connect your phone", after a failed fetch "Couldn't reach the server"
 // with a live countdown and the error code. Logic: SetupLogic / SetupModel.
@@ -17,12 +17,14 @@ module SetupScreen {
     const SKIP_FULL = [24, 630, 432, 130] as Array<Number>;
     const SKIP_L = [24, 630, 204, 130] as Array<Number>;
     const DONE_R = [252, 630, 204, 130] as Array<Number>;
-    const BTN_Y = 636;
+    // With a code every gap is 24 px: title (cap 30..52), QR card 76..483, code 507..566, site 590..606, buttons 630..706, hint.
+    const TITLE_BASE = 52;
+    const BTN_Y = 630;
     const BTN_H = 76;
-    const QR_TOP = 116;
-    const QR_MAX = 340;     // largest QR square incl. quiet zone
-    const CODE_BASE = 546;
-    const SITE_BASE = 598;
+    const QR_TOP = 76;
+    const QR_MAX = 407;     // largest QR square incl. quiet zone
+    const CODE_BASE = 566;
+    const SITE_BASE = 606;
 
     // Tap areas of the buttons for SetupLogic.BTN_*: [Skip area or null, Done area or null].
     function skipRect(layout as Number) as Array<Number> or Null {
@@ -33,7 +35,7 @@ module SetupScreen {
         return (layout == SetupLogic.BTN_BOTH) ? DONE_R : null;
     }
 
-    function draw(dc as Dc, m as SetupModel, fLbl as Graphics.FontType, fSub as Graphics.FontType,
+    function draw(dc as Dc, m as SetupModel, fLbl as Graphics.FontType, fTitle as Graphics.FontType,
                   fCode as Graphics.FontType, fBtn as Graphics.FontType) as Void {
         var st = m.state();
         var rows = null;
@@ -41,9 +43,8 @@ module SetupScreen {
         if (st == 2 && qr != null) {
             rows = qr;
         }
-        Gfx.text(dc, 240, 56, fLbl, "ELEVATION", Gfx.DIST, Graphics.TEXT_JUSTIFY_CENTER);
         var line = SetupLogic.setupLine(st, rows != null);
-        Gfx.text(dc, 240, 94, fLbl, line, Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, 240, TITLE_BASE, fTitle, line, Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
         if (st == 2) {
             var code = m.code as String;
             var site = m.site;
@@ -75,10 +76,10 @@ module SetupScreen {
             dc.fillRoundedRectangle(24, BTN_Y, 432, BTN_H, 16);
             Gfx.text(dc, 240, BTN_Y + BTN_H / 2 + 14, fBtn, "Skip", Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
         }
-        Gfx.text(dc, 240, BTN_Y + BTN_H + 34, fLbl, hint, Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, 240, BTN_Y + BTN_H + 40, fLbl, hint, Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    // Black modules on a white square, centred in the QR area; the quiet zone (4 modules) is part of the white square.
+    // Black modules on a white square with round corners (inside the quiet zone), centred in the QR area; the quiet zone (4 modules) is part of the white square.
     function drawQr(dc as Dc, q as Dictionary) as Void {
         var n = q["n"] as Number;
         var rows = q["rows"] as Array<String>;
@@ -87,7 +88,7 @@ module SetupScreen {
         var x0 = 240 - side / 2;
         var y0 = QR_TOP + (QR_MAX - side) / 2;
         dc.setColor(Gfx.FG, Gfx.BG);
-        dc.fillRectangle(x0, y0, side, side);
+        dc.fillRoundedRectangle(x0, y0, side, side, 22);
         dc.setColor(Gfx.BG, Gfx.FG);
         for (var r = 0; r < n; r++) {
             var c = 0;

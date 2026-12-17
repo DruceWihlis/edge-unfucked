@@ -186,7 +186,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     is unknown: the existing waiting states show, the Elevation row says "loading", and Skip is full width. A code on
     screen that goes stale disappears the same way; only a fresh code counts as seen. `paired` from the cache stays trusted.
     The server sends the QR (and the current unused code) also to a paired Edge; the same rule applies to it.
-31. **QR for scanning, code as a backup.** Black modules on a white square with a quiet zone of 4 modules and an integer
+31. **QR for scanning, code as a backup.** Black modules on a white card with round corners, a quiet zone of 4 modules and an integer
     pixel size per module, as large as fits. Before a code exists the same layout shows one of three states (rows at
     y 414 / 448 / 482, same fonts): phone not connected = still ring, "Connect your phone" + "Bluetooth on, Garmin
     Connect open"; connected and waiting = spinner + "Getting your code"; failed = still ring, "Couldn't reach the
@@ -195,7 +195,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     neither tap area: Skip (grey, left) and Done (accent 0x33ccff, black text, right), and under them the grey line
     "Added the GPX? Tap Done" (without a code "Everything else works without it"). Before a code exists only a
     full-width Skip. Skip works in every state.
-    Caption "ELEVATION"; the line under it says "Scan and add your GPX" (code without a QR: "Enter this code on the site"),
+    No caption (the GPX brings elevation, climbs and surface); the title (b32) says "Scan and add your GPX" (code without a QR: "Enter this code on the site"),
     paired or not. A paired rider opens the same screen with a tap on the checklist, same buttons. Skip
     there is in memory only (see rule 29). It stays open across the 5 min fetch replies, closes with Done or when
     a route gets matched (a matched profile is never hidden) and never opens by itself. For a paired rider opening and

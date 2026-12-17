@@ -1,6 +1,6 @@
 # Release notes: v0.5.0 (previous: v0.4.0, 2026-12-17)
 
-Draft. Everything below the line goes into the GitHub release. Not ridden with yet: checked in the simulator, installed on an Edge 1050.
+Everything below the line is the GitHub release text. Not ridden with yet: checked in the simulator, installed on an Edge 1050.
 
 ## Unf*cked 0.5.0: climbs, and a screen you can't miss when you're off route
 
@@ -25,6 +25,7 @@ Draft. Everything below the line goes into the GitHub release. Not ridden with y
 **Getting the route onto the Edge**
 - The checklist is three steps now: Phone, Route, Elevation, with plain words for what is missing.
 - It no longer jumps back a step, and no longer asks for the QR before it has looked for your route.
+- The QR is a fifth bigger, on a white card with round corners.
 - The QR screen asks the server at once. It used to show an old error with a 5-minute countdown.
 - Uploading the same GPX again replaces all its data on the Edge.
 - New in the Route settings: "Reset Unf*cked route data", for when you are stuck with an old route.

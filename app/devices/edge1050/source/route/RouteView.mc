@@ -44,6 +44,7 @@ class RouteView extends EpField {
     private var _su as SetupModel;                      // setup / pairing flow (screen, skip, hint)
     private var _fCode as Graphics.FontType = Graphics.FONT_XTINY;   // 84: pairing code (loaded only while setup shows)
     private var _fBtn as Graphics.FontType = Graphics.FONT_XTINY;    // 40: Skip / Done
+    private var _fTitle as Graphics.FontType = Graphics.FONT_XTINY;  // 32: the title
     private var _setupFonts as Boolean = false;
     private var _ticks as Number = 0;
     (:nodemo) private var _lastSetupState as Number = -1;
@@ -792,10 +793,11 @@ class RouteView extends EpField {
         if (!_setupFonts) {
             _fCode = WatchUi.loadResource(Rez.Fonts.q84) as Graphics.FontType;
             _fBtn = WatchUi.loadResource(Rez.Fonts.b40) as Graphics.FontType;
+            _fTitle = WatchUi.loadResource(Rez.Fonts.b32) as Graphics.FontType;
             _setupFonts = true;
         }
         _su.drawn(System.getTimer(), Time.now().value());
-        SetupScreen.draw(dc, _su, _fLbl, _fSub, _fCode, _fBtn);
+        SetupScreen.draw(dc, _su, _fLbl, _fTitle, _fCode, _fBtn);
     }
 
     protected function drawScreen(dc as Dc) as Void {
@@ -806,6 +808,7 @@ class RouteView extends EpField {
         if (_setupFonts) {
             _fCode = Graphics.FONT_XTINY;   // drop the references: the pool entries are freed
             _fBtn = Graphics.FONT_XTINY;
+            _fTitle = Graphics.FONT_XTINY;
             _setupFonts = false;
         }
         var rc = climbs();

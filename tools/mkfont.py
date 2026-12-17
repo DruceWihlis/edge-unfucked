@@ -40,6 +40,7 @@ FONTS = [
     ("l19", BARL, 19, ASCII, 0),   # Daylight halves: "ESTIMATED FINISH" next to the battery block
     ("s22", BARL, 22, ASCII, 0),
     ("q84", COND, 84, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 3),   # setup screen: pairing code (letters + digits)
+    ("b32", BARL, 32, "".join(sorted(set("Scan and add your GPX Enter this code on the site"))), 0),   # setup screen: the title
     ("b40", BARL, 40, "SkipDone", 1),                                   # setup screen: the Skip and Done buttons
 ]
 

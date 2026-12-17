@@ -11,6 +11,7 @@
         <font id="n84" filename="../fonts/n84.fnt" antialias="true"/>
         <font id="n72" filename="../fonts/n72.fnt" antialias="true"/>
         <font id="q84" filename="../fonts/q84.fnt" antialias="true"/>
+        <font id="b32" filename="../fonts/b32.fnt" antialias="true"/>
         <font id="b40" filename="../fonts/b40.fnt" antialias="true"/>
     </fonts>
 </resources>
