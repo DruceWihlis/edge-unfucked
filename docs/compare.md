@@ -21,9 +21,9 @@ Same Edge 1050, same data, same moment. Left: the closest you can get with Garmi
 
 ## Heart rate
 
-| Garmin: 8 fields | Unf\*cked: Heart Rate |
+| Garmin: 8 fields | Unf\*cked: Heart |
 |:---:|:---:|
-| <img src="images/compare/garmin-heart.png" height="400" alt="Garmin heart rate data page"> | <img src="images/compare/ours-heart.png" height="400" alt="Unf*cked Heart Rate"> |
+| <img src="images/compare/garmin-heart.png" height="400" alt="Garmin heart rate data page"> | <img src="images/compare/ours-heart.png" height="400" alt="Unf*cked Heart"> |
 
 | | Garmin | Unf\*cked |
 |---|---|---|

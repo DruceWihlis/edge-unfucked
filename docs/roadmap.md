@@ -1,9 +1,9 @@
 # Roadmap
 
-Done so far: climbs on Route (found by the server: list, one screen per climb, opens by itself); Route, Heart Rate and Daylight (now "Day & ride") in the Connect IQ Store; elevation profile through QR
+Done so far: climbs on Route (found by the server: list, one screen per climb, opens by itself); Route, Heart and Daylight in the Connect IQ Store; elevation profile through QR
 pairing; surface band + SURFACE strip on Route (server: FOSSGIS Valhalla, Overpass fallback); foreground route polling
 (route within seconds, to be confirmed on a real Edge); three redesigned screens; wind, rain and temperature on every
-screen; Edge battery at the finish on Day & ride (setting "Show battery"); [field guide](features.md).
+screen; Edge battery at the finish on Daylight (setting "Show battery"); [field guide](features.md).
 
 Next:
 
@@ -21,4 +21,4 @@ Next:
 - Postponed until a power meter: stamina screen ("will I make it to the end?", ENOUGH / TIGHT / EASE OFF; heart rate
   alone is likely too weak) and a power screen.
 - Other Edge models.
-- Rename "Daylight" to "Day & ride" in the Connect IQ Store (the app id and file names stay).
+- Rename "Heart" to "Heart" in the Connect IQ Store with the next upload (the app id and file name stay).

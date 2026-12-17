@@ -6,7 +6,7 @@ import Toybox.System;
 import Toybox.Time;
 import Toybox.WatchUi;
 
-// Screen 3 "Edge Unfucked: Day & ride": riding time, speed (avg | now | max), the day strip 00:00-24:00 (now cursor,
+// Screen 3 "Edge Unfucked: Daylight": riding time, speed (avg | now | max), the day strip 00:00-24:00 (now cursor,
 // finish cursor) with the four sun times under it, finish | battery. Four blocks with equal black gaps (rule 11a).
 class DaylightView extends EpField {
     private var _fBig as Graphics.FontType = Graphics.FONT_XTINY;   // Barlow Condensed Bold 88 (big values in the halves)

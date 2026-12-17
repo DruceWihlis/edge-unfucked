@@ -58,7 +58,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     status row. Measure from the last ink of one block to the first ink of the next (`tools/ink_rows.py`); gaps inside a
     block stay clearly smaller than the gaps between blocks. The top margin is the minimum on every screen (no extra
     black above the first block: the Edge bezel is black anyway): text from y 24 (pause frame). Exceptions: the
-    Route graphic box (rule 20a) leaves room for the tab bar above it; Heart and Day & ride start at y 46
+    Route graphic box (rule 20a) leaves room for the tab bar above it; Heart and Daylight start at y 46
     (`RouteLayout.FIELD_TOP`), below the Off route label and line (rule 25), on every state so nothing moves.
 11b. **Label / value / note = one block with equal inner gaps.** In a block made of a label, a big value and a note
     (TO GO, TO CLIMB, ESTIMATED FINISH, BATTERY, HEART RATE, ...) the gap from the label (incl. its icon) to the cap top
@@ -107,7 +107,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     distance to go), never the odometer. The marker is the point of the profile line at that fraction (y interpolated
     between the two neighbouring samples) and the ridden grey part ends exactly under it (`RouteShape.pointAt`).
 20. **Route = three blocks with equal gaps:** profile (with the surface band) + done line, to go / to climb, SURFACE,
-    then the status row (rule 11a). The riding time + speed block and the daylight strip live on Day & ride. Without
+    then the status row (rule 11a). The riding time + speed block and the daylight strip live on Daylight. Without
     surface data (no `s` for the matched route, no match) there is no SURFACE block; the profile keeps its place and the two
     remaining blocks share the space. Check with `tools/ink_rows.py shot.png`.
 20a. **No jump between ROUTE | n CLIMBS | #k.** All three screens draw the same full-width tab bar (x 24..456, y 45..79, three
@@ -132,7 +132,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     before the start and off route). Values: exact whole metres from the server (`hi` / `lo`), else the shape's
     min / max. Worst case: demo `minmax-big` (4808 / 1035, "~12h 46m left").
 23. **Finish on the 24 h scales = a plain cursor** in the finish colour (always cyan, never red; a finish after midnight
-    wraps to the left part of the scale), exactly the size and shape of the white "now" cursor (the Day & ride strip). No flag, no label. The "Estimated finish" block (label, time, "--") is all in the finish colour; only
+    wraps to the left part of the scale), exactly the size and shape of the white "now" cursor (the Daylight strip). No flag, no label. The "Estimated finish" block (label, time, "--") is all in the finish colour; only
     its sub line is grey.
 24. **Values fit their column.** Each value group (tilde + number + unit) must fit its column box ("TO GO": `SAFE_L`..232,
     "TO CLIMB": 244..`SAFE_R`); it is centred on the label and shifted into the box, and if still too wide the numeral
@@ -209,7 +209,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     code or -> phone=<0|1>`, `start` at launch and `step-<phone|match|routes>` for each change of the current
     checklist step.
 
-## Day & ride screen
+## Daylight screen
 26. **Four blocks:** RIDING TIME (label, timer, the riding bar 12 px under it, the riding line); speed (AVG grey left,
     SPEED KM/H white centre and bigger, MAX grey right, the cap tops level; under the current speed `▲ 5.8 above avg`
     green, `▼ 4.3 below avg` always red, `at avg` grey, nothing while stopped); DAYLIGHT (label like RIDING TIME, the 00:00-24:00

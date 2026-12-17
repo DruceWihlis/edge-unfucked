@@ -8,7 +8,7 @@ import Toybox.System;
 import Toybox.WatchUi;
 
 // Screen 1 "Edge Unfucked: Route": elevation profile with the surface band, to go / to climb, the surface of the
-// next 20 km. Everything that needs no server (riding time, daylight) lives on "Day & ride".
+// next 20 km. Everything that needs no server (riding time, daylight) lives on "Daylight".
 class RouteView extends EpField {
     private var _fBig as Graphics.FontType = Graphics.FONT_XTINY;   // Barlow Condensed Bold 108
     private var _fMid as Graphics.FontType = Graphics.FONT_XTINY;   // 84

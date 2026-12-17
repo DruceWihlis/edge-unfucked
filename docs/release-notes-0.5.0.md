@@ -30,8 +30,10 @@ Draft. Everything below the line goes into the GitHub release. Not ridden with y
 - New in the Route settings: "Reset Unf*cked route data", for when you are stuck with an old route.
 
 **Small things**
+- The three screens are called Route, Heart and Daylight, everywhere: on the Edge, in the docs and on the files. (Heart was "Heart
+  Rate", Daylight was also called "Day & ride".)
 - Your position on the profile is one dashed line that runs through the surface band; the white dot is gone.
-- Day & ride: the stopped time stands under the grey end of the riding bar.
+- Daylight: the stopped time stands under the grey end of the riding bar.
 - The wind arrow keeps its distance from the number.
 
 **License**

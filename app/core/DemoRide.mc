@@ -17,7 +17,7 @@ import Toybox.System;
 // "batt:ok" | "batt:tight" | "batt:empty" | "batt:empty-long" | "batt:charge" | "batt:charge-full" | "batt:measure" | "batt:noroute" | "batt:off": the Daylight
 // battery block in one state each (the ride of route:0.47, "noroute" without a course); the battery input is faked by replaying a
 // synthetic history through the real Battery model. "batt:off" = the "Show battery" setting off.
-// ":nobattery" (Day & ride) after any scenario switches the "Show battery" setting off. ":paused" after any scenario shows the paused timer (no Off route lines).
+// ":nobattery" (Daylight) after any scenario switches the "Show battery" setting off. ":paused" after any scenario shows the paused timer (no Off route lines).
 // "surface-none" (the ride of route:0.47 without surface data: no band, no NEXT 20 KM) | "surface-end" (the last 8 km of the route: the
 // window is cut at the route end) | "surface-off" (the ride of "off": off route, the strip stays at the last on-course position).
 // "surface-short" (route start, many short pieces: A 1.2, R 0.4, A 0.8, G 2.0, U 0.3, T 6.3, A ...).
@@ -25,7 +25,7 @@ import Toybox.System;
 // "climbs-route" (matched route with climbs: the tab bar) | "climbs-on" | "climbs-top" (the top 1.5 km ahead: the GRADE strip ends with a flag) | "climbs-approach" | "climbs-list" | "climbs-list2" (second page) | "climbs-list3" (only three climbs) | "climbs-listnow" (the list while riding climb 5: outlined "now" row) |
 // "climbs-next" (the CLIMB tab between climbs: NEXT 4) | "climbs-later" (climb 8 picked in the list, not reached) |
 // "climbs-off" / "climbs-offroute" (off route: the list / the Route screen) | "climbs-flat" (a route without climbs: no tab bar). All at a place in the first half of the route (before the detour).
-// "slow" (the ride of route:0.47 at 14.2 km/h, below the 18.5 average: red note on Day & ride) | "stopped" (0.3 km/h).
+// "slow" (the ride of route:0.47 at 14.2 km/h, below the 18.5 average: red note on Daylight) | "stopped" (0.3 km/h).
 // Every other scenario has a synthetic surface string covering all five categories (see surface()).
 // <f> in 0..1 = fixed fraction of the ride (screenshots). Fixed scenarios replay the ride in 30 s steps up to that
 // point so zone times, surges and the sparkline are filled exactly like on a real ride.

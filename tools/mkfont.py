@@ -22,12 +22,12 @@ ASCII = "".join(chr(c) for c in range(32, 127)) + "·~—…"
 FONTS = [
     ("n128", COND, 128, NUM, -1),
     ("n108", COND, 108, NUM, -1),
-    ("n88", COND, 88, NUM + "%", -1),   # Day & ride: finish / battery values
-    ("n40", COND, 40, NUM, 0),          # Day & ride: the four sun times
+    ("n88", COND, 88, NUM + "%", -1),   # Daylight: finish / battery values
+    ("n40", COND, 40, NUM, 0),          # Daylight: the four sun times
     ("n84", COND, 84, NUM + "%", -1),   # "%" for the battery level on Daylight
     ("n72", COND, 72, NUM, -1),
     ("n60", COND, 60, "".join(sorted(set("PunchyThresholdTempoRecoveryEnduranceride —"))), 0),
-    ("n52", COND, 52, "Z" + NUM, 0),   # Heart zone code + Day & ride avg / max
+    ("n52", COND, 52, "Z" + NUM, 0),   # Heart zone code + Daylight avg / max
     ("t60", COND, 60, NUM, -1),
     ("t52", COND, 52, NUM, 0),
     ("n32", COND, 32, NUM, 0),
@@ -36,7 +36,7 @@ FONTS = [
     ("t20", COND, 20, "0123456789-°", 0),   # status row: low / high as a small column when the row is too wide
     ("u44", COND, 44, "kmbp~hin", 0),
     ("l23", BARL, 23, ASCII, 0),
-    ("l17", BARL, 17, ASCII, 0),   # Day & ride: sun-time labels
+    ("l17", BARL, 17, ASCII, 0),   # Daylight: sun-time labels
     ("l19", BARL, 19, ASCII, 0),   # Daylight halves: "ESTIMATED FINISH" next to the battery block
     ("s22", BARL, 22, ASCII, 0),
     ("q84", COND, 84, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 3),   # setup screen: pairing code (letters + digits)

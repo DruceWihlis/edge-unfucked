@@ -3,7 +3,7 @@
 What every number, colour and arrow means.
 
 [Bottom row](#bottom-row-all-three-screens) · [Off route](#off-route-all-three-screens) · [Route](#route) ([checklist](#the-checklist), [climbs](#climbs)) ·
-[Heart](#heart) · [Day & ride](#day--ride)
+[Heart](#heart) · [Daylight](#daylight)
 
 ## Bottom row (all three screens)
 
@@ -32,7 +32,7 @@ does not blink. A ring instead of an arrow: no heading yet (you have not moved).
 
 ## Off route (all three screens)
 
-<img src="images/off-route-all.png" width="720" alt="Route, Heart and Day & ride while off route">
+<img src="images/off-route-all.png" width="720" alt="Route, Heart and Daylight while off route">
 
 Off the course, also on the way to its start, all three screens turn **brown** <img src="images/swatches/off-route.png" width="24" height="10" alt=""> with a yellow <img src="images/swatches/yellow.png" width="24" height="10" alt=""> **OFF ROUTE** label at the
 top and a thin yellow line at the top and the bottom. Nothing is covered and nothing moves. Back on the course the screens are
@@ -160,7 +160,7 @@ Changed the GPX? Upload it again: the newest copy with the same name and length 
 ### Estimated finish
 
 **now + distance left / average speed including stops.** A long coffee stop pushes it back, as it should. (The **avg**
-next to the speed is moving speed only.) Shown on Route and Day & ride; `--` without a route, before you reach it, or in
+next to the speed is moving speed only.) Shown on Route and Daylight; `--` without a route, before you reach it, or in
 the first minute / 100 m.
 
 ## Heart
@@ -185,9 +185,9 @@ the first minute / 100 m.
 | **Recovery ride** | "very easy spinning" | 70 %+ in Z1 |
 | **Endurance ride** | "easy aerobic riding" | everything else |
 
-## Day & ride
+## Daylight
 
-<img src="images/daylight.png" height="400" alt="Day & ride screen">
+<img src="images/daylight.png" height="400" alt="Daylight screen">
 
 Four blocks. **Riding time** with the share of the elapsed time you were moving. **Speed**: average (moving) and
 maximum left and right, the current speed in the middle; under it how far you are above (<img src="images/swatches/green.png" width="24" height="10" alt=""> green) or below (<img src="images/swatches/red.png" width="24" height="10" alt=""> red) your

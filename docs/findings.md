@@ -28,7 +28,7 @@
 - Rule 11b (equal inner gaps 16 px) is kept when a numeral steps down: the block gets shorter (`RouteLayout.tops(surf, togoH)`,
   `DaylightView.finishK`), the gaps between blocks are shared again. Demo `route:0.47` already steps TO GO / TO CLIMB to n84
   ("24.0 km" does not fit 208 px in n108), so both columns are n84 there.
-- Day & ride sun times: the mockup columns x 24/136/248/360 push "LAST LIGHT" (l17, 89 px) to x 463, past the safe margin.
+- Daylight sun times: the mockup columns x 24/136/248/360 push "LAST LIGHT" (l17, 89 px) to x 463, past the safe margin.
   Column widths are fixed (label or "00:00") and the free width is shared equally instead (x about 24 / 146 / 249 / 353).
 - Route settings (showRiding / showDaylight) are gone; the Route app no longer has an on-device settings view. `routeProfile`
   remains a Garmin Connect setting.

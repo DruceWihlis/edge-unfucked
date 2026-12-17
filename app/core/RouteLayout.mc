@@ -9,7 +9,7 @@ class RouteLayout {
     // The room above is for the tab bar (y 45..79) and the number over the highest climb.
     static const PROFILE_TOP = 98;
     static const PROFILE_H = 242;
-    static const FIELD_TOP = 46;        // first ink of Heart and Day & ride: below the Off route label and line (y 18..30)
+    static const FIELD_TOP = 46;        // first ink of Heart and Daylight: below the Off route label and line (y 18..30)
     static const STATUS_TOP = 735;      // first ink of the status row (clock + weather)
     static const BAND_GAP = 8;          // profile -> surface band
     static const BAND_H = 10;

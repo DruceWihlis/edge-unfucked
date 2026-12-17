@@ -31,17 +31,17 @@ fixed it.
 <tr>
 <td align="center" valign="top" width="33%"><img src="docs/images/route.png" width="240" alt="Route screen"></td>
 <td align="center" valign="top" width="33%"><img src="docs/images/heart.png" width="240" alt="Heart screen"></td>
-<td align="center" valign="top" width="33%"><img src="docs/images/daylight.png" width="240" alt="Day & ride screen"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/daylight.png" width="240" alt="Daylight screen"></td>
 </tr>
 <tr>
 <td align="center" valign="top" width="33%"><b>Route</b></td>
 <td align="center" valign="top" width="33%"><b>Heart</b></td>
-<td align="center" valign="top" width="33%"><b>Day &amp; ride</b></td>
+<td align="center" valign="top" width="33%"><b>Daylight</b></td>
 </tr>
 <tr>
 <td align="center" valign="top" width="33%">Elevation, surface,<br>distance and climbing to<br>go, every climb ahead</td>
 <td align="center" valign="top" width="33%">Heart rate, time in zones<br>and what kind of ride this<br>is so far</td>
-<td align="center" valign="top" width="33%">Riding time, speed,<br>daylight, finish and<br>battery</td>
+<td align="center" valign="top" width="33%">Sunset, twilight and your<br>finish, plus riding time,<br>speed and battery</td>
 </tr>
 </table>
 
@@ -73,12 +73,12 @@ Big numbers. Black background. Colour only when it means something. Readable at 
 <tr>
 <td align="center" valign="top" width="33%"><img src="docs/images/off-route.png" width="240" alt="Route screen off route"></td>
 <td align="center" valign="top" width="33%"><img src="docs/images/off-heart.png" width="240" alt="Heart screen off route"></td>
-<td align="center" valign="top" width="33%"><img src="docs/images/off-daylight.png" width="240" alt="Day & ride screen off route"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/off-daylight.png" width="240" alt="Daylight screen off route"></td>
 </tr>
 <tr>
 <td align="center" valign="top" width="33%"><b>Route</b></td>
 <td align="center" valign="top" width="33%"><b>Heart</b></td>
-<td align="center" valign="top" width="33%"><b>Day &amp; ride</b></td>
+<td align="center" valign="top" width="33%"><b>Daylight</b></td>
 </tr>
 </table>
 
@@ -91,17 +91,17 @@ What every number, colour and arrow means: [field guide](docs/features.md).
 **From the Connect IQ Store** (easiest). In Garmin Connect on your phone, or on the store page, install:
 
 - [Unf\*cked: Route](https://apps.garmin.com/apps/16bdeeba-bf33-4141-b2a5-65491f2e0854)
-- [Unf\*cked: Heart Rate](https://apps.garmin.com/apps/542e42a0-3a23-41a3-8bb7-c3b400a5addd)
+- [Unf\*cked: Heart](https://apps.garmin.com/apps/542e42a0-3a23-41a3-8bb7-c3b400a5addd) (called "Heart Rate" in the store until the next update)
 - [Unf\*cked: Daylight](https://apps.garmin.com/apps/afefd98a-88be-499f-9e36-601766b81c86)
 
-Then, on the Edge, add a data page with **one field** and pick **Unf\*cked: Route**, **Heart Rate** or **Daylight**
+Then, on the Edge, add a data page with **one field** and pick **Unf\*cked: Route**, **Heart** or **Daylight**
 from the Connect IQ fields.
 
 **Or sideload** the files yourself:
 
 1. Download the three `.prg` files from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases).
 2. Connect your Edge 1050 to a computer by USB and copy them to `Internal Storage/Garmin/Apps`.
-3. Unplug it. On the Edge, add a data page with **one field** and pick **Unf\*cked: Route**, **Heart Rate** or
+3. Unplug it. On the Edge, add a data page with **one field** and pick **Unf\*cked: Route**, **Heart** or
    **Daylight** from the Connect IQ fields.
 
 In the store it's *Unf\*cked*. App stores have feelings. They are also slow: a new version lands in the
@@ -109,7 +109,7 @@ In the store it's *Unf\*cked*. App stores have feelings. They are also slow: a n
 
 ## How to use it
 
-Each screen is a full-page data field. Heart and Day & ride just work. Route works too, but needs one extra step if you
+Each screen is a full-page data field. Heart and Daylight just work. Route works too, but needs one extra step if you
 want the elevation profile and the surface under your wheels:
 
 1. Start your route on the Edge and open the Route page.
