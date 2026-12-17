@@ -9,11 +9,12 @@ import Toybox.Weather;
 import Toybox.WatchUi;
 
 // Base of the three full-screen Edge Unfucked fields: feeds RideModel from Activity.Info once per second, clears the
-// screen, calls the screen's drawScreen() (480x800) and then the off-route overlay. Smaller fields get a
+// screen (brown while off route), calls the screen's drawScreen() (480x800) and then the Off route label and lines. Smaller fields get a
 // one-number fallback. Subclasses load their fonts in loadFonts() and draw in drawScreen().
 class EpField extends WatchUi.DataField {
     protected var _m as RideModel = new RideModel();
     protected var _fLbl as Graphics.FontType = Graphics.FONT_XTINY;  // Barlow Bold 23 (labels)
+    protected var _fL19 as Graphics.FontType = Graphics.FONT_XTINY;  // Barlow Bold 19 (Off route label, pagers, small labels)
     protected var _fSub as Graphics.FontType = Graphics.FONT_XTINY;  // Barlow Bold 22 (sub lines)
     protected var _fClock as Graphics.FontType = Graphics.FONT_XTINY; // Barlow Condensed Bold 36 (clock)
     protected var _fRange as Graphics.FontType = Graphics.FONT_XTINY; // Barlow Condensed Bold 28 (low-high)
@@ -41,6 +42,7 @@ class EpField extends WatchUi.DataField {
     // Override: load this screen's fonts (call after super).
     protected function loadFonts() as Void {
         _fLbl = WatchUi.loadResource(Rez.Fonts.l23) as Graphics.FontType;
+        _fL19 = WatchUi.loadResource(Rez.Fonts.l19) as Graphics.FontType;
         _fSub = WatchUi.loadResource(Rez.Fonts.s22) as Graphics.FontType;
         _fClock = WatchUi.loadResource(Rez.Fonts.n36) as Graphics.FontType;
         _fRange = WatchUi.loadResource(Rez.Fonts.n28) as Graphics.FontType;
@@ -51,7 +53,7 @@ class EpField extends WatchUi.DataField {
     protected function drawScreen(dc as Dc) as Void {
     }
 
-    // Override: true = drawScreen() drew a full-screen overlay (setup); the status row and the off-route pill are skipped.
+    // Override: true = drawScreen() drew a full-screen overlay (setup, black); the status row and the Off route look are skipped.
     protected function overlayShown() as Boolean {
         return false;
     }
@@ -76,6 +78,8 @@ class EpField extends WatchUi.DataField {
         _m.speed = info.currentSpeed;
         _m.maxSpeed = info.maxSpeed;
         _m.offDist = info.offCourseDistance;
+        var ts = info.timerState;
+        _m.paused = ts == Activity.TIMER_STATE_PAUSED || ts == Activity.TIMER_STATE_STOPPED;
         _m.destName = info.nameOfDestination;
         _m.update(timer != null ? timer : 0, elapsed != null ? elapsed : 0,
                   dist != null ? dist : 0, asc != null ? asc : 0, info.distanceToDestination,
@@ -165,16 +169,18 @@ class EpField extends WatchUi.DataField {
     }
 
     function onUpdate(dc as Dc) as Void {
-        dc.setColor(Gfx.FG, Gfx.BG);
-        dc.clear();
         var w = dc.getWidth();
         var h = dc.getHeight();
+        var small = demoSmall() || w < 470 || h < 790;
+        Gfx.setOff(!small && !overlayShown() && _m.offRoute());   // the colours of this draw, before anything is painted
+        dc.setColor(Gfx.FG, Gfx.bg);
+        dc.clear();
         if (demoSmall()) {
             w = 480;
             h = 150;
             dc.setClip(0, 0, w, h); // demo: show the fallback as a small field
         }
-        if (w < 470 || h < 790) {
+        if (small) {
             Gfx.fallback(dc, w, h, fallbackLabel(), fallbackValue());
             return;
         }
@@ -187,7 +193,7 @@ class EpField extends WatchUi.DataField {
         if (!overlayShown()) {
             drawStatus(dc);
             if (_m.offRoute()) {
-                Gfx.offRoute(dc, w, h, _fLbl);
+                Gfx.offRoute(dc, _fL19, !_m.paused);
             }
         }
         afterDraw();
@@ -205,7 +211,7 @@ class EpField extends WatchUi.DataField {
         Gfx.text(dc, Gfx.SAFE_L, y, _fClock, Fmt.hm(_m.nowHours), Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
         var t = _m.wTemp;
         if (t == null) {
-            Gfx.text(dc, Gfx.SAFE_R, y, _fClock, "--°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, Gfx.SAFE_R, y, _fClock, "--°", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
             return;
         }
         var stack = false;
@@ -232,10 +238,10 @@ class EpField extends WatchUi.DataField {
         var hi = _m.wHi;
         if (lo != null && hi != null) {
             if (stack) {
-                Gfx.text(dc, px[X_RANGE], y - 16, _fCol, hi.format("%d") + "°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
-                Gfx.text(dc, px[X_RANGE], y + 1, _fCol, lo.format("%d") + "°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+                Gfx.text(dc, px[X_RANGE], y - 16, _fCol, hi.format("%d") + "°", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+                Gfx.text(dc, px[X_RANGE], y + 1, _fCol, lo.format("%d") + "°", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
             } else {
-                Gfx.text(dc, px[X_RANGE], y, _fRange, rangeText(lo, hi), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+                Gfx.text(dc, px[X_RANGE], y, _fRange, rangeText(lo, hi), Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
             }
         }
         Gfx.text(dc, px[X_TEMP], y, f, t.format("%d") + "°", Gfx.FG, Graphics.TEXT_JUSTIFY_RIGHT);

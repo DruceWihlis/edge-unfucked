@@ -38,9 +38,9 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     Wrong: "starts in 38.3 km", "max 11%", "avg 18.5", "in 300 m", "next climb in 8.0 km", "empty in 56 min".
     Right: "38.3 km to start", "11% max", "18.5 avg", "300 m to start", "8.0 km to climb 4", "~56 min left".
     Before writing any text with a number, read it back: if a word stands before the number, turn it around.
-8c. **Pills and buttons look the same everywhere** (the yellow "Off route" pill, "N CLIMBS", the tab bar, ▲ UP / ▼ DOWN):
-    same height, corner radius and inner padding, and the same 24 px gap to the screen edges (rule 11). They never overlap:
-    the tab bar leaves room for the "Off route" pill at the right.
+8c. **Pills and buttons look the same everywhere** (the tab bar, ▲ UP / ▼ DOWN): same height (34 px), corner radius and
+    inner padding, and the same 24 px gap to the screen edges (rule 11). The tab bar is full width (x 24..456) and never
+    overlaps the Off route label above it (rule 25).
 9. **Icons are filled, not outlined:** flag = pennant (`Gfx.ICON_FLAG`), climb = two solid peaks (`Gfx.ICON_MOUNTAIN`).
 10. **Glanceable progress.** Thin progress bars for route and climb completion.
 
@@ -57,8 +57,9 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     including the gap between the last block and the status row (clock + weather): no block may sit tight on the
     status row. Measure from the last ink of one block to the first ink of the next (`tools/ink_rows.py`); gaps inside a
     block stay clearly smaller than the gaps between blocks. The top margin is the minimum on every screen (no extra
-    black above the first block: the Edge bezel is black anyway): text from y 24 (pause frame). Exception: the
-    Route graphic box (rule 20a) leaves room for the pills above it.
+    black above the first block: the Edge bezel is black anyway): text from y 24 (pause frame). Exceptions: the
+    Route graphic box (rule 20a) leaves room for the tab bar above it; Heart and Day & ride start at y 46
+    (`RouteLayout.FIELD_TOP`), below the Off route label and line (rule 25), on every state so nothing moves.
 11b. **Label / value / note = one block with equal inner gaps.** In a block made of a label, a big value and a note
     (TO GO, TO CLIMB, ESTIMATED FINISH, BATTERY, HEART RATE, ...) the gap from the label (incl. its icon) to the cap top
     of the value equals the gap from the value's baseline to the top of the note, measured on the ink
@@ -102,15 +103,16 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     nothing (build without a server URL). No "No route" / "No elevation for this route" texts. Matched: profile + "NN% done", or "<X> km to route" before the rider
     reached it (marker at the start). **A course without server data shows no progress bar and no "% done"**: only one grey
     hint line. Two states only: a route with server data (profile + surface) or the hint. Off the course the profile stays and the rider marker freezes at the last
-    on-course position ("Off route" pill). The position on the profile is the position on the matched route (length -
+    on-course position (the Off route look, rule 25). The position on the profile is the position on the matched route (length -
     distance to go), never the odometer. The marker is the point of the profile line at that fraction (y interpolated
     between the two neighbouring samples) and the ridden grey part ends exactly under it (`RouteShape.pointAt`).
 20. **Route = three blocks with equal gaps:** profile (with the surface band) + done line, to go / to climb, SURFACE,
     then the status row (rule 11a). The riding time + speed block and the daylight strip live on Day & ride. Without
     surface data (no `s` for the matched route, no match) there is no SURFACE block; the profile keeps its place and the two
     remaining blocks share the space. Check with `tools/ink_rows.py shot.png`.
-20a. **No jump between ROUTE | n CLIMBS | #k.** The graphic of all three screens (route profile, climb wedges, one climb)
-    stands in one box, y 90..332 (`RouteLayout.PROFILE_TOP` / `PROFILE_H`), with the same base line; the route profile and
+20a. **No jump between ROUTE | n CLIMBS | #k.** All three screens draw the same full-width tab bar (x 24..456, y 45..79, three
+    segments of 144 px; the screen you are on is filled; tap zone = the strip above the graphic, split at x 168 / 312). The graphic of all three screens (route profile, climb wedges, one climb)
+    stands in one box, y 98..340 (`RouteLayout.PROFILE_TOP` / `PROFILE_H`), with the same base line; the route profile and
     the wedges also share the x axis (0..480), so the rider line stays put. Only what is under the box changes.
 21. **Surface = colour + hatching, never grey on grey.** asphalt ultramarine `0x3d5cff`, cobbles orchid `0xb47cff`,
     gravel peach `0xe8a58a`, trail rust `0xc0612b`, unknown hatched grey. A band 10 px high under the profile (same x axis
@@ -136,9 +138,14 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     "TO CLIMB": 244..`SAFE_R`); it is centred on the label and shifted into the box, and if still too wide the numeral
     steps down n108 -> n84 -> n72 (`Gfx.valueFit`). Check worst cases with demo `wide:1` ("~69 km" + "~2440 m") and
     `wide:2` ("123 km" + "3450 m").
-25. **"Off route" pill** sits 24 px from the top and the right edge (same gap as `SAFE_R`; the pause frame is within
-    that 24 px safe margin) and may overlap the profile. It shows on all three screens under the same condition
-    (`RideModel.offRoute()`); the Route screen may also say "<X> km to route" while the rider rides to the start.
+25. **Off route = brown background + label + lines**, not a pill. On all three full-size screens under the same condition
+    (`RideModel.offRoute()`, not on the setup screen or small fields): background `0x4a2608` instead of black (`Gfx.bg`; a darker
+    brown looks black on the Edge; the
+    "done" grey becomes `0x9a8672`, `Gfx.past`, the secondary grey `0xb8aa9c`, `Gfx.subtle`; quiet greys are drawn as grey + `Gfx.bg`), the label "OFF ROUTE" (l19, yellow,
+    centred, ink y 18..30, at least 14 px of free space under it on every screen) and a 2 px yellow line (y 23..24) from each screen edge to 12 px from the text, and the same line
+    without text at the bottom (y 775..776). While the timer is paused or stopped the lines are hidden (Garmin draws its amber
+    / red frame then); the label and the colours stay. Nothing moves when the state changes. The Route screen may also say
+    "<X> km to route" while the rider rides to the start.
 
 ## Setup screen (before the ride)
 29. **Ask once, then stay quiet.** The setup screen opens by itself only until the rider has seen it: a code on

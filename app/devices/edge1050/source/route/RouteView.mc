@@ -21,7 +21,6 @@ class RouteView extends EpField {
     private var _lock as TapLock = new TapLock();         // ignores taps until the draw that shows the last tap
     private var _nav as ClimbNav = new ClimbNav();         // which screen shows: Route, one climb, the list
     private var _cv as ClimbsView or Null = null;          // drawing of the climbs screens (made when first needed)
-    private var _fTab as Graphics.FontType = Graphics.FONT_XTINY;   // l19: the tabs (loaded with _cv)
     private var _matchKey as String or Null = null;      // identity of the loaded match (name + length), null = none
     private var _how as String = "";                     // how it was matched (GEO, LEN, PROV-GEO, PROV-NAME, NAME)
     private var _prov as Boolean = false;                // provisional: rider not on the course yet
@@ -313,7 +312,7 @@ class RouteView extends EpField {
         }
     }
 
-    // The climbs of the matched route when there is at least one, else null (no pill, no climbs screens).
+    // The climbs of the matched route when there is at least one, else null (no tab bar, no climbs screens).
     private function climbs() as RouteClimbs or Null {
         var rc = _rc;
         return (_cur != null && rc != null && rc.count() > 0) ? rc : null;
@@ -792,7 +791,6 @@ class RouteView extends EpField {
         if (_cv != null) {   // back on the route: the climbs drawing is freed (the button font stays while the route has climbs)
             _cv = null;
         }
-        tabFont(rc != null);
         var surf = (_cur != null) ? _surf : null;   // surface band + NEXT 20 KM only with a matched route and its data
         var tt = togoTexts();
         var tk = togoK(dc, tt);
@@ -820,30 +818,19 @@ class RouteView extends EpField {
             drawNext(dc, surf, tops[2]);
         }
         if (rc != null) {
-            ClimbHeader.draw(dc, _fLbl, _fTab, ClimbNav.ROUTE, rc, _nav);   // the pill that opens the climbs
-        }
-    }
-
-    // l19, the font of every climbs button (the N CLIMBS pill, the tabs, the pagers): loaded while the route has climbs.
-    private var _tabOn as Boolean = false;
-
-    private function tabFont(on as Boolean) as Void {
-        if (on != _tabOn) {
-            _fTab = on ? WatchUi.loadResource(Rez.Fonts.l19) as Graphics.FontType : Graphics.FONT_XTINY;
-            _tabOn = on;
+            ClimbHeader.draw(dc, _fLbl, ClimbNav.ROUTE, rc, _nav);   // the tab bar that opens the climbs
         }
     }
 
     // The climbs screens: the header (tab bar), then one climb or the list.
     private function drawClimbs(dc as Dc, rc as RouteClimbs, mode as Number) as Void {
         var cv = _cv;
-        tabFont(true);
         if (cv == null) {
             cv = new ClimbsView(_fLbl, _fSub, _fClock, _fBig, _fMid, _fTime, _fUnit, _fRange);
             _cv = cv;
         }
-        cv.tab = _fTab;
-        ClimbHeader.draw(dc, _fLbl, _fTab, mode, rc, _nav);
+        cv.tab = _fL19;
+        ClimbHeader.draw(dc, _fLbl, mode, rc, _nav);
         if (mode == ClimbNav.CLIMB) {
             cv.drawClimb(dc, rc, _nav.index, _m.routePos);
             cv.drawGrade(dc, rc, _nav.index, _m.routePos);
@@ -884,7 +871,7 @@ class RouteView extends EpField {
     // Plain progress bar in the profile area (no profile of this course).
     private function drawBar(dc as Dc, pct as Float) as Void {
         var y = barY();
-        dc.setColor(Gfx.PAST, Gfx.BG);
+        dc.setColor(Gfx.past, Gfx.BG);
         dc.fillRoundedRectangle(24, y, 432, 10, 5);
         dc.setColor(Gfx.FG, Gfx.BG);
         var w = (432 * pct).toNumber();
@@ -901,7 +888,7 @@ class RouteView extends EpField {
             return;
         }
         if (v == Steps.VIEW_ADD) {   // the one thing shown: a grey tap line, the same words wherever a tap opens the QR
-            Gfx.text(dc, 240, mid + 11, _fLbl, "Tap to add elevation & surface", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, 240, mid + 11, _fLbl, "Tap to add elevation & surface", Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 
@@ -928,7 +915,7 @@ class RouteView extends EpField {
             if (partial) {
                 pts.add([mk[0], y0 + mk[1]] as Graphics.Point2D);
             }
-            fillSpan(dc, y0 + h, pts, Gfx.PAST);
+            fillSpan(dc, y0 + h, pts, Gfx.past);
         }
         var i = k;
         var start = (partial ? [mk[0], y0 + mk[1]] : [sh.xs[k], y0 + sh.ys[k]]) as Graphics.Point2D;
@@ -1018,8 +1005,8 @@ class RouteView extends EpField {
         Gfx.iconLabel(dc, cl, top - 3, _fLbl, Gfx.ICON_FLAG, "TO GO", Gfx.DIST, Graphics.TEXT_JUSTIFY_CENTER);
         Gfx.iconLabel(dc, cr, top - 3, _fLbl, Gfx.ICON_MOUNTAIN, "TO CLIMB", Gfx.CLIMB, Graphics.TEXT_JUSTIFY_CENTER);
         var approx = _m.estimate();
-        var c = approx ? Gfx.DIM : Gfx.FG;
-        var uc = approx ? Gfx.DIM : Gfx.LABEL;
+        var c = approx ? Gfx.subtle : Gfx.FG;
+        var uc = approx ? Gfx.subtle : Gfx.LABEL;
         var rem = _m.remaining;
         var asc = _m.ascentRemaining;
         var fonts = [_fBig, _fMid, _fTime] as Array<Graphics.FontType>;
@@ -1028,8 +1015,8 @@ class RouteView extends EpField {
                      approx && rem != null);
         Gfx.valueFit(dc, cr, 244, Gfx.SAFE_R, base, fonts[k], CAPS[k], t[1], _fUnit, asc != null ? "m" : null, _fUnit, c, uc,
                      approx && asc != null);
-        Gfx.text(dc, cl, base + 33, _fSub, Fmt.km1(_m.done) + " km ridden", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, cr, base + 33, _fSub, _m.ascentDone.toNumber().format("%d") + " m climbed", Gfx.SUBTLE,
+        Gfx.text(dc, cl, base + 33, _fSub, Fmt.km1(_m.done) + " km ridden", Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, cr, base + 33, _fSub, _m.ascentDone.toNumber().format("%d") + " m climbed", Gfx.subtle,
                  Graphics.TEXT_JUSTIFY_CENTER);
     }
 
@@ -1075,7 +1062,7 @@ class RouteView extends EpField {
             }
             var nm = Surface.NAMES[cat];   // the name at the left of its piece, only if it fits in the piece with >= 10 px to spare (names never touch)
             if (Gfx.textW(dc, nm, _fSub) <= xb - xa - 10) {
-                Gfx.text(dc, xa, y0 + 58, _fSub, nm, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+                Gfx.text(dc, xa, y0 + 58, _fSub, nm, Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
             }
             if (!goesOn && last && w[1] < Surface.WINDOW) {   // the route ends here: the finish flag
                 var fx = xb + 6;
@@ -1090,10 +1077,10 @@ class RouteView extends EpField {
         var left = _m.timeLeftText();
         var rs = 456;
         if (left != null) {
-            Gfx.text(dc, 456, base, _fSub, left, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, 456, base, _fSub, left, Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
             rs -= Gfx.textW(dc, left, _fSub);
         }
-        Gfx.text(dc, 24, base, _fSub, txt, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, base, _fSub, txt, Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
         if (_cur != null) {
             drawMinMax(dc, 24 + Gfx.textW(dc, txt, _fSub), rs, base);
         }
@@ -1117,13 +1104,13 @@ class RouteView extends EpField {
             return;
         }
         var t = MinMax.TRI;
-        dc.setColor(Gfx.SUBTLE, Gfx.BG);
+        dc.setColor(Gfx.subtle, Gfx.BG);
         dc.fillPolygon([[x + t / 2, base - 14], [x + t, base - 2], [x, base - 2]] as Array<Graphics.Point2D>);
         x += t + MinMax.GAP_TRI;
-        Gfx.text(dc, x, base, _fSub, sHi, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, x, base, _fSub, sHi, Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
         x += wHi + MinMax.GAP_MID;
-        dc.setColor(Gfx.SUBTLE, Gfx.BG);
+        dc.setColor(Gfx.subtle, Gfx.BG);
         dc.fillPolygon([[x + t / 2, base - 1], [x + t, base - 13], [x, base - 13]] as Array<Graphics.Point2D>);
-        Gfx.text(dc, x + t + MinMax.GAP_TRI, base, _fSub, sLo, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, x + t + MinMax.GAP_TRI, base, _fSub, sLo, Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
     }
 }

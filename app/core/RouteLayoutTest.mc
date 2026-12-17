@@ -46,7 +46,8 @@ function testClimbLayouts(logger as Test.Logger) as Boolean {
     var g4 = c[3] - (c[2] + h[2]);
     var g3 = RouteLayout.STATUS_TOP - (c[3] + h[3]);
     Test.assertMessage(g2 > 16 && (g2 - g3).abs() <= 1 && (g4 - g3).abs() <= 1, "climb screen: equal gaps");
-    Test.assertEqualMessage(c[0], 24, "header at the top (24 px, like the Off route pill)");
+    Test.assertEqualMessage(c[0], RouteLayout.HDR_TOP, "header at the top");
+    Test.assertMessage(RouteLayout.HDR_TOP + RouteLayout.HDR_H < RouteLayout.PROFILE_TOP, "the bar ends above the graphic");
     var l = RouteLayout.listTops(4, true);
     Test.assertEqualMessage(l.size(), 4, "list with a pager: four blocks");
     var b = l[2] - (l[1] + RouteLayout.PROFILE_H);
@@ -64,29 +65,27 @@ function testClimbLayouts(logger as Test.Logger) as Boolean {
         Test.assertMessage(fb > 16 && (fb - fe).abs() <= 1, "no pager: equal gaps (rule 11a)");
     }
     Test.assertEqualMessage(RouteLayout.rowTop(100, 2) - RouteLayout.rowTop(100, 1), 70, "row pitch");
-    Test.assertMessage(RouteLayout.pillHit(90, 41) && RouteLayout.pillHit(8, 8) && RouteLayout.pillHit(170, 70), "pill zone incl. the margin");
-    Test.assertMessage(!RouteLayout.pillHit(180, 41) && !RouteLayout.pillHit(90, 90), "outside the pill zone");
-    RouteLayout.tabWs[0] = 80;
-    RouteLayout.tabWs[1] = 120;
-    RouteLayout.tabWs[2] = 72;
-    var x0 = RouteLayout.PILL_X;
-    Test.assertEqualMessage(RouteLayout.tabHit(x0 + 5, 41), 0, "tab ROUTE");
-    Test.assertEqualMessage(RouteLayout.tabHit(x0 + 79, 41), 0, "last pixel of ROUTE");
-    Test.assertEqualMessage(RouteLayout.tabHit(x0 + 80, 41), 1, "tab n CLIMBS");
-    Test.assertEqualMessage(RouteLayout.tabHit(x0 + 250, 66), 2, "tab #k, grown vertically");
-    Test.assertEqualMessage(RouteLayout.tabHit(x0 + 272, 41), -1, "right of the bar");
-    Test.assertEqualMessage(RouteLayout.tabHit(x0 + 5, 80), -1, "below the bar");
-    Test.assertEqualMessage(RouteLayout.tabHit(x0 - 1, 41), -1, "left of the bar");
-    Test.assertMessage(RouteLayout.tabSegW(10) == 72 && RouteLayout.tabSegW(100) == 128, "segment = text + 28, at least 72");
+    Test.assertEqualMessage(RouteLayout.tabHit(0, 0), 0, "ROUTE reaches the corner of the screen");
+    Test.assertEqualMessage(RouteLayout.tabHit(167, 41), 0, "last pixel of ROUTE");
+    Test.assertEqualMessage(RouteLayout.tabHit(168, 41), 1, "n CLIMBS");
+    Test.assertEqualMessage(RouteLayout.tabHit(311, 89), 1, "last pixel of n CLIMBS, down to the graphic");
+    Test.assertEqualMessage(RouteLayout.tabHit(312, 20), 2, "#k");
+    Test.assertEqualMessage(RouteLayout.tabHit(479, 41), 2, "#k reaches the screen edge");
+    Test.assertEqualMessage(RouteLayout.tabHit(100, RouteLayout.PROFILE_TOP), -1, "on the graphic");
+    Test.assertEqualMessage(RouteLayout.tabHit(100, -1), -1, "above the screen");
     Test.assertMessage(RouteLayout.tabPos(ClimbNav.ROUTE) == 0 && RouteLayout.tabPos(ClimbNav.LIST) == 1 && RouteLayout.tabPos(ClimbNav.CLIMB) == 2,
                        "ROUTE | n CLIMBS | #k");
     Test.assertMessage(RouteLayout.tabMode(0) == ClimbNav.ROUTE && RouteLayout.tabMode(1) == ClimbNav.LIST && RouteLayout.tabMode(2) == ClimbNav.CLIMB,
                        "position back to mode");
-    Test.assertEqualMessage(ClimbHeader.tap(ClimbNav.CLIMB, x0 + 100, 41), ClimbNav.LIST, "tap on the middle tab from CLIMB: the list");
-    Test.assertEqualMessage(ClimbHeader.tap(ClimbNav.LIST, x0 + 100, 41), -1, "tap on the current tab: nothing");
-    Test.assertEqualMessage(ClimbHeader.tap(ClimbNav.LIST, x0 + 250, 41), ClimbNav.CLIMB, "tap on #k from the list");
+    Test.assertEqualMessage(ClimbHeader.tap(ClimbNav.CLIMB, 240, 41), ClimbNav.LIST, "tap on the middle tab from CLIMB: the list");
+    Test.assertEqualMessage(ClimbHeader.tap(ClimbNav.ROUTE, 240, 41), ClimbNav.LIST, "from ROUTE: the middle tab opens the list");
+    Test.assertEqualMessage(ClimbHeader.tap(ClimbNav.ROUTE, 400, 41), ClimbNav.CLIMB, "from ROUTE: the right tab opens the climb");
+    Test.assertEqualMessage(ClimbHeader.tap(ClimbNav.LIST, 240, 41), -1, "tap on the current tab: nothing");
+    Test.assertEqualMessage(ClimbHeader.tap(ClimbNav.LIST, 400, 41), ClimbNav.CLIMB, "tap on #k from the list");
     Test.assertEqualMessage(RouteLayout.pagerX(0), RouteLayout.PILL_X, "pagers use the same left edge");
     Test.assertEqualMessage(RouteLayout.pagerX(1) + RouteLayout.PILL_W, 456, "DOWN ends on the safe line");
+    Test.assertEqualMessage(RouteLayout.PILL_X + RouteLayout.TAB_W, 456, "the bar ends on the safe line");
+    Test.assertEqualMessage(3 * RouteLayout.TAB_SEG, RouteLayout.TAB_W, "three equal segments");
     var tt = RouteLayout.listTops(4, true)[2];
     Test.assertEqualMessage(RouteLayout.rowAt(RouteLayout.rowTop(tt, 0) + 10, tt, 4), 0, "row 0");
     Test.assertEqualMessage(RouteLayout.rowAt(RouteLayout.rowTop(tt, 3) + 40, tt, 4), 3, "row 3");

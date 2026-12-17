@@ -15,7 +15,6 @@ class DaylightView extends EpField {
     private var _fTab as Graphics.FontType = Graphics.FONT_XTINY;   // 52 (avg / max)
     private var _fSun as Graphics.FontType = Graphics.FONT_XTINY;   // 40 (sun times)
     private var _fLbl17 as Graphics.FontType = Graphics.FONT_XTINY; // Barlow Bold 17 (sun-time labels)
-    private var _fLbl19 as Graphics.FontType = Graphics.FONT_XTINY; // Barlow Bold 19 (labels in the halves)
     private var _fUnit as Graphics.FontType = Graphics.FONT_XTINY;  // 44 (the "~")
     private var _bat as Battery = new Battery();
     private var _showBat as Boolean = true;      // setting "Show battery"
@@ -108,7 +107,6 @@ class DaylightView extends EpField {
         _fTab = WatchUi.loadResource(Rez.Fonts.n52) as Graphics.FontType;
         _fSun = WatchUi.loadResource(Rez.Fonts.n40) as Graphics.FontType;
         _fLbl17 = WatchUi.loadResource(Rez.Fonts.l17) as Graphics.FontType;
-        _fLbl19 = WatchUi.loadResource(Rez.Fonts.l19) as Graphics.FontType;
         _fUnit = WatchUi.loadResource(Rez.Fonts.u44) as Graphics.FontType;
     }
 
@@ -129,7 +127,7 @@ class DaylightView extends EpField {
         if (finish) {
             h.add(H_FIN - (CAPS[0] - CAPS[k]));   // a smaller numeral makes the block shorter, the inner gaps stay 16 px
         }
-        var t = RouteLayout.spread(24, RouteLayout.STATUS_TOP, h);
+        var t = RouteLayout.spread(RouteLayout.FIELD_TOP, RouteLayout.STATUS_TOP, h);
         drawTime(dc, t[0]);
         drawSpeed(dc, t[1]);
         drawStrip(dc, t[2], eta);
@@ -145,7 +143,7 @@ class DaylightView extends EpField {
         var total = _m.elapsedMs;
         var f = (total > 0) ? _m.timerMs / total.toFloat() : 0.0;
         f = (f > 1.0) ? 1.0 : f;
-        dc.setColor(0x4a4a4a, Gfx.BG);
+        dc.setColor(Gfx.past, Gfx.bg);
         dc.fillRoundedRectangle(24, t + 95, 432, 10, 5);
         dc.setColor(Gfx.FG, Gfx.BG);
         var bw = (432 * f).toNumber();
@@ -153,8 +151,8 @@ class DaylightView extends EpField {
             dc.fillRoundedRectangle(24, t + 95, (bw < 10) ? 10 : bw, 10, 5);
         }
         var note = Fmt.ridingNote(_m.timerMs, total);   // stopped right-aligned, under the grey end of the bar
-        Gfx.text(dc, 24, t + 133, _fSub, note[0], Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 456, t + 133, _fSub, note[1], Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, 24, t + 133, _fSub, note[0], Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 456, t + 133, _fSub, note[1], Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
     private function kmh(v as Float or Null) as String {
@@ -167,12 +165,12 @@ class DaylightView extends EpField {
         var mx = _m.maxSpeed;
         var avg = (_m.timerMs > 0) ? kmh(_m.avgSpeedMoving()) : "--";
         var max = (mx != null && mx > 0.0) ? kmh(mx) : "--";
-        Gfx.text(dc, 24, t + 16, _fLbl, "AVG", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, t + 16, _fLbl, "AVG", Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
         Gfx.text(dc, 240, t + 16, _fLbl, "SPEED KM/H", Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, 456, t + 16, _fLbl, "MAX", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
-        Gfx.text(dc, 24, t + 68, _fTab, avg, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 456, t + 16, _fLbl, "MAX", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, 24, t + 68, _fTab, avg, Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
         Gfx.text(dc, 240, t + 83, _fTime, kmh(_m.speed), Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, 456, t + 68, _fTab, max, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, 456, t + 68, _fTab, max, Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
         // note: ▲ above avg (green) / ▼ below avg (red) / at avg / stopped (grey)
         var v = _m.speed;
         if (v == null) {
@@ -185,7 +183,7 @@ class DaylightView extends EpField {
         }
         var d = kv - _m.avgSpeedMoving() * 3.6;
         if (d > -0.05 && d < 0.05) {
-            Gfx.text(dc, 240, base, _fSub, "at avg", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, 240, base, _fSub, "at avg", Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
             return;
         }
         var up = d > 0;
@@ -228,7 +226,7 @@ class DaylightView extends EpField {
                 dc.fillRectangle(x1, by, x2 - x1, bh);
             }
         } else {
-            dc.setColor(0x222222, Gfx.BG);
+            dc.setColor(0x222222 + Gfx.bg, Gfx.bg);
             dc.fillRectangle(24, by, 432, bh);
         }
         dc.setColor(Gfx.FG, Gfx.BG);
@@ -257,8 +255,8 @@ class DaylightView extends EpField {
             var past = sun.valid && ev[i] < _m.nowHours;
             dc.setColor(chip[i], Gfx.BG);
             dc.fillRoundedRectangle(x, y, 6, 58, 3);
-            Gfx.text(dc, x + 14, y + 17, _fLbl17, names[i], past ? Gfx.SUBTLE : Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-            Gfx.text(dc, x + 14, y + 56, _fSun, sun.valid ? Fmt.hm(ev[i]) : "--", past ? Gfx.SUBTLE : Gfx.FG,
+            Gfx.text(dc, x + 14, y + 17, _fLbl17, names[i], past ? Gfx.subtle : Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+            Gfx.text(dc, x + 14, y + 56, _fSun, sun.valid ? Fmt.hm(ev[i]) : "--", past ? Gfx.subtle : Gfx.FG,
                      Graphics.TEXT_JUSTIFY_LEFT);
             x += w[i] + (432 - sum) / 3;
         }
@@ -349,12 +347,12 @@ class DaylightView extends EpField {
         var nf = _fSub;
         if (_showBat) {
             var d = (CR - Gfx.textW(dc, batNote(), _fSub) / 2) - (cl + Gfx.textW(dc, nl, _fSub) / 2);
-            nf = (d < 16) ? _fLbl19 : _fSub;
+            nf = (d < 16) ? _fL19 : _fSub;
         }
-        Gfx.iconLabel(dc, cl, t - 2, _fLbl19, Gfx.ICON_FLAG, "ESTIMATED FINISH", fc, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.iconLabel(dc, cl, t - 2, _fL19, Gfx.ICON_FLAG, "ESTIMATED FINISH", fc, Graphics.TEXT_JUSTIFY_CENTER);
         Gfx.text(dc, cl, base, fonts[k], fin, fc, Graphics.TEXT_JUSTIFY_CENTER);
         if (nl.length() > 0) {
-            Gfx.text(dc, cl, note, nf, nl, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, cl, note, nf, nl, Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
         }
         if (!_showBat) {
             return;
@@ -368,8 +366,8 @@ class DaylightView extends EpField {
         } else if (st == Battery.TIGHT) {
             vc = Gfx.OFF;
         }
-        Gfx.text(dc, CR, t + 21, _fLbl19, b.label(), Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);   // same baseline as the finish label
+        Gfx.text(dc, CR, t + 21, _fL19, b.label(), Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);   // same baseline as the finish label
         drawBat(dc, CR, base, fonts[k], CAPS[k], vc);
-        Gfx.text(dc, CR, note, nf, batNote(), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, CR, note, nf, batNote(), Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
     }
 }

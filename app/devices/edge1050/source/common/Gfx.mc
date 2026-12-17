@@ -1,13 +1,12 @@
 import Toybox.Graphics;
 import Toybox.Lang;
 
-// Colours, text placement by baseline, icons and the off-route overlay.
+// Colours, text placement by baseline, icons and the Off route label and lines.
 // All layout coordinates are device pixels (480x800).
 module Gfx {
     const BG = 0x000000;
     const FG = 0xffffff;
     const LABEL = 0xe2e2e2;
-    const DIM = 0x8c8c8c;
     const SUBTLE = 0x8c8c8c;   // the one secondary grey (two-tone rule, design-principles #8)
     const DIST = 0x33ccff;
     const CLIMB = 0xff8f1f;
@@ -17,6 +16,9 @@ module Gfx {
     const GOLDEN = 0xff8f1f;
     const DAY = 0xfff3b0;
     const PAST = 0x4a4a4a;
+    const BG_OFF = 0x4a2608;   // the background while off route: brown (a darker one looks black on the Edge)
+    const PAST_OFF = 0x9a8672;   // PAST and SUBTLE on it (the greys would sink into the brown)
+    const SUBTLE_OFF = 0xb8aa9c;
     const MOON = 0xa8c4ff;
     const HEART = 0xff3355;
     const SUNNY = 0xffdd00;
@@ -45,6 +47,18 @@ module Gfx {
     const ICON_MOON = 4;
     const ICON_SIZE = 28;
     const ICON_GAP = 8;
+
+    // The background, the "done" grey and the secondary grey of the draw in progress: black / PAST / SUBTLE, or brown while off route (set by EpField.onUpdate).
+    // Quiet greys are written as `grey + Gfx.bg` (small channels), so they stay visible on both.
+    var bg as Number = BG;
+    var past as Number = PAST;
+    var subtle as Number = SUBTLE;
+
+    function setOff(off as Boolean) as Void {
+        bg = off ? BG_OFF : BG;
+        past = off ? PAST_OFF : PAST;
+        subtle = off ? SUBTLE_OFF : SUBTLE;
+    }
 
     // Draw text whose baseline is at `baseline` (CSS-like placement, see tools/mkfont.py).
     function text(dc as Dc, x as Number, baseline as Number, font as Graphics.FontType, s as String, color as Number,
@@ -123,11 +137,12 @@ module Gfx {
         }
     }
 
-    // Colour c scaled to f/256 (f = 256: unchanged, 0: black). The Edge has no alpha blending: fades are drawn in slices.
+    // Colour c faded towards the background: f/256 of it (f = 256: unchanged, 0: the background). The Edge has no alpha
+    // blending: fades are drawn in slices.
     function dim(c as Number, f as Number) as Number {
-        var r = ((c >> 16) & 0xff) * f / 256;
-        var g = ((c >> 8) & 0xff) * f / 256;
-        var b = (c & 0xff) * f / 256;
+        var r = ((bg >> 16) & 0xff) + ((((c >> 16) & 0xff) - ((bg >> 16) & 0xff)) * f) / 256;
+        var g = ((bg >> 8) & 0xff) + ((((c >> 8) & 0xff) - ((bg >> 8) & 0xff)) * f) / 256;
+        var b = (bg & 0xff) + (((c & 0xff) - (bg & 0xff)) * f) / 256;
         return (r << 16) | (g << 8) | b;
     }
 
@@ -157,7 +172,7 @@ module Gfx {
     }
 
     // One piece of a 30 px strip (SURFACE on Route, GRADE on the climb screen) at x xa, wd wide: black 2 px gap already taken off by
-    // the caller. goesOn: the strip does not end here, so the last 56 px (up to x 456) fade to black in slices (no alpha on the
+    // the caller. goesOn: the strip does not end here, so the last 56 px (up to x 456) fade to the background in slices (no alpha on the
     // Edge). Returns the end of the unfaded part (centre of the number inside = (xa + xe) / 2).
     function stripPiece(dc as Dc, cat as Number, xa as Number, wd as Number, y as Number, goesOn as Boolean) as Number {
         var fadeX = SAFE_R - 56;
@@ -229,22 +244,24 @@ module Gfx {
             dc.drawLine(p(x, 17.3), p(y, 6.7), p(x, 19.1), p(y, 4.9));
         } else {
             dc.fillCircle(p(x, 12.0), p(y, 12.5), 9);
-            dc.setColor(BG, BG);
+            dc.setColor(bg, bg);
             dc.fillCircle(p(x, 17.0), p(y, 8.0), 8);
         }
         dc.setPenWidth(1);
     }
 
-    // "Off route" pill (top right). Drawn last; the layout below never moves. Same gap to the screen edge on the right
-    // and on top (24 px = the pause frame + margin, see design-principles #11): right edge x 456, top y 24; the geometry is shared with every pill (RouteLayout.HDR_*, PILL_*).
-    function offRoute(dc as Dc, w as Number, h as Number, font as Graphics.FontType) as Void {
-        dc.setColor(OFF, BG);
-        var pw = textW(dc, "Off route", font) + 2 * RouteLayout.PILL_PAD;
-        var x = SAFE_R - pw;   // right edge on the safe line
-        // one row higher and taller than HDR_*: the outer edge of the outlined pills (their 2 px line covers y 23..57)
-        dc.fillRoundedRectangle(x, RouteLayout.HDR_TOP - 1, pw, RouteLayout.HDR_H + 1, RouteLayout.PILL_R);
-        // centred: horizontally by the text width (the font adds a trailing advance of ~2 px), vertically: ink 33..47 in 23..57
-        text(dc, x + pw / 2 - 1, RouteLayout.HDR_TOP + RouteLayout.PILL_TEXT - 1, font, "Off route", BG, Graphics.TEXT_JUSTIFY_CENTER);
+    // Off route: the label "OFF ROUTE" (l19, ink y 18..30) centred at the top; with lines a 2 px line runs from each side to 12 px
+    // from the text, and the same line without text at the bottom (y 775..776). The lines are off while the ride is paused: Garmin
+    // draws its amber frame then. The brown background is set by setOff().
+    function offRoute(dc as Dc, font as Graphics.FontType, lines as Boolean) as Void {
+        text(dc, 240, 31, font, "OFF ROUTE", OFF, Graphics.TEXT_JUSTIFY_CENTER);
+        if (lines) {
+            var e = 240 - textW(dc, "OFF ROUTE", font) / 2 - 12;
+            dc.setColor(OFF, bg);
+            dc.fillRectangle(0, 23, e, 2);
+            dc.fillRectangle(480 - e, 23, e, 2);
+            dc.fillRectangle(0, 775, 480, 2);
+        }
     }
 
     // Small-field fallback: one big number (+ small label) in the built-in fonts.

@@ -17,12 +17,12 @@ import Toybox.System;
 // "batt:ok" | "batt:tight" | "batt:empty" | "batt:empty-long" | "batt:charge" | "batt:charge-full" | "batt:measure" | "batt:noroute" | "batt:off": the Daylight
 // battery block in one state each (the ride of route:0.47, "noroute" without a course); the battery input is faked by replaying a
 // synthetic history through the real Battery model. "batt:off" = the "Show battery" setting off.
-// ":nobattery" (Day & ride) after any scenario switches the "Show battery" setting off.
+// ":nobattery" (Day & ride) after any scenario switches the "Show battery" setting off. ":paused" after any scenario shows the paused timer (no Off route lines).
 // "surface-none" (the ride of route:0.47 without surface data: no band, no NEXT 20 KM) | "surface-end" (the last 8 km of the route: the
 // window is cut at the route end) | "surface-off" (the ride of "off": off route, the strip stays at the last on-course position).
 // "surface-short" (route start, many short pieces: A 1.2, R 0.4, A 0.8, G 2.0, U 0.3, T 6.3, A ...).
-// "offstart" (a course is loaded and the rider is off it from the start: the "Off route" pill must show on every screen).
-// "climbs-route" (matched route with climbs: the "10 CLIMBS" pill) | "climbs-on" | "climbs-top" (the top 1.5 km ahead: the GRADE strip ends with a flag) | "climbs-approach" | "climbs-list" | "climbs-list2" (second page) | "climbs-list3" (only three climbs) | "climbs-listnow" (the list while riding climb 5: outlined "now" row) |
+// "offstart" (a course is loaded and the rider is off it from the start: the Off route look must show on every screen).
+// "climbs-route" (matched route with climbs: the tab bar) | "climbs-on" | "climbs-top" (the top 1.5 km ahead: the GRADE strip ends with a flag) | "climbs-approach" | "climbs-list" | "climbs-list2" (second page) | "climbs-list3" (only three climbs) | "climbs-listnow" (the list while riding climb 5: outlined "now" row) |
 // "climbs-next" (the CLIMB tab between climbs: NEXT 4) | "climbs-later" (climb 8 picked in the list, not reached) |
 // "climbs-flat" (a route without climbs: no pill). All at a place in the first half of the route (before the detour).
 // "slow" (the ride of route:0.47 at 14.2 km/h, below the 18.5 average: red note on Day & ride) | "stopped" (0.3 km/h).
@@ -54,6 +54,7 @@ class DemoRide {
     var wideV as Number = 0;
     var windMode as String = "";    // "", "wind", "wind-long", "wind-none", "wind-nohead"
     var hide as String = "";        // optional ":nobattery" at the end of any scenario (setting off)
+    var paused as Boolean = false;  // optional ":paused" at the end of any scenario (timer paused: no Off route lines)
     var noSurface as Boolean = false;   // "surface-none"
     var endMode as Boolean = false;     // "surface-end"
     var offStart as Boolean = false;    // "offstart": a course is loaded, the rider is off it and never was on it
@@ -105,7 +106,7 @@ class DemoRide {
             fixed = 0.3;
             var between = cw.find("climbs-list") == 0 || cw.equals("climbs-next") || cw.equals("climbs-later");
             climbAt = cw.equals("climbs-top") ? 23000 : (((cw.equals("climbs-on") || cw.equals("climbs-listnow")) ? 21200 : (cw.equals("climbs-approach") ? 18700 : (between ? 12000 : 14000))));
-            if (cw.equals("climbs-off")) {   // the list while off route: the yellow pill next to the tab bar
+            if (cw.equals("climbs-off")) {   // the list while off route: the Off route look
                 scenario = "off";
                 climbAt = -1;
             }
@@ -130,6 +131,8 @@ class DemoRide {
         for (var i = 1; i < parts.size(); i++) {
             if (parts[i].equals("nobattery")) {
                 hide += parts[i];
+            } else if (parts[i].equals("paused")) {
+                paused = true;
             }
         }
         if (parts.size() > 1 && windMode.length() == 0 && !label.equals("batt")) {
@@ -281,6 +284,7 @@ class DemoRide {
 
     // Called right before drawing (after the view's own matching): force the "wide" and wind scenario values.
     function post(m as RideModel) as Void {
+        m.paused = paused;
         var worst = windMode.equals("wind-long");
         if (worst) {   // worst case for the status row
             m.wTemp = -12;

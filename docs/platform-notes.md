@@ -50,7 +50,8 @@ foreground web requests, Heart and Daylight stay at 4.2.0).
 - Selecting a course re-creates the data field, so model state is lost: persist what must survive (weather, place) in
   `Application.Storage`.
 - Safe area: Garmin draws its pause frame on all edges and the page-swipe indicator at the bottom over full-screen
-  fields.
+  fields. Measured on a screenshot (Edge 1050, 2026-12-13): the auto-pause frame is `0xffba00`, pixels 2..13 on every side with black
+  outside; the page-swipe indicator is y 774..785 above it.
 
 ## Networking and background
 - Web requests from the device go through Garmin Connect on the phone. Without a Bluetooth link the request fails with

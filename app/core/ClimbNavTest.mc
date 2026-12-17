@@ -42,13 +42,13 @@ function testClimbNavManual(logger as Test.Logger) as Boolean {
     var rc = RouteClimbs.parse(GOLDEN_CLIMBS) as RouteClimbs;
     var n = new ClimbNav();
     n.resolve(rc, 1000, false, false);
-    n.go(ClimbNav.OPEN);
-    Test.assertEqualMessage(n.resolve(rc, 1000, false, false), ClimbNav.LIST, "pill between climbs: the list");
+    n.go(ClimbNav.LIST);
+    Test.assertEqualMessage(n.resolve(rc, 1000, false, false), ClimbNav.LIST, "the middle tab: the list");
     Test.assertEqualMessage(n.resolve(rc, 3000, false, false), ClimbNav.LIST, "stays on the list when a climb comes");
     n.go(ClimbNav.ROUTE);
     n.resolve(rc, 3000, false, false);
-    n.go(ClimbNav.OPEN);
-    Test.assertEqualMessage(n.resolve(rc, 4000, false, false), ClimbNav.CLIMB, "pill on a climb: its screen");
+    n.go(ClimbNav.CLIMB);
+    Test.assertEqualMessage(n.resolve(rc, 4000, false, false), ClimbNav.CLIMB, "the right tab on a climb: its screen");
     Test.assertEqualMessage(n.index, 0, "the climb ridden");
     Test.assertEqualMessage(n.resolve(rc, 8000, false, false), ClimbNav.CLIMB, "by hand: no auto-return");
     Test.assertEqualMessage(n.index, 1, "between climbs: the next one");

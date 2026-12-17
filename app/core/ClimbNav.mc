@@ -4,13 +4,12 @@ import Toybox.Lang;
 // no drawing (docs/spec-climbs.md). The tab bar (ClimbHeader) only calls go() / pick(); everything else stays when it changes.
 // Auto-switch: from APPROACH_M before a climb's start to AFTER_M after its top the CLIMB screen shows by itself, then ROUTE
 // comes back; go(ROUTE) inside that window dismisses it for that climb only. Never automatic off route / before the start.
-// Opened by hand (go(CLIMB) / go(LIST) / go(OPEN)) the screen stays until ROUTE is chosen. CLIMB shows, in this order: the
+// Opened by hand (go(CLIMB) / go(LIST)) the screen stays until ROUTE is chosen. CLIMB shows, in this order: the
 // climb picked in the list, the climb the rider is on (or 300 m from), the next climb, the last one. Memory only (not stored).
 class ClimbNav {
     static const ROUTE = 0;
     static const CLIMB = 1;
     static const LIST = 2;
-    static const OPEN = 3;            // go() only: the Route pill = CLIMB when the rider is on a climb, else LIST
     static const APPROACH_M = 300;
     static const AFTER_M = 200;
     static const ROWS = 4;            // climbs per page of the list
@@ -115,8 +114,8 @@ class ClimbNav {
             picked = -1;
         } else if (target == LIST) {
             want = LIST;
-        } else {   // CLIMB: the current / next climb; OPEN: that, or the list between climbs
-            want = (target == OPEN && _focus < 0) ? LIST : CLIMB;
+        } else {   // CLIMB: the current / next climb
+            want = CLIMB;
             picked = -1;
         }
     }

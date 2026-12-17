@@ -6,9 +6,10 @@ import Toybox.Lang;
 // parts exist only when the matched route has surface data. Pure and device independent (RouteLayoutTest).
 class RouteLayout {
     // ONE box for the graphic of all three Route screens (profile, climbs strip, climb): it never moves when the tabs switch.
-    // The room above is for the pills (y 24..58) and the number over the highest climb.
-    static const PROFILE_TOP = 90;
+    // The room above is for the tab bar (y 45..79) and the number over the highest climb.
+    static const PROFILE_TOP = 98;
     static const PROFILE_H = 242;
+    static const FIELD_TOP = 46;        // first ink of Heart and Day & ride: below the Off route label and line (y 18..30)
     static const STATUS_TOP = 735;      // first ink of the status row (clock + weather)
     static const BAND_GAP = 8;          // profile -> surface band
     static const BAND_H = 10;
@@ -64,23 +65,23 @@ class RouteLayout {
     // [x, y, w, h] of the tap area while no route is matched (the placeholder / checklist): from the top down to the end of
     // the first block.
     static function profileRect() as Array<Number> {
-        return [24, HDR_TOP, 432, lineBase(false) - HDR_TOP] as Array<Number>;
+        return [24, 24, 432, lineBase(false) - 24] as Array<Number>;
     }
 
-    // ---- Climbs screens (docs/spec-climbs.md). Same equal-gap rule (11a) on both.
-    // ONE geometry for every pill and button (rule 8c): the yellow "Off route" pill, "N CLIMBS", the tab bar, UP / DOWN.
-    static const HDR_TOP = 24;          // top y of the header line (24 px from the top, rule 11)
-    static const HDR_H = 34;            // height of every pill
+    // ---- Climbs screens (docs/spec-climbs.md). Same equal-gap rule (11a) on all three.
+    // The tab bar ROUTE | n CLIMBS | #k, always the same on the three Route screens (docs/spec-offroute-bar.md); UP / DOWN are pills.
+    static const HDR_TOP = 45;          // top y of the tab bar: 14 px under the Off route label (ink y 18..30)
+    static const HDR_H = 34;            // height of the bar and of every pill
     static const PILL_X = 24;           // left x (24 px from the edge)
-    static const PILL_W = 132;          // "N CLIMBS" / UP / DOWN
+    static const PILL_W = 132;          // UP / DOWN
     static const PILL_R = 8;            // corner radius
-    static const PILL_PAD = 14;         // inner padding each side of a text-sized pill (the Off route pill)
-    static const PILL_TEXT = 24;        // baseline of the text below the pill top (cap 16 centred in 34, like Gfx.offRoute)
-    static const PILL_TEXT_S = 22;      // the same for l19 (cap 13), the font of every climbs button: equal space above and below
+    static const PILL_TEXT = 24;        // baseline of the tab text (l23, cap 16) below the bar top: centred in 34
+    static const PILL_TEXT_S = 22;      // the same for l19 (cap 13), the font of the pagers: equal space above and below
     static const TAB_INSET = 3;         // the active tab segment sits this far inside the bar
     static const TAB_R = 5;             // ... with this corner radius (PILL_R - TAB_INSET)
-    static const TAB_GAP = 12;          // the tab bar ends at least this far left of the Off route pill
-    static const HIT_PAD = 16;          // tap zones are the buttons grown by this much
+    static const TAB_W = 432;           // the bar, x 24..456
+    static const TAB_SEG = 144;         // its three equal segments
+    static const HIT_PAD = 16;          // pager tap zones are the buttons grown by this much
     static const HEAD_CAP = 15;         // cap height of the column heads (s22)
     static const HEAD_GAP = 16;         // heads baseline -> first row's ink
     static const ROW_H = 70;
@@ -142,24 +143,6 @@ class RouteLayout {
         return x >= bx - HIT_PAD && x < bx + bw + HIT_PAD && y >= by - HIT_PAD && y < by + bh + HIT_PAD;
     }
 
-    // Tap on the header pill (top left).
-    static function pillHit(x as Number, y as Number) as Boolean {
-        return inBox(x, y, PILL_X, HDR_TOP, PILL_W, HDR_H);
-    }
-
-    static const TAB_PAD = 10;          // tab zones are grown vertically by this much (they touch sideways)
-    static const TAB_MIN_W = 72;        // a tab segment is its text + 2 * TAB_SIDE wide, at least this
-    static const TAB_SIDE = 14;
-    // Widths of the three tab segments left to right (ROUTE | n CLIMBS | #k), set by ClimbHeader.draw() from the text widths
-    // (a tap has no Dc). Until the first draw: the minimum.
-    static var tabWs as Array<Number> = [TAB_MIN_W, TAB_MIN_W, TAB_MIN_W] as Array<Number>;
-
-    // Segment width of a tab label of text width tw.
-    static function tabSegW(tw as Number) as Number {
-        var w = tw + 2 * TAB_SIDE;
-        return (w < TAB_MIN_W) ? TAB_MIN_W : w;
-    }
-
     // The tab bar reads left to right: the whole road, all climbs, one climb. Position of a ClimbNav mode in it and back.
     static function tabPos(mode as Number) as Number {
         return (mode == ClimbNav.ROUTE) ? 0 : ((mode == ClimbNav.LIST) ? 1 : 2);
@@ -169,19 +152,13 @@ class RouteLayout {
         return (pos == 0) ? ClimbNav.ROUTE : ((pos == 1) ? ClimbNav.LIST : ClimbNav.CLIMB);
     }
 
-    // Tap on the tab bar: segment position 0 = ROUTE, 1 = n CLIMBS, 2 = #k; -1 = none.
+    // Tap on the tab strip (the whole screen width from the top down to the graphic, split at x 168 and 312): segment position
+    // 0 = ROUTE, 1 = n CLIMBS, 2 = #k; -1 = none.
     static function tabHit(x as Number, y as Number) as Number {
-        if (x < PILL_X || y < HDR_TOP - TAB_PAD || y >= HDR_TOP + HDR_H + TAB_PAD) {
+        if (x < 0 || x >= 480 || y < 0 || y >= PROFILE_TOP) {
             return -1;
         }
-        var e = PILL_X;
-        for (var i = 0; i < 3; i++) {
-            e += tabWs[i];
-            if (x < e) {
-                return i;
-            }
-        }
-        return -1;
+        return (x < PILL_X + TAB_SEG) ? 0 : ((x < PILL_X + 2 * TAB_SEG) ? 1 : 2);
     }
 
     // Row (0-based on the page) at screen y of a table with `rows` rows, -1 = none. A row spans its 70 px pitch (the

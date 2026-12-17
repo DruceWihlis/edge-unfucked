@@ -75,7 +75,7 @@ module SetupScreen {
             dc.fillRoundedRectangle(24, BTN_Y, 432, BTN_H, 16);
             Gfx.text(dc, 240, BTN_Y + BTN_H / 2 + 14, fBtn, "Skip", Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
         }
-        Gfx.text(dc, 240, BTN_Y + BTN_H + 34, fLbl, hint, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, 240, BTN_Y + BTN_H + 34, fLbl, hint, Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Black modules on a white square, centred in the QR area; the quiet zone (4 modules) is part of the white square.
@@ -135,7 +135,7 @@ module SetupScreen {
         }
         var ec = m.errCode;
         if (st == 1 && ec != null) {
-            Gfx.text(dc, 240, 482, fLbl, ec.format("%d") + " error", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, 240, 482, fLbl, ec.format("%d") + " error", Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 }

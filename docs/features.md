@@ -33,7 +33,7 @@ does not blink. A ring instead of an arrow: no heading yet (you have not moved).
 
 <img src="images/route.png" height="400" alt="Route screen">
 
-The yellow <img src="images/swatches/yellow.png" width="24" height="10" alt=""> **Off route** pill (top right) shows on all three screens whenever you are off the course, including on the way to the route start. While the Route field waits for the server (pairing, your GPX) it checks every ~10 s by itself, so a freshly uploaded route should arrive within seconds (not yet verified on a real Edge; Garmin's background check, once every 5 minutes, is the fallback). The checklist says "waiting" / "checking".
+Whenever you are off the course (also on the way to the route start) all three screens turn brown, with a yellow <img src="images/swatches/yellow.png" width="24" height="10" alt=""> **OFF ROUTE** label at the top and thin yellow lines at the top and bottom edge (the lines go away while the ride is paused, when Garmin draws its own frame). While the Route field waits for the server (pairing, your GPX) it checks every ~10 s by itself, so a freshly uploaded route should arrive within seconds (not yet verified on a real Edge; Garmin's background check, once every 5 minutes, is the fallback). The checklist says "waiting" / "checking".
 
 **Settings** (stuck with an old route? Cannot reach the QR because a route is matched?): on the Edge, Connect IQ Data Fields >
 Unf\*cked: Route > **Settings**. **Reset Unf\*cked route data** deletes the stored routes, pairing info and setup
@@ -74,10 +74,10 @@ the strip. Without surface data for the route the band and SURFACE are simply no
 
 ### Climbs
 
-A route with climbs (the server finds them: at least 80 m of gain, 500 m long, 3 % average) gets a small pill in the top left of
-the Route screen, **10 CLIMBS**. Tap it: on a climb (or within 300 m of one) it opens that climb, otherwise the list of all
-climbs. A route without climbs has no pill. Both climb screens have a tab bar, **ROUTE | CLIMB 5 | ALL 10**, the screen you are on filled;
-tap a tab to go there. Between climbs the middle tab says **NEXT 4** (the next climb). From 300 m before a climb until 200 m after its top the climb screen
+A route with climbs (the server finds them: at least 80 m of gain, 500 m long, 3 % average) gets a full-width tab bar at the top of the Route screen, **ROUTE | 10 CLIMBS | #5**, the screen you are on filled (it is the same
+on the climb screen and the list). Tap the strip above the graphic: left = the whole route, middle = the list of all climbs, right =
+one climb (the one you are on, else the next; **#k** names it). A route without climbs has no bar. The wedges of the list have a short slope
+on the right. From 300 m before a climb until 200 m after its top the climb screen
 comes up by itself; a tap on ROUTE sends it away for that climb only. It never switches by itself off route or before the start.
 
 <img src="images/climb.png" height="400" alt="Climb screen"> <img src="images/climbs-list.png" height="400" alt="List of climbs">
