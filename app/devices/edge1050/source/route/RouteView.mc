@@ -863,7 +863,7 @@ class RouteView extends EpField {
         cv.tab = _fL19;
         ClimbHeader.draw(dc, _fLbl, mode, rc, _nav);
         if (mode == ClimbNav.CLIMB) {
-            cv.drawClimb(dc, rc, _nav.index, _m.routePos);
+            cv.drawClimb(dc, rc, _nav.index, _m.routePos, togoK(dc, togoTexts()));   // numbers as big as TO GO / TO CLIMB
             cv.drawGrade(dc, rc, _nav.index, _m.routePos);
         } else {
             cv.drawList(dc, rc, _m.routePos, _m.profile.length(), _nav.first);

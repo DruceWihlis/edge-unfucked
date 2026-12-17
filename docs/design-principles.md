@@ -139,6 +139,8 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     "TO CLIMB": 244..`SAFE_R`); it is centred on the label and shifted into the box, and if still too wide the numeral
     steps down n108 -> n84 -> n72 (`Gfx.valueFit`). Check worst cases with demo `wide:1` ("~69 km" + "~2440 m") and
     `wide:2` ("123 km" + "3450 m").
+    The climb screen (TO TOP / GAIN LEFT, LENGTH / GAIN) is never bigger than TO GO / TO CLIMB at that moment
+    (`RouteView.togoK`), so the numbers do not jump when the tabs switch.
 25. **Off route = brown background + label + lines**, not a pill. On all three full-size screens under the same condition
     (`RideModel.offRoute()`, not on the setup screen or small fields): background `0x4a2608` instead of black (`Gfx.bg`; a darker
     brown looks black on the Edge; the

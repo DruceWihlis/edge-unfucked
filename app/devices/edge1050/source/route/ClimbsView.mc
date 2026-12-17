@@ -31,8 +31,9 @@ class ClimbsView {
         _unit = unit;
     }
 
-    // ---- one climb: i = index, pos = metres on the route
-    function drawClimb(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric) as Void {
+    // ---- one climb: i = index, pos = metres on the route, kMin = numeral size of the Route screen now (0 = big): never bigger
+    // here, so the numbers do not jump when the tabs switch
+    function drawClimb(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric, kMin as Number) as Void {
         var left = rc.gainLeft(i, pos);
         // live = the rider is on it or in its approach / just past the top: TO TOP / GAIN LEFT; otherwise (a climb picked from the
         // list, not reached or done) its LENGTH / GAIN
@@ -43,6 +44,7 @@ class ClimbsView {
         var k1 = Gfx.fitK(dc, Gfx.SAFE_L, 232, fonts, t[0], _unit, "km", _unit, false);
         var k2 = Gfx.fitK(dc, 244, Gfx.SAFE_R, fonts, t[1], _unit, "m", _unit, false);
         var k = (k1 > k2) ? k1 : k2;
+        k = (k < kMin) ? kMin : k;
         var tops = live ? RouteLayout.climbTops(CAPS[k]) : RouteLayout.climbTopsAhead(CAPS[k]);
         _tops = tops;
         _live = live;
