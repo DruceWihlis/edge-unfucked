@@ -3,7 +3,8 @@
 Done so far: climbs on Route (found by the server: list, one screen per climb, opens by itself); Route, Heart and Daylight in the Connect IQ Store; elevation profile through QR
 pairing; surface band + SURFACE strip on Route (server: FOSSGIS Valhalla, Overpass fallback); foreground route polling
 (route within seconds, to be confirmed on a real Edge); three redesigned screens; wind, rain and temperature on every
-screen; Edge battery at the finish on Daylight (setting "Show battery"); [field guide](features.md).
+screen; Edge battery at the finish on Daylight (setting "Show battery"); Daylight v3 with a speed bar and one battery bar;
+[field guide](features.md).
 
 Next:
 

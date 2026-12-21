@@ -15,7 +15,7 @@ import urllib.request
 
 import gpxprofile
 
-VERSION = "0.5.1"
+VERSION = "0.6.0"
 USER_AGENT = "edge-unfucked-route-server/%s (+https://github.com/DruceWihlis/edge-unfucked)" % VERSION
 VALHALLA_URL = "https://valhalla1.openstreetmap.de/trace_attributes"
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
