@@ -283,12 +283,13 @@ module Gfx {
         }
     }
 
-    // Off route label: "OFF ROUTE" (l19, ink y 18..30) in a black pill over the curtain.
+    // Off route label: "OFF ROUTE" (l19, ink y 23..35) in a black pill (y 18..40) over the curtain, both centred on y 29:
+    // the middle between Garmin's pause frame (y 2..13) and the first content (y 45).
     function offLabel(dc as Dc, font as Graphics.FontType) as Void {
         var w = textW(dc, "OFF ROUTE", font) + 28;
         dc.setColor(BG, BG);
-        dc.fillRoundedRectangle(240 - w / 2, 8, w, 30, 15);
-        text(dc, 240, 31, font, "OFF ROUTE", OFF, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.fillRoundedRectangle(240 - w / 2, 18, w, 22, 11);
+        text(dc, 240, 35, font, "OFF ROUTE", OFF, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Small-field fallback: one big number (+ small label) in the built-in fonts.

@@ -148,7 +148,8 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     yellow for y 0..18 and fade out by y 132 in 6 px bands, at the bottom full for y 794..800 and fade out by y 766 in 2 px
     bands (decoration only, so allowed in the page-dot zone). Fade: `(1 - (d - P) / (L - P)) ^ 1.6`, d = distance from the
     edge. The full-bright plateau keeps the stripe tips cut by the screen edge (a fade from the very edge looks rounded).
-    On top, "OFF ROUTE" (l19, yellow, ink y 18..30) in a black pill (y 8..38, text width + 28). The curtain stays while the
+    On top, "OFF ROUTE" (l19, yellow, ink y 23..35) in a black pill (y 18..40, text width + 28): both centred on y 29, the middle
+    between Garmin's pause frame (y 2..13, measured on the Edge) and the first content (y 45), so it sits right in either state. The curtain stays while the
     timer is paused. Nothing moves when the state changes. The Route screen may also say
     "<X> km to route" while the rider rides to the start.
 

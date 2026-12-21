@@ -165,3 +165,5 @@ must not push the pending event back).
   simulator, identical). Pen 6 gives 11 + 11, equal stripes.
 - `tools/sim_shot.sh` default crop (`137 35`) is one pixel low: it loses device row 0 and adds a black row at the bottom. To
   check edge pixels use `CROP="137 34 480 800"` (rows 0 and 799 are then both there).
+- Garmin's pause frame on the Edge 1050 (screenshots 2026-12-21): 12 px wide, at x / y 2..13 from every edge (bottom 786..797),
+  colour 0xffba00; while paused Garmin also dims the whole field to about half brightness (the curtain stays, dimmer).
