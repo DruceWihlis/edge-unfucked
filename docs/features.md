@@ -34,12 +34,11 @@ does not blink. A ring instead of an arrow: no heading yet (you have not moved).
 
 <img src="images/off-route-all.png" width="720" alt="Route, Heart and Daylight while off route">
 
-Off the course, also on the way to its start, all three screens turn **brown** <img src="images/swatches/off-route.png" width="24" height="10" alt=""> with a yellow <img src="images/swatches/yellow.png" width="24" height="10" alt=""> **OFF ROUTE** label at the
-top and a thin yellow line at the top and the bottom. Nothing is covered and nothing moves. Back on the course the screens are
-black again.
+Off the course, also on the way to its start, all three screens get a **warning curtain**: fading yellow <img src="images/swatches/yellow.png" width="24" height="10" alt=""> diagonal stripes at
+the top and a short band of them at the bottom, with an **OFF ROUTE** label at the top. Nothing is covered and nothing
+moves. Back on the course the stripes are gone.
 
 - On Route the profile stays and your position freezes where you left. TO GO and TO CLIMB turn grey with a `~`: estimates.
-- While the ride is paused the yellow lines are hidden, because Garmin draws its own frame there.
 
 ## Route
 

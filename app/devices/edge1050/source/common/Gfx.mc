@@ -1,7 +1,8 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 
-// Colours, text placement by baseline, icons and the Off route label and lines.
+// Colours, text placement by baseline, icons and the Off route curtain and label.
 // All layout coordinates are device pixels (480x800).
 module Gfx {
     const BG = 0x000000;
@@ -16,9 +17,6 @@ module Gfx {
     const GOLDEN = 0xff8f1f;
     const DAY = 0xfff3b0;
     const PAST = 0x4a4a4a;
-    const BG_OFF = 0x4a2608;   // the background while off route: brown (a darker one looks black on the Edge)
-    const PAST_OFF = 0x9a8672;   // PAST and SUBTLE on it (the greys would sink into the brown)
-    const SUBTLE_OFF = 0xb8aa9c;
     const MOON = 0xa8c4ff;
     const HEART = 0xff3355;
     const SUNNY = 0xffdd00;
@@ -47,18 +45,6 @@ module Gfx {
     const ICON_MOON = 4;
     const ICON_SIZE = 28;
     const ICON_GAP = 8;
-
-    // The background, the "done" grey and the secondary grey of the draw in progress: black / PAST / SUBTLE, or brown while off route (set by EpField.onUpdate).
-    // Quiet greys are written as `grey + Gfx.bg` (small channels), so they stay visible on both.
-    var bg as Number = BG;
-    var past as Number = PAST;
-    var subtle as Number = SUBTLE;
-
-    function setOff(off as Boolean) as Void {
-        bg = off ? BG_OFF : BG;
-        past = off ? PAST_OFF : PAST;
-        subtle = off ? SUBTLE_OFF : SUBTLE;
-    }
 
     // Draw text whose baseline is at `baseline` (CSS-like placement, see tools/mkfont.py).
     function text(dc as Dc, x as Number, baseline as Number, font as Graphics.FontType, s as String, color as Number,
@@ -137,12 +123,12 @@ module Gfx {
         }
     }
 
-    // Colour c faded towards the background: f/256 of it (f = 256: unchanged, 0: the background). The Edge has no alpha
-    // blending: fades are drawn in slices.
+    // Colour c faded towards black: f/256 of it (f = 256: unchanged, 0: black). The Edge has no alpha blending: fades are
+    // drawn in slices.
     function dim(c as Number, f as Number) as Number {
-        var r = ((bg >> 16) & 0xff) + ((((c >> 16) & 0xff) - ((bg >> 16) & 0xff)) * f) / 256;
-        var g = ((bg >> 8) & 0xff) + ((((c >> 8) & 0xff) - ((bg >> 8) & 0xff)) * f) / 256;
-        var b = (bg & 0xff) + (((c & 0xff) - (bg & 0xff)) * f) / 256;
+        var r = (((c >> 16) & 0xff) * f) / 256;
+        var g = (((c >> 8) & 0xff) * f) / 256;
+        var b = ((c & 0xff) * f) / 256;
         return (r << 16) | (g << 8) | b;
     }
 
@@ -251,24 +237,58 @@ module Gfx {
             dc.drawLine(p(x, 17.3), p(y, 6.7), p(x, 19.1), p(y, 4.9));
         } else {
             dc.fillCircle(p(x, 12.0), p(y, 12.5), 9);
-            dc.setColor(bg, bg);
+            dc.setColor(BG, BG);
             dc.fillCircle(p(x, 17.0), p(y, 8.0), 8);
         }
         dc.setPenWidth(1);
     }
 
-    // Off route: the label "OFF ROUTE" (l19, ink y 18..30) centred at the top; with lines a 2 px line runs from each side to 12 px
-    // from the text, and the same line without text at the bottom (y 775..776). The lines are off while the ride is paused: Garmin
-    // draws its amber frame then. The brown background is set by setOff().
-    function offRoute(dc as Dc, font as Graphics.FontType, lines as Boolean) as Void {
-        text(dc, 240, 31, font, "OFF ROUTE", OFF, Graphics.TEXT_JUSTIFY_CENTER);
-        if (lines) {
-            var e = 240 - textW(dc, "OFF ROUTE", font) / 2 - 12;
-            dc.setColor(OFF, bg);
-            dc.fillRectangle(0, 23, e, 2);
-            dc.fillRectangle(480 - e, 23, e, 2);
-            dc.fillRectangle(0, 775, 480, 2);
+    // Off route: the warning curtain, 45 deg yellow stripes fading in from the top (a short one from the bottom) over the
+    // black background (docs/design-principles.md rule 25). Draw it right after the clear, under all content.
+    function offCurtain(dc as Dc) as Void {
+        dc.setPenWidth(6);
+        // top: a full-bright plateau, then 6 px bands (the stripe tips must be cut by the edge at full yellow)
+        curtainBand(dc, 0, 18, 0, 132, 18);
+        for (var d = 18; d < 132; d += 6) {
+            curtainBand(dc, d, 6, d, 132, 18);
         }
+        // bottom: the same in 2 px bands, d = distance from y 800
+        curtainBand(dc, 794, 6, 0, 34, 6);
+        for (var d = 6; d < 34; d += 2) {
+            curtainBand(dc, 800 - d - 2, 2, d, 34, 6);
+        }
+        dc.clearClip();
+        dc.setPenWidth(1);
+    }
+
+    // The stripes (centre lines x + y = k * 22) inside rows y..y+h, coloured for distance d from the screen edge:
+    // full up to `plateau`, gone at `len`. Lines overshoot the band so their caps stay outside the clip.
+    function curtainBand(dc as Dc, y as Number, h as Number, d as Number, len as Number, plateau as Number) as Void {
+        var t = 1.0;
+        if (d >= plateau) {
+            t = Math.pow(1.0 - (d - plateau).toFloat() / (len - plateau), 1.6).toFloat();
+        }
+        var r = (((OFF >> 16) & 0xff) * t + 0.5).toNumber();
+        var g = (((OFF >> 8) & 0xff) * t + 0.5).toNumber();
+        var b = ((OFF & 0xff) * t + 0.5).toNumber();
+        if (r < 0x0c && g < 0x0c && b < 0x0c) {
+            return;
+        }
+        dc.setClip(0, y, 480, h);
+        dc.setColor((r << 16) | (g << 8) | b, BG);
+        var y0 = y - 8;
+        var y1 = y + h + 8;
+        for (var c = (y + 16) / 22 * 22; c <= 480 + y + h + 5; c += 22) {
+            dc.drawLine(c - y0, y0, c - y1, y1);
+        }
+    }
+
+    // Off route label: "OFF ROUTE" (l19, ink y 18..30) in a black pill over the curtain.
+    function offLabel(dc as Dc, font as Graphics.FontType) as Void {
+        var w = textW(dc, "OFF ROUTE", font) + 28;
+        dc.setColor(BG, BG);
+        dc.fillRoundedRectangle(240 - w / 2, 8, w, 30, 15);
+        text(dc, 240, 31, font, "OFF ROUTE", OFF, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Small-field fallback: one big number (+ small label) in the built-in fonts.

@@ -82,7 +82,7 @@ Big numbers. Black background. Colour only when it means something. Readable at 
 </tr>
 </table>
 
-Off the route every screen turns brown. No beeping, nothing covered, nothing moves.
+Off the route every screen gets yellow warning stripes. No beeping, nothing covered, nothing moves.
 
 What every number, colour and arrow means: [field guide](docs/features.md).
 

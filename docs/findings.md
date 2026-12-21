@@ -156,3 +156,12 @@ must not push the pending event back).
 - The full-screen layout is the v0.3.0 screen (`DaylightFull`), moved 4 px down: a now / finish tick near 12:00 reached y 42,
   11 px under the Off route label (rule 25 wants 14). The arc itself (top y 52) was never in the way.
 - Its fonts (n120, t52) live only while it shows; the block fonts (t60, n40, l17) are released then, and back again.
+
+## Off route warning curtain (2026-12-21)
+- Drawn directly (no BufferedBitmap): per band `setClip` + pen 6 `drawLine` for only the lines that cross it; lines overshoot the
+  band by 8 px so their caps stay outside the clip. Per update: 31 bands (bands dimmer than 0x0c are skipped), 699 `drawLine`
+  calls, only while off route. Update time was not measured on the device.
+- Pen width on a 45° line is wider than the canvas model: pen 7 gave 13 px yellow + 9 px black per 22 px row on the Edge (and the
+  simulator, identical). Pen 6 gives 11 + 11, equal stripes.
+- `tools/sim_shot.sh` default crop (`137 35`) is one pixel low: it loses device row 0 and adds a black row at the bottom. To
+  check edge pixels use `CROP="137 34 480 800"` (rows 0 and 799 are then both there).

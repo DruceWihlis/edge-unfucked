@@ -61,7 +61,7 @@ class HeartView extends EpField {
             Gfx.text(dc, 456, t + 95, _fZone, "Z" + (cur + 1).format("%d"), zc, Graphics.TEXT_JUSTIFY_RIGHT);
             Gfx.text(dc, 456, t + 121, _fLbl, Zones.NAMES[cur], zc, Graphics.TEXT_JUSTIFY_RIGHT);
         }
-        Gfx.text(dc, 24, t + 158, _fSub, Zones.hrNote(_m.hrAvg(), _m.hrMax), Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, t + 158, _fSub, Zones.hrNote(_m.hrAvg(), _m.hrMax), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     // ---- sparkline 432x90 at (24, top): whole ride, coloured by zone, white dot at the end
@@ -79,7 +79,7 @@ class HeartView extends EpField {
             return;
         }
         dc.setPenWidth(2);
-        dc.setColor(0x222222 + Gfx.bg, Gfx.bg);
+        dc.setColor(0x222222, Gfx.BG);
         for (var z = 0; z <= 5; z++) {   // the zone limits, also the lower and upper edge of the box
             var y = sy(b[z], lo, span, top);
             dc.drawLine(24, y, 456, y);
@@ -123,7 +123,7 @@ class HeartView extends EpField {
             var top = t + 25 + 40 * r;
             var zc = Zones.COLORS[z];
             Gfx.text(dc, 24, top + 8 + 23, _fLbl, "Z" + (z + 1).format("%d"), zc, Graphics.TEXT_JUSTIFY_LEFT);
-            dc.setColor(0x161616 + Gfx.bg, Gfx.bg);
+            dc.setColor(0x161616, Gfx.BG);
             dc.fillRoundedRectangle(88, top + 9, 264, 26, 5);
             var bw = (zt[z] * 264.0 / longest + 0.5).toNumber();
             bw = (bw < 4) ? 4 : bw;
@@ -143,8 +143,8 @@ class HeartView extends EpField {
     private function drawVerdict(dc as Dc, t as Number) as Void {
         var k = Zones.verdictKind(_m.zoneMs, _m.surges, _m.timerMs);
         Gfx.text(dc, 24, t + 16, _fLbl, "SO FAR THIS IS", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 24, t + 70, _fVerdict, Zones.verdictName(k), (k == Zones.V_NONE) ? 0x666666 + Gfx.bg : Gfx.FG,
+        Gfx.text(dc, 24, t + 70, _fVerdict, Zones.verdictName(k), (k == Zones.V_NONE) ? 0x666666 : Gfx.FG,
                  Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 24, t + 102, _fSub, Zones.verdictWhy(k, _m.surges), Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, t + 102, _fSub, Zones.verdictWhy(k, _m.surges), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
     }
 }

@@ -9,7 +9,7 @@ import Toybox.Weather;
 import Toybox.WatchUi;
 
 // Base of the three full-screen Edge Unfucked fields: feeds RideModel from Activity.Info once per second, clears the
-// screen (brown while off route), calls the screen's drawScreen() (480x800) and then the Off route label and lines. Smaller fields get a
+// screen, draws the Off route curtain under and the label over the screen's drawScreen() (480x800). Smaller fields get a
 // one-number fallback. Subclasses load their fonts in loadFonts() and draw in drawScreen().
 class EpField extends WatchUi.DataField {
     protected var _m as RideModel = new RideModel();
@@ -78,8 +78,6 @@ class EpField extends WatchUi.DataField {
         _m.speed = info.currentSpeed;
         _m.maxSpeed = info.maxSpeed;
         _m.offDist = info.offCourseDistance;
-        var ts = info.timerState;
-        _m.paused = ts == Activity.TIMER_STATE_PAUSED || ts == Activity.TIMER_STATE_STOPPED;
         _m.destName = info.nameOfDestination;
         _m.update(timer != null ? timer : 0, elapsed != null ? elapsed : 0,
                   dist != null ? dist : 0, asc != null ? asc : 0, info.distanceToDestination,
@@ -172,8 +170,7 @@ class EpField extends WatchUi.DataField {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var small = demoSmall() || w < 470 || h < 790;
-        Gfx.setOff(!small && !overlayShown() && _m.offRoute());   // the colours of this draw, before anything is painted
-        dc.setColor(Gfx.FG, Gfx.bg);
+        dc.setColor(Gfx.FG, Gfx.BG);
         dc.clear();
         if (demoSmall()) {
             w = 480;
@@ -189,11 +186,14 @@ class EpField extends WatchUi.DataField {
             _fontsLoaded = true;
         }
         demoPost();
+        if (!overlayShown() && _m.offRoute()) {
+            Gfx.offCurtain(dc);
+        }
         drawScreen(dc);
         if (!overlayShown()) {
             drawStatus(dc);
             if (_m.offRoute()) {
-                Gfx.offRoute(dc, _fL19, !_m.paused);
+                Gfx.offLabel(dc, _fL19);
             }
         }
         afterDraw();
@@ -211,7 +211,7 @@ class EpField extends WatchUi.DataField {
         Gfx.text(dc, Gfx.SAFE_L, y, _fClock, Fmt.hm(_m.nowHours), Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
         var t = _m.wTemp;
         if (t == null) {
-            Gfx.text(dc, Gfx.SAFE_R, y, _fClock, "--°", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, Gfx.SAFE_R, y, _fClock, "--°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             return;
         }
         var stack = false;
@@ -238,10 +238,10 @@ class EpField extends WatchUi.DataField {
         var hi = _m.wHi;
         if (lo != null && hi != null) {
             if (stack) {
-                Gfx.text(dc, px[X_RANGE], y - 16, _fCol, hi.format("%d") + "°", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
-                Gfx.text(dc, px[X_RANGE], y + 1, _fCol, lo.format("%d") + "°", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+                Gfx.text(dc, px[X_RANGE], y - 16, _fCol, hi.format("%d") + "°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+                Gfx.text(dc, px[X_RANGE], y + 1, _fCol, lo.format("%d") + "°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             } else {
-                Gfx.text(dc, px[X_RANGE], y, _fRange, rangeText(lo, hi), Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+                Gfx.text(dc, px[X_RANGE], y, _fRange, rangeText(lo, hi), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             }
         }
         Gfx.text(dc, px[X_TEMP], y, f, t.format("%d") + "°", Gfx.FG, Graphics.TEXT_JUSTIFY_RIGHT);

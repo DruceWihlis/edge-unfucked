@@ -16,11 +16,11 @@ module StepsScreen {
         for (var row = 0; row < 3; row++) {
             var st = Steps.rowState(row, cur);
             var cy = TOP + dy + row * PITCH;
-            var dot = Gfx.past;
-            var tc = Gfx.past;
+            var dot = Gfx.PAST;
+            var tc = Gfx.PAST;
             if (st == Steps.ROW_DONE) {
                 dot = Gfx.DIST;
-                tc = Gfx.subtle;
+                tc = Gfx.SUBTLE;
             } else if (st == Steps.ROW_CUR) {
                 dot = Gfx.FG;
                 tc = Gfx.FG;
@@ -36,7 +36,7 @@ module StepsScreen {
             Gfx.text(dc, TEXT_X, cy + 8, font, Steps.rowName(row), tc, Graphics.TEXT_JUSTIFY_LEFT);
             var r = Steps.rightText(row, st, c);
             if (r.length() > 0) {
-                Gfx.text(dc, Gfx.SAFE_R, cy + 8, font, r, Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+                Gfx.text(dc, Gfx.SAFE_R, cy + 8, font, r, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             }
         }
     }

@@ -31,7 +31,6 @@ class RideModel {
     var dtdSeen as Numeric or Null = null;       // distanceToDestination exactly as reported (for the log)
     var offDist as Numeric or Null = null;       // offCourseDistance, m (null = no course)
     var destName as String or Null = null;       // nameOfDestination
-    var paused as Boolean = false;               // the timer is paused or stopped (Garmin draws its amber / red frame)
     var posLat as Float or Null = null;          // rider position, degrees
     var posLon as Float or Null = null;
     // Position on the MATCHED route (set by the route view): metres along it; before the rider first reached the course
@@ -338,7 +337,7 @@ class RideModel {
         return (g < 0.0) ? 0.0 : ((g > 1.0) ? 1.0 : g);
     }
 
-    // Show the "Off route" look (brown background, label, lines): the rider left the course after being on it (approx), or a course is loaded and the Edge
+    // Show the "Off route" look (warning curtain and label): the rider left the course after being on it (approx), or a course is loaded and the Edge
     // reports him more than LEAVE_OFF from it (the field may have started while he was already off it, so approx never
     // became true) -- on every screen alike (the Route screen may also say "<X> km to route").
     function offRoute() as Boolean {

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Off route: stripe ends</title>
+<style>
+  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 40px 0 4px; border-top: 1px solid #333; padding-top: 18px; }
+  h2 small { color: #777; font-weight: normal; font-size: 14px; margin-left: 8px; }
+  p { color: #999; margin: 0 0 10px; max-width: 1100px; }
+  ul { color: #999; margin: 0 0 14px; padding-left: 20px; max-width: 1100px; }
+  li.plus::marker { content: "+  "; color: #4c4; }
+  li.minus::marker { content: "–  "; color: #e55; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  canvas { width: 288px; height: 480px; border-radius: 0; outline: 1px solid #333; display: block; }
+  body.big canvas { width: 480px; height: 800px; }
+  .bar { position: sticky; top: 0; background: #1b1b1d; padding: 10px 0; z-index: 2; border-bottom: 1px solid #333; }
+  .bar label { margin-right: 18px; cursor: pointer; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 9px; background: #333; color: #bbb; margin-left: 6px; }
+</style>
+</head>
+<body class="big">
+<h1>Off route curtain: stripe ends</h1>
+<p>Real simulator screenshots (Route, Heart, Day &amp; ride) with each off-route treatment painted under / around them.
+Rules kept in every idea: the signal lives in the same place on all three screens, nothing moves when the state changes,
+no text in Garmin's 24 px side band or below y 768, and it must survive Garmin's amber / red pause frame (toggle it below).</p>
+<div class="bar">
+  <label><input type="radio" name="frame" value="none" checked> no pause frame</label>
+  <label><input type="radio" name="frame" value="#ffa000"> auto-pause frame (amber)</label>
+  <label><input type="radio" name="frame" value="#ff2020"> pause frame (red)</label>
+  <label><input type="checkbox" id="big" checked> 1:1 size</label>
+</div>
+<div id="v"></div>
+
+<script>
+const YEL = '#ffc21a', BROWN = '#4a2608', W = 480, H = 800;
+const SHOTS = ['../images/route.png', '../images/heart.png', '../images/daylight.png'];
+
+function hatch(c, x, y, w, h, color, stripe, pitch) {
+  // stripes anchored to the screen (x + y = k * pitch), so slices and bands line up
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  c.strokeStyle = color; c.lineWidth = stripe;
+  for (let k = 0; k < W + H + pitch; k += pitch) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k - H, H); c.stroke(); }
+  c.restore();
+}
+function fill(c, x, y, w, h, color) { c.fillStyle = color; c.fillRect(x, y, w, h); }
+function text(c, s, x, y, color, size = 19, font = 'B', align = 'center') {
+  c.font = `${size}px ${font}`; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillText(s, x, y);
+}
+function textW(c, s, size = 19, font = 'B') { c.font = `${size}px ${font}`; return c.measureText(s).width; }
+function rrect(c, x, y, w, h, r, color, corners = [r, r, r, r]) {
+  c.beginPath(); c.roundRect(x, y, w, h, corners); c.fillStyle = color; c.fill();
+}
+// a stripe colour between bg and yellow, t in 0..1
+function mix(t, a = [0, 0, 0], b = [255, 194, 26]) {
+  const m = a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  return `rgb(${m.join(',')})`;
+}
+
+// Each idea: under(c) paints the background (the screenshot is added on top with "lighten"),
+// over(c) paints the chrome on top of the screenshot.
+
+// fading stripes from one edge: d = distance from the edge, t = maxT * (1 - d / L) ^ pw, in bands of `band` px
+function curtain(c, edge, L, pw, maxT = 1, band = 6, P = 0) {
+  if (P > 0) hatch(c, 0, edge === 'top' ? 0 : H - P, W, P, mix(maxT), 7, 22);
+  for (let d = P; d < L; d += band) {
+    const t = maxT * Math.pow(1 - (d - P) / (L - P), pw);
+    const y = edge === 'top' ? d : H - d - band;
+    hatch(c, 0, y, W, band, mix(t), 7, 22);
+  }
+}
+const topC = c => curtain(c, 'top', 132, 1.6);
+const pill = c => { const tw = textW(c, 'OFF ROUTE', 21); rrect(c, 240 - tw / 2 - 14, 5, tw + 28, 30, 15, '#000'); text(c, 'OFF ROUTE', 240, 28, YEL, 21); };
+
+const IDEAS = [
+  { title: 'D as you saw it (rounded mockup corners)', tag: 'before', round: true,
+    text: 'The mockup frame had rounded corners, so every stripe in a corner got cut by an arc.',
+    plus: [], minus: ['Stripes end in a curve in all four corners'],
+    under: c => { topC(c); curtain(c, 'bottom', 34, 1.6, 1, 2); }, over: pill },
+  { title: 'D on a square screen (like the Edge)', tag: 'real shape',
+    text: 'The Edge screen is a plain rectangle: every stripe runs straight off the top / bottom / side edge, no tips.',
+    plus: ['Stripes simply leave the screen'], minus: [],
+    under: c => { topC(c); curtain(c, 'bottom', 34, 1.6, 1, 2); }, over: pill },
+  { title: 'D square + top fade in fine 2 px steps', tag: 'smoothest',
+    text: 'Same, but the top also fades in 2 px steps (like the bottom), so the stripes melt away instead of ending in steps.',
+    plus: ['No stepped stripe ends anywhere', 'Top and bottom made the same way'], minus: ['~3x more draw calls on the Edge (check speed)'],
+    under: c => { curtain(c, 'top', 132, 1.6, 1, 2); curtain(c, 'bottom', 34, 1.6, 1, 2); }, over: pill },
+  { title: 'Full-bright edge, then fade (going to the Edge)', tag: 'new',
+    text: 'The first 18 px at the top (6 px at the bottom) stay full yellow, the fade starts after that. Every stripe hits the screen ' +
+          'edge at full brightness, so it reads as cut by the edge, not as a rounded tip. Top in 6 px steps, bottom in 2 px: no extra draw cost.',
+    plus: ['No rounded-looking tips', 'Same cost as before'], minus: [],
+    under: c => { curtain(c, 'top', 132, 1.6, 1, 6, 18); curtain(c, 'bottom', 34, 1.6, 1, 2, 6); }, over: pill },
+];
+
+const imgs = SHOTS.map(src => { const i = new Image(); i.src = src; return i; });
+let frame = 'none';
+
+function paint(cv, idea, img) {
+  const c = cv.getContext('2d');
+  c.globalCompositeOperation = 'source-over'; fill(c, 0, 0, W, H, '#000');
+  idea.under(c);
+  c.globalCompositeOperation = 'lighten'; c.drawImage(img, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  idea.over(c);
+  if (frame !== 'none') { c.strokeStyle = frame; c.lineWidth = 16; c.strokeRect(0, 0, W, H); }
+}
+
+function build() {
+  const root = document.getElementById('v'); root.innerHTML = '';
+  for (const idea of IDEAS) {
+    const h = document.createElement('h2'); h.innerHTML = `${idea.title} <span class="tag">${idea.tag}</span>`; root.append(h);
+    const p = document.createElement('p'); p.textContent = idea.text; root.append(p);
+    const ul = document.createElement('ul');
+    for (const s of idea.plus) { const li = document.createElement('li'); li.className = 'plus'; li.textContent = s; ul.append(li); }
+    for (const s of idea.minus) { const li = document.createElement('li'); li.className = 'minus'; li.textContent = s; ul.append(li); }
+    root.append(ul);
+    const row = document.createElement('div'); row.className = 'row'; root.append(row);
+    imgs.forEach(img => { const cv = document.createElement('canvas'); if (idea.round) cv.style.borderRadius = '12px'; cv.width = W; cv.height = H; row.append(cv); paint(cv, idea, img); });
+  }
+}
+
+document.querySelectorAll('input[name=frame]').forEach(r => r.onchange = () => { frame = r.value; build(); });
+document.getElementById('big').onchange = e => document.body.classList.toggle('big', e.target.checked);
+Promise.all([document.fonts.load('21px B'), ...imgs.map(i => i.decode())]).then(build, build);
+</script>
+</body>
+</html>

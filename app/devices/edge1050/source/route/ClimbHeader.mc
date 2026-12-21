@@ -10,11 +10,11 @@ module ClimbHeader {
                     on as Boolean) as Void {
         var w = RouteLayout.PILL_W;
         var h = RouteLayout.HDR_H;
-        var line = on ? Gfx.subtle : Gfx.OFF_LINE + Gfx.bg;
-        var col = on ? Gfx.LABEL : Gfx.OFF_TEXT + Gfx.bg;
-        dc.setColor(Gfx.bg, Gfx.bg);
+        var line = on ? Gfx.SUBTLE : Gfx.OFF_LINE;
+        var col = on ? Gfx.LABEL : Gfx.OFF_TEXT;
+        dc.setColor(Gfx.BG, Gfx.BG);
         dc.fillRoundedRectangle(x, y, w, h, RouteLayout.PILL_R);   // background inside: the pill may sit on the profile
-        dc.setColor(line, Gfx.bg);
+        dc.setColor(line, Gfx.BG);
         dc.setPenWidth(2);
         dc.drawRoundedRectangle(x, y, w, h, RouteLayout.PILL_R);
         dc.setPenWidth(1);
@@ -41,9 +41,9 @@ module ClimbHeader {
         var x0 = RouteLayout.PILL_X;
         var y = RouteLayout.HDR_TOP;
         var h = RouteLayout.HDR_H;
-        dc.setColor(Gfx.bg, Gfx.bg);
+        dc.setColor(Gfx.BG, Gfx.BG);
         dc.fillRoundedRectangle(x0, y, RouteLayout.TAB_W, h, RouteLayout.PILL_R);
-        dc.setColor(Gfx.subtle, Gfx.bg);
+        dc.setColor(Gfx.SUBTLE, Gfx.BG);
         dc.setPenWidth(2);
         dc.drawRoundedRectangle(x0, y, RouteLayout.TAB_W, h, RouteLayout.PILL_R);
         dc.setPenWidth(1);
@@ -51,7 +51,7 @@ module ClimbHeader {
         for (var i = 0; i < 3; i++) {
             var sx = x0 + i * RouteLayout.TAB_SEG;
             if (i == cur) {
-                dc.setColor(Gfx.LABEL, Gfx.bg);
+                dc.setColor(Gfx.LABEL, Gfx.BG);
                 dc.fillRoundedRectangle(sx + RouteLayout.TAB_INSET, y + RouteLayout.TAB_INSET, RouteLayout.TAB_SEG - 2 * RouteLayout.TAB_INSET,
                                         h - 2 * RouteLayout.TAB_INSET - 1, RouteLayout.TAB_R);   // -1: the 2 px outline sits half a pixel high, so the fill keeps 2 px to it on both sides
             }

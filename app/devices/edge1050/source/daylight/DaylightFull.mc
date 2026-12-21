@@ -49,7 +49,7 @@ class DaylightFull {
     private function tick(dc as Dc, t as Float, color as Number) as Void {
         var r1 = R - 20;
         var r2 = R + 20;
-        dc.setColor(Gfx.bg, Gfx.bg);
+        dc.setColor(Gfx.BG, Gfx.BG);
         dc.setPenWidth(9);
         dc.drawLine(px(t, r1), py(t, r1), px(t, r2), py(t, r2));
         dc.setColor(color, Gfx.BG);
@@ -75,7 +75,7 @@ class DaylightFull {
                 arc(dc, t[i], t[i + 1], col[i]);
             }
         } else {
-            arc(dc, 0.0, 24.0, 0x222222 + Gfx.bg);
+            arc(dc, 0.0, 24.0, 0x222222);
         }
         dc.setPenWidth(1);
         tick(dc, nowH, Gfx.FG);
@@ -116,9 +116,9 @@ class DaylightFull {
         }
         for (var i = 0; i < 4; i++) {
             var top = 288 + DY + i * 55;
-            var tc = (sun.valid && ev[i] < nowH) ? Gfx.subtle : Gfx.FG;
+            var tc = (sun.valid && ev[i] < nowH) ? Gfx.SUBTLE : Gfx.FG;
             if (i == next) {
-                dc.setColor(0x222222 + Gfx.bg, Gfx.bg);
+                dc.setColor(0x222222, Gfx.BG);
                 dc.fillRoundedRectangle(10, top, 460, 52, 10);
             }
             dc.setColor(chip[i], Gfx.BG);

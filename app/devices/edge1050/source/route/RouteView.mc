@@ -902,7 +902,7 @@ class RouteView extends EpField {
     // Plain progress bar in the profile area (no profile of this course).
     private function drawBar(dc as Dc, pct as Float) as Void {
         var y = barY();
-        dc.setColor(Gfx.past, Gfx.BG);
+        dc.setColor(Gfx.PAST, Gfx.BG);
         dc.fillRoundedRectangle(24, y, 432, 10, 5);
         dc.setColor(Gfx.FG, Gfx.BG);
         var w = (432 * pct).toNumber();
@@ -918,7 +918,7 @@ class RouteView extends EpField {
             return;
         }
         if (v == Steps.VIEW_ADD) {   // the one thing shown: a grey tap line, the same words wherever a tap opens the QR
-            Gfx.text(dc, 240, mid + 11, _fLbl, "Tap to add elevation & surface", Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, 240, mid + 11, _fLbl, "Tap to add elevation & surface", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 
@@ -945,7 +945,7 @@ class RouteView extends EpField {
             if (partial) {
                 pts.add([mk[0], y0 + mk[1]] as Graphics.Point2D);
             }
-            fillSpan(dc, y0 + h, pts, Gfx.past);
+            fillSpan(dc, y0 + h, pts, Gfx.PAST);
         }
         var i = k;
         var start = (partial ? [mk[0], y0 + mk[1]] : [sh.xs[k], y0 + sh.ys[k]]) as Graphics.Point2D;
@@ -1035,8 +1035,8 @@ class RouteView extends EpField {
         Gfx.iconLabel(dc, cl, top - 3, _fLbl, Gfx.ICON_FLAG, "TO GO", Gfx.DIST, Graphics.TEXT_JUSTIFY_CENTER);
         Gfx.iconLabel(dc, cr, top - 3, _fLbl, Gfx.ICON_MOUNTAIN, "TO CLIMB", Gfx.CLIMB, Graphics.TEXT_JUSTIFY_CENTER);
         var approx = _m.estimate();
-        var c = approx ? Gfx.subtle : Gfx.FG;
-        var uc = approx ? Gfx.subtle : Gfx.LABEL;
+        var c = approx ? Gfx.SUBTLE : Gfx.FG;
+        var uc = approx ? Gfx.SUBTLE : Gfx.LABEL;
         var rem = _m.remaining;
         var asc = _m.ascentRemaining;
         var fonts = [_fBig, _fMid, _fTime] as Array<Graphics.FontType>;
@@ -1045,8 +1045,8 @@ class RouteView extends EpField {
                      approx && rem != null);
         Gfx.valueFit(dc, cr, 244, Gfx.SAFE_R, base, fonts[k], CAPS[k], t[1], _fUnit, asc != null ? "m" : null, _fUnit, c, uc,
                      approx && asc != null);
-        Gfx.text(dc, cl, base + 33, _fSub, Fmt.km1(_m.done) + " km ridden", Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, cr, base + 33, _fSub, _m.ascentDone.toNumber().format("%d") + " m climbed", Gfx.subtle,
+        Gfx.text(dc, cl, base + 33, _fSub, Fmt.km1(_m.done) + " km ridden", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, cr, base + 33, _fSub, _m.ascentDone.toNumber().format("%d") + " m climbed", Gfx.SUBTLE,
                  Graphics.TEXT_JUSTIFY_CENTER);
     }
 
@@ -1092,7 +1092,7 @@ class RouteView extends EpField {
             }
             var nm = Surface.NAMES[cat];   // the name at the left of its piece, only if it fits in the piece with >= 10 px to spare (names never touch)
             if (Gfx.textW(dc, nm, _fSub) <= xb - xa - 10) {
-                Gfx.text(dc, xa, y0 + 58, _fSub, nm, Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
+                Gfx.text(dc, xa, y0 + 58, _fSub, nm, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
             }
             if (!goesOn && last && w[1] < Surface.WINDOW) {   // the route ends here: the finish flag
                 var fx = xb + 6;
@@ -1107,10 +1107,10 @@ class RouteView extends EpField {
         var left = _m.timeLeftText();
         var rs = 456;
         if (left != null) {
-            Gfx.text(dc, 456, base, _fSub, left, Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, 456, base, _fSub, left, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             rs -= Gfx.textW(dc, left, _fSub);
         }
-        Gfx.text(dc, 24, base, _fSub, txt, Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, base, _fSub, txt, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         if (_cur != null) {
             drawMinMax(dc, 24 + Gfx.textW(dc, txt, _fSub), rs, base);
         }
@@ -1134,13 +1134,13 @@ class RouteView extends EpField {
             return;
         }
         var t = MinMax.TRI;
-        dc.setColor(Gfx.subtle, Gfx.BG);
+        dc.setColor(Gfx.SUBTLE, Gfx.BG);
         dc.fillPolygon([[x + t / 2, base - 14], [x + t, base - 2], [x, base - 2]] as Array<Graphics.Point2D>);
         x += t + MinMax.GAP_TRI;
-        Gfx.text(dc, x, base, _fSub, sHi, Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, x, base, _fSub, sHi, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         x += wHi + MinMax.GAP_MID;
-        dc.setColor(Gfx.subtle, Gfx.BG);
+        dc.setColor(Gfx.SUBTLE, Gfx.BG);
         dc.fillPolygon([[x + t / 2, base - 1], [x + t, base - 13], [x, base - 13]] as Array<Graphics.Point2D>);
-        Gfx.text(dc, x + t + MinMax.GAP_TRI, base, _fSub, sLo, Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, x + t + MinMax.GAP_TRI, base, _fSub, sLo, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
     }
 }

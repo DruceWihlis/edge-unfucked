@@ -17,7 +17,7 @@ import Toybox.System;
 // "batt:ok" | "batt:tight" | "batt:empty" | "batt:empty-long" | "batt:charge" | "batt:charge-full" | "batt:measure" | "batt:noroute" | "batt:off": the Daylight
 // battery block in one state each (the ride of route:0.47, "noroute" without a course); the battery input is faked by replaying a
 // synthetic history through the real Battery model. "batt:off" = the "Show battery" setting off.
-// ":nospeed", ":noride", ":nobattery" (Daylight, combinable) after any scenario switch "Show speed" / "Show riding time" / "Show battery" off. ":paused" after any scenario shows the paused timer (no Off route lines).
+// ":nospeed", ":noride", ":nobattery" (Daylight, combinable) after any scenario switch "Show speed" / "Show riding time" / "Show battery" off.
 // "surface-none" (the ride of route:0.47 without surface data: no band, no NEXT 20 KM) | "surface-end" (the last 8 km of the route: the
 // window is cut at the route end) | "surface-off" (the ride of "off": off route, the strip stays at the last on-course position).
 // "surface-short" (route start, many short pieces: A 1.2, R 0.4, A 0.8, G 2.0, U 0.3, T 6.3, A ...).
@@ -54,7 +54,6 @@ class DemoRide {
     var wideV as Number = 0;
     var windMode as String = "";    // "", "wind", "wind-long", "wind-none", "wind-nohead"
     var hide as String = "";        // optional ":nospeed", ":noride", ":nobattery" at the end of any scenario (settings off)
-    var paused as Boolean = false;  // optional ":paused" at the end of any scenario (timer paused: no Off route lines)
     var noSurface as Boolean = false;   // "surface-none"
     var endMode as Boolean = false;     // "surface-end"
     var offStart as Boolean = false;    // "offstart": a course is loaded, the rider is off it and never was on it
@@ -131,8 +130,6 @@ class DemoRide {
         for (var i = 1; i < parts.size(); i++) {
             if (parts[i].equals("nospeed") || parts[i].equals("noride") || parts[i].equals("nobattery")) {
                 hide += parts[i];
-            } else if (parts[i].equals("paused")) {
-                paused = true;
             }
         }
         if (parts.size() > 1 && windMode.length() == 0 && !label.equals("batt")) {
@@ -287,7 +284,6 @@ class DemoRide {
 
     // Called right before drawing (after the view's own matching): force the "wide" and wind scenario values.
     function post(m as RideModel) as Void {
-        m.paused = paused;
         var worst = windMode.equals("wind-long");
         if (worst) {   // worst case for the status row
             m.wTemp = -12;

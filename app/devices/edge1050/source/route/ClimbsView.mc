@@ -3,7 +3,7 @@ import Toybox.Lang;
 
 // The bodies of the two climbs screens (the header is ClimbHeader): one climb (profile of its grades, TO TOP / GAIN LEFT) and
 // the list of all climbs (whole-route strip, table, pager). Pure drawing from RouteClimbs + the position; layout numbers
-// are in RouteLayout. Colour = grade, same thresholds as the route profile (ClimbNav.gradeIdx); done = Gfx.past / grey.
+// are in RouteLayout. Colour = grade, same thresholds as the route profile (ClimbNav.gradeIdx); done = Gfx.PAST / grey.
 class ClimbsView {
     var tab as Graphics.FontType = Graphics.FONT_XTINY;   // l19, the font of the pagers (set by RouteView)
     private var _lbl as Graphics.FontType;   // l23
@@ -62,12 +62,12 @@ class ClimbsView {
             var gain = (rc.gain(i) > 0) ? rc.gain(i) : 1;   // by height, not by distance (the metres left are in GAIN LEFT)
             l = (100.0 * (gain - left) / gain + 0.5).toNumber().format("%d") + "% climbed";
         }
-        Gfx.text(dc, Gfx.SAFE_L, base, _sub, l, Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, Gfx.SAFE_L, base, _sub, l, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         // right: its length and gain while it is ridden; otherwise those are the big LENGTH / GAIN below (never twice), so its
         // grades (the GRADE strip is only for the climb being ridden)
         var r = live ? Fmt.km1(rc.len(i)) + " km · " + rc.gain(i).format("%d") + " m total"
                      : rc.avg(i).format("%.1f") + "% avg · " + rc.maxGrade(i).format("%d") + "% max";
-        Gfx.text(dc, Gfx.SAFE_R, base, _sub, r, Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, Gfx.SAFE_R, base, _sub, r, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         // TO TOP / GAIN LEFT: label, numeral (label -> numeral top: 16 px, rule 11b)
         var cl = 141;
         var cr = 357;
@@ -158,7 +158,7 @@ class ClimbsView {
             if (mx > xa) {   // ridden part
                 var gx = (mx < xe) ? mx : xe;
                 var gy = (mx < xe) ? ym : yb;
-                dc.setColor(Gfx.past, Gfx.BG);
+                dc.setColor(Gfx.PAST, Gfx.BG);
                 dc.fillPolygon([[xa, bottom], [xa, ya], [gx, gy], [gx, bottom]] as Array<Graphics.Point2D>);
             }
             if (mx < xe) {   // still to ride
@@ -185,11 +185,11 @@ class ClimbsView {
         var tops = RouteLayout.listTops(rows, pager);
         drawStrip(dc, rc, pos, total, tops[1], RouteLayout.PROFILE_H);
         var th = tops[2] + RouteLayout.HEAD_CAP;   // baseline of the column heads
-        Gfx.text(dc, COL[0] - 104, th, _sub, "#", Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, COL[1], th, _sub, "TO START", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
-        Gfx.text(dc, COL[2], th, _sub, "LENGTH", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
-        Gfx.text(dc, COL[3], th, _sub, "GAIN", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
-        Gfx.text(dc, COL[4], th, _sub, "AVG", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, COL[0] - 104, th, _sub, "#", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, COL[1], th, _sub, "TO START", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, COL[2], th, _sub, "LENGTH", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, COL[3], th, _sub, "GAIN", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, COL[4], th, _sub, "AVG", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         for (var k = 0; k < rows; k++) {
             drawRow(dc, rc, first + k, pos, RouteLayout.rowTop(tops[2], k), k > 0);
         }
@@ -199,7 +199,7 @@ class ClimbsView {
             ClimbHeader.button(dc, RouteLayout.pagerX(0), y, tab, "UP", 0, ClimbNav.canUp(first));
             ClimbHeader.button(dc, RouteLayout.pagerX(1), y, tab, "DOWN", 1, ClimbNav.canDown(first, count));
             Gfx.text(dc, 240, y + 25, _sub, (first + 1).format("%d") + "-" + last.format("%d") + " of " + count.format("%d"),
-                     Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
+                     Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 
@@ -207,7 +207,7 @@ class ClimbsView {
     private function drawRow(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric, r as Number, sep as Boolean) as Void {
         var past = rc.start(i) + rc.len(i) <= pos;
         var now = rc.at(pos) == i;   // the climb the rider is on: outlined, "now" in TO START
-        var col = past ? Gfx.subtle : Gfx.FG;
+        var col = past ? Gfx.SUBTLE : Gfx.FG;
         var base = r + 34;
         if (now) {
             dc.setColor(Gfx.FG, Gfx.BG);
@@ -216,22 +216,22 @@ class ClimbsView {
             dc.setPenWidth(1);
         }
         if (sep) {
-            dc.setColor(Gfx.SEP + Gfx.bg, Gfx.bg);
+            dc.setColor(Gfx.SEP, Gfx.BG);
             dc.fillRectangle(24, r - 14, 432, 1);
         }
-        dc.setColor(past ? Gfx.past : Gfx.GRADE[ClimbNav.gradeIdx(rc.avg(i))], Gfx.BG);
+        dc.setColor(past ? Gfx.PAST : Gfx.GRADE[ClimbNav.gradeIdx(rc.avg(i))], Gfx.BG);
         dc.fillRoundedRectangle(24, r, 8, RouteLayout.BAR_H, 3);
         Gfx.text(dc, 42, base, _num, (i + 1).format("%d"), col, Graphics.TEXT_JUSTIFY_LEFT);
         var nums = [Fmt.km1(rc.start(i) - pos), Fmt.km1(rc.len(i)), rc.gain(i).format("%d"), rc.avg(i).format("%.1f")] as Array<String>;
         var units = ["km", "km", "m", "%"] as Array<String>;
         for (var q = 0; q < 4; q++) {
             if (q == 0 && (past || now)) {
-                Gfx.text(dc, COL[1], base, _sub, past ? "done" : "now", past ? Gfx.subtle : Gfx.FG, Graphics.TEXT_JUSTIFY_RIGHT);
+                Gfx.text(dc, COL[1], base, _sub, past ? "done" : "now", past ? Gfx.SUBTLE : Gfx.FG, Graphics.TEXT_JUSTIFY_RIGHT);
                 continue;
             }
             // number (big) + unit (small, grey) right-aligned at the column edge; drawn here, not through Gfx.value, because
             // the call depth of the climbs list is at the limit of the Edge stack (see docs/findings.md)
-            Gfx.text(dc, COL[q + 1], base, _sub, units[q], Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, COL[q + 1], base, _sub, units[q], Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             Gfx.text(dc, COL[q + 1] - Gfx.textW(dc, units[q], _sub) - 4, base, _num, nums[q], col, Graphics.TEXT_JUSTIFY_RIGHT);
         }
     }
@@ -241,7 +241,7 @@ class ClimbsView {
     // the numbers stand over the wedges, the one over the highest above the box.
     private function drawStrip(dc as Dc, rc as RouteClimbs, pos as Numeric, total as Number, top as Number, h as Number) as Void {
         var bottom = top + h;
-        dc.setColor(Gfx.OFF_LINE + Gfx.bg, Gfx.bg);
+        dc.setColor(Gfx.OFF_LINE, Gfx.BG);
         dc.fillRectangle(0, bottom - 3, 480, 4);   // the base line ends on the same row as the wedges
         var most = 1;
         for (var i = 0; i < rc.count(); i++) {
@@ -255,14 +255,14 @@ class ClimbsView {
             xb = (xb < xa + 6) ? xa + 6 : xb;
             var hh = 12 + (h - 20) * rc.gain(i) / most;   // the highest peaks 8 px below the box top, so its number clears the tab bar
             var past = rc.start(i) + rc.len(i) <= pos;
-            dc.setColor(past ? Gfx.past : Gfx.GRADE[ClimbNav.gradeIdx(rc.avg(i))], Gfx.BG);
+            dc.setColor(past ? Gfx.PAST : Gfx.GRADE[ClimbNav.gradeIdx(rc.avg(i))], Gfx.BG);
             dc.fillPolygon([[xa, bottom], [xb, bottom - hh], [xb + (xb - xa) / 4, bottom]] as Array<Graphics.Point2D>);   // a short slope on the right
             var num = (i + 1).format("%d");   // the climb number over its peak: white, grey once done
             var nw = Gfx.textW(dc, num, _sub);
             var nx = xb - nw / 2;
             nx = (nx + nw > Gfx.SAFE_R) ? Gfx.SAFE_R - nw : ((nx < Gfx.SAFE_L) ? Gfx.SAFE_L : nx);
             if (nx >= lastX + 6) {
-                Gfx.text(dc, nx, bottom - hh - 6, _sub, num, past ? Gfx.subtle : Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
+                Gfx.text(dc, nx, bottom - hh - 6, _sub, num, past ? Gfx.SUBTLE : Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
                 lastX = nx + nw;
             }
         }

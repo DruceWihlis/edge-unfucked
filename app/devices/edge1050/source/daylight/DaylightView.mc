@@ -175,7 +175,7 @@ class DaylightView extends EpField {
             var d = kv - kavg;
             var dy = base - 14;
             if (d > -0.05 && d < 0.05) {
-                Gfx.text(dc, 456, dy, _fSub, "at avg", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+                Gfx.text(dc, 456, dy, _fSub, "at avg", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             } else {
                 var upw = d > 0;
                 var txt = (upw ? d : -d).format("%.1f") + (upw ? " above avg" : " below avg");
@@ -197,14 +197,14 @@ class DaylightView extends EpField {
             scale = (scale < kmax) ? scale + 10 : scale;
         }
         var by = base + 12;
-        dc.setColor(0x333333 + Gfx.bg, Gfx.bg);
+        dc.setColor(0x333333, Gfx.BG);
         dc.fillRoundedRectangle(24, by, 432, 12, 2);
         var fw = (kv >= scale) ? 432 : (432 * kv / scale).toNumber();
         if (fw > 0) {
             dc.setColor(Gfx.FG, Gfx.BG);
             dc.fillRoundedRectangle(24, by, fw, 12, 2);
         }
-        dc.setColor(Gfx.bg, Gfx.bg);
+        dc.setColor(Gfx.BG, Gfx.BG);
         for (var i = 10; i < scale; i += 10) {
             dc.fillRectangle(24 + 432 * i / scale - 1, by, 2, 12);
         }
@@ -241,7 +241,7 @@ class DaylightView extends EpField {
         if (x < 0) {
             return;
         }
-        dc.setColor(Gfx.bg, Gfx.bg);
+        dc.setColor(Gfx.BG, Gfx.BG);
         dc.fillRectangle(x - 4, by - 8, 8, 28);
         dc.setColor(color, Gfx.BG);
         dc.fillRectangle(x - 2, by - 8, 4, 28);
@@ -271,7 +271,7 @@ class DaylightView extends EpField {
         var total = _m.elapsedMs;
         var f = (total > 0) ? _m.timerMs / total.toFloat() : 0.0;
         f = (f > 1.0) ? 1.0 : f;
-        dc.setColor(Gfx.past, Gfx.bg);
+        dc.setColor(Gfx.PAST, Gfx.BG);
         dc.fillRoundedRectangle(24, base + 13, 432, 10, 5);
         dc.setColor(Gfx.FG, Gfx.BG);
         var bw = (432 * f).toNumber();
@@ -279,8 +279,8 @@ class DaylightView extends EpField {
             dc.fillRoundedRectangle(24, base + 13, (bw < 10) ? 10 : bw, 10, 5);
         }
         var note = Fmt.ridingNote(_m.timerMs, total);   // stopped right-aligned, under the grey end of the bar
-        Gfx.text(dc, 24, t + NOTE_BASE, _fSub, note[0], Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 456, t + NOTE_BASE, _fSub, note[1], Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, 24, t + NOTE_BASE, _fSub, note[0], Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 456, t + NOTE_BASE, _fSub, note[1], Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
     // Whole day: 00:00 left, 24:00 right (night riding must show its real share).
@@ -313,7 +313,7 @@ class DaylightView extends EpField {
                 dc.fillRectangle(x1, by, x2 - x1, bh);
             }
         } else {
-            dc.setColor(0x222222 + Gfx.bg, Gfx.bg);
+            dc.setColor(0x222222, Gfx.BG);
             dc.fillRectangle(24, by, 432, bh);
         }
         dc.setColor(Gfx.FG, Gfx.BG);
@@ -347,8 +347,8 @@ class DaylightView extends EpField {
             var past = sun.valid && ev[i] < _m.nowHours;
             dc.setColor(chip[i], Gfx.BG);
             dc.fillRoundedRectangle(x, y, 6, 58, 3);
-            Gfx.text(dc, x + 14, y + 17, _fLbl17, names[i], past ? Gfx.subtle : Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-            Gfx.text(dc, x + 14, y + 56, _fSun, sun.valid ? Fmt.hm(ev[i]) : "--", past ? Gfx.subtle : Gfx.FG,
+            Gfx.text(dc, x + 14, y + 17, _fLbl17, names[i], past ? Gfx.SUBTLE : Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+            Gfx.text(dc, x + 14, y + 56, _fSun, sun.valid ? Fmt.hm(ev[i]) : "--", past ? Gfx.SUBTLE : Gfx.FG,
                      Graphics.TEXT_JUSTIFY_LEFT);
             x += w[i] + (432 - sum) / 3;
         }
@@ -377,14 +377,14 @@ class DaylightView extends EpField {
             Gfx.bolt(dc, 456 - Gfx.textW(dc, txt, _fSub) - 6 - 14, base - 16, tc);
         }
         var by = t + 29;
-        dc.setColor(0x2a2a2a + Gfx.bg, Gfx.bg);
+        dc.setColor(0x2a2a2a, Gfx.BG);
         dc.fillRectangle(24, by, 432, 18);
         var lv = 24 + (432 * b.pct / 100.0).toNumber();
         var f = b.forecast;
         if (st == Battery.EMPTY) {
-            hatch(dc, 24, by, lv - 24, 0x5a1410 + Gfx.bg, Gfx.HEADWIND);
+            hatch(dc, 24, by, lv - 24, 0x5a1410, Gfx.HEADWIND);
         } else if (f != null) {
-            hatch(dc, 24, by, lv - 24, Gfx.past, Gfx.subtle);
+            hatch(dc, 24, by, lv - 24, Gfx.PAST, Gfx.SUBTLE);
             dc.setColor(bc, Gfx.BG);
             dc.fillRectangle(24, by, (432 * f / 100.0).toNumber(), 18);
         } else {

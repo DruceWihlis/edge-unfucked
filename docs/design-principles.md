@@ -59,7 +59,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     block stay clearly smaller than the gaps between blocks. The top margin is the minimum on every screen (no extra
     black above the first block: the Edge bezel is black anyway): text from y 24 (pause frame). Exceptions: the
     Route graphic box (rule 20a) leaves room for the tab bar above it; Heart starts at y 46
-    (`RouteLayout.FIELD_TOP`), below the Off route label and line (rule 25), on every state so nothing moves; Daylight
+    (`RouteLayout.FIELD_TOP`), below the Off route label (rule 25), on every state so nothing moves; Daylight
     counts the top as one of the equal gaps (rule 26a), never above FIELD_TOP.
 11b. **Label / value / note = one block with equal inner gaps.** In a block made of a label, a big value and a note
     (TO GO, TO CLIMB, ESTIMATED FINISH, BATTERY, HEART RATE, ...) the gap from the label (incl. its icon) to the cap top
@@ -142,13 +142,14 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     `wide:2` ("123 km" + "3450 m").
     The climb screen (TO TOP / GAIN LEFT, LENGTH / GAIN) is never bigger than TO GO / TO CLIMB at that moment
     (`RouteView.togoK`), so the numbers do not jump when the tabs switch.
-25. **Off route = brown background + label + lines**, not a pill. On all three full-size screens under the same condition
-    (`RideModel.offRoute()`, not on the setup screen or small fields): background `0x4a2608` instead of black (`Gfx.bg`; a darker
-    brown looks black on the Edge; the
-    "done" grey becomes `0x9a8672`, `Gfx.past`, the secondary grey `0xb8aa9c`, `Gfx.subtle`; quiet greys are drawn as grey + `Gfx.bg`), the label "OFF ROUTE" (l19, yellow,
-    centred, ink y 18..30, at least 14 px of free space under it on every screen) and a 2 px yellow line (y 23..24) from each screen edge to 12 px from the text, and the same line
-    without text at the bottom (y 775..776). While the timer is paused or stopped the lines are hidden (Garmin draws its amber
-    / red frame then); the label and the colours stay. Nothing moves when the state changes. The Route screen may also say
+25. **Off route = warning curtain + label** (`Gfx.offCurtain`, `Gfx.offLabel`). On all three full-size screens under the same
+    condition (`RideModel.offRoute()`, not on the setup screen or small fields). The background stays black. 45 deg yellow
+    stripes (rising to the right, 6 px pen, lines `x + y = k * 22`: 11 px yellow, 11 px black along a row) are drawn under all content: at the top they are full
+    yellow for y 0..18 and fade out by y 132 in 6 px bands, at the bottom full for y 794..800 and fade out by y 766 in 2 px
+    bands (decoration only, so allowed in the page-dot zone). Fade: `(1 - (d - P) / (L - P)) ^ 1.6`, d = distance from the
+    edge. The full-bright plateau keeps the stripe tips cut by the screen edge (a fade from the very edge looks rounded).
+    On top, "OFF ROUTE" (l19, yellow, ink y 18..30) in a black pill (y 8..38, text width + 28). The curtain stays while the
+    timer is paused. Nothing moves when the state changes. The Route screen may also say
     "<X> km to route" while the rider rides to the start.
 
 ## Setup screen (before the ride)

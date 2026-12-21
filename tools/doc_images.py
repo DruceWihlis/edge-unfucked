@@ -74,7 +74,6 @@ swatch("green", grade[0])
 swatch("red", const("HEADWIND"))
 swatch("yellow", const("OFF"))
 swatch("cyan", const("DIST"))
-swatch("off-route", const("BG_OFF"))
 for n in ["NIGHT", "TWILIGHT", "GOLDEN", "DAY"]:
     swatch(f"day-{n.lower()}", const(n))
 

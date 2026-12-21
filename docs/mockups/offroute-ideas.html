@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Off route: ideas</title>
+<style>
+  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 40px 0 4px; border-top: 1px solid #333; padding-top: 18px; }
+  h2 small { color: #777; font-weight: normal; font-size: 14px; margin-left: 8px; }
+  p { color: #999; margin: 0 0 10px; max-width: 1100px; }
+  ul { color: #999; margin: 0 0 14px; padding-left: 20px; max-width: 1100px; }
+  li.plus::marker { content: "+  "; color: #4c4; }
+  li.minus::marker { content: "–  "; color: #e55; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  canvas { width: 288px; height: 480px; border-radius: 0; outline: 1px solid #333; display: block; }
+  body.big canvas { width: 480px; height: 800px; }
+  .bar { position: sticky; top: 0; background: #1b1b1d; padding: 10px 0; z-index: 2; border-bottom: 1px solid #333; }
+  .bar label { margin-right: 18px; cursor: pointer; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 9px; background: #333; color: #bbb; margin-left: 6px; }
+</style>
+</head>
+<body>
+<h1>Off route: ideas</h1>
+<p>Real simulator screenshots (Route, Heart, Day &amp; ride) with each off-route treatment painted under / around them.
+Rules kept in every idea: the signal lives in the same place on all three screens, nothing moves when the state changes,
+no text in Garmin's 24 px side band or below y 768, and it must survive Garmin's amber / red pause frame (toggle it below).</p>
+<div class="bar">
+  <label><input type="radio" name="frame" value="none" checked> no pause frame</label>
+  <label><input type="radio" name="frame" value="#ffa000"> auto-pause frame (amber)</label>
+  <label><input type="radio" name="frame" value="#ff2020"> pause frame (red)</label>
+  <label><input type="checkbox" id="big"> 1:1 size</label>
+</div>
+<div id="v"></div>
+
+<script>
+const YEL = '#ffc21a', BROWN = '#4a2608', W = 480, H = 800;
+const SHOTS = ['../images/route.png', '../images/heart.png', '../images/daylight.png'];
+
+function hatch(c, x, y, w, h, color, stripe, pitch) {
+  // stripes anchored to the screen (x + y = k * pitch), so slices and bands line up
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  c.strokeStyle = color; c.lineWidth = stripe;
+  for (let k = 0; k < W + H + pitch; k += pitch) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k - H, H); c.stroke(); }
+  c.restore();
+}
+function fill(c, x, y, w, h, color) { c.fillStyle = color; c.fillRect(x, y, w, h); }
+function text(c, s, x, y, color, size = 19, font = 'B', align = 'center') {
+  c.font = `${size}px ${font}`; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillText(s, x, y);
+}
+function textW(c, s, size = 19, font = 'B') { c.font = `${size}px ${font}`; return c.measureText(s).width; }
+function rrect(c, x, y, w, h, r, color, corners = [r, r, r, r]) {
+  c.beginPath(); c.roundRect(x, y, w, h, corners); c.fillStyle = color; c.fill();
+}
+// a stripe colour between bg and yellow, t in 0..1
+function mix(t, a = [0, 0, 0], b = [255, 194, 26]) {
+  const m = a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  return `rgb(${m.join(',')})`;
+}
+
+// Each idea: under(c) paints the background (the screenshot is added on top with "lighten"),
+// over(c) paints the chrome on top of the screenshot.
+const IDEAS = [
+  { id: 'now', title: 'Now: brown + thin lines', tag: 'current',
+    text: 'What ships today, for comparison.',
+    plus: ['Calm, all data stays readable'],
+    minus: ['2 px lines read as a hairline, not as a state', 'Brown alone is easy to miss in sunlight'],
+    under: c => fill(c, 0, 0, W, H, BROWN),
+    over: c => {
+      const t = 'OFF ROUTE', tw = textW(c, t);
+      text(c, t, 240, 31, YEL);
+      fill(c, 0, 23, 240 - tw / 2 - 12, 2, YEL); fill(c, 240 + tw / 2 + 12, 23, W, 2, YEL);
+      fill(c, 0, 775, W, 2, YEL);
+    } },
+
+  { id: 'tape', title: '1. Caution tape header', tag: 'loud',
+    text: 'Full-bleed yellow/black 45° tape across the top (y 0..36) and a thin strip of it at the very bottom (y 780..800, Garmin\'s ' +
+          'page-dot zone, decoration only). The label sits on a black plate in the middle. Body stays pure black: contrast of all data unchanged.',
+    plus: ['Unmistakable, universal "something is wrong" sign', 'Body untouched: no recolouring of greys needed', 'Easy to draw: ~25 lines per update'],
+    minus: ['Busy; the amber pause frame sits right on the tape'],
+    under: c => {},
+    over: c => {
+      fill(c, 0, 0, W, 36, '#000'); hatch(c, 0, 0, W, 36, YEL, 12, 26);
+      fill(c, 0, 780, W, 20, '#000'); hatch(c, 0, 780, W, 20, YEL, 12, 26);
+      const tw = textW(c, 'OFF ROUTE', 21); rrect(c, 240 - tw / 2 - 14, 4, tw + 28, 28, 6, '#000');
+      text(c, 'OFF ROUTE', 240, 26, YEL, 21);
+    } },
+
+  { id: 'hatchbg', title: '2. Hatched background, all over', tag: 'your idea',
+    text: 'The whole black background becomes dark amber 45° stripes (6 px wide, 18 px pitch, 0x4a3800). Label stays on top. ' +
+          'The texture itself is the state: you can tell from any corner of any screen.',
+    plus: ['The whole screen says "off" even at a glance from the side', 'No extra chrome, nothing new to place'],
+    minus: ['Grey notes over stripes get noisy; may need the lighter greys like today', 'Stripes too dark look black on the Edge (we learned that with brown), too bright fight the numbers — needs a device test'],
+    under: c => hatch(c, 0, 0, W, H, '#4a3800', 6, 18),
+    over: c => { fill(c, 140, 8, 200, 30, '#000'); text(c, 'OFF ROUTE', 240, 31, YEL); } },
+
+  { id: 'brownhatch', title: '3. Brown + fine hatch', tag: 'evolution',
+    text: 'Today\'s brown, with lighter brown stripes on it (0x6e3a0e). Same colour logic as now, the texture just makes it read as a ' +
+          '"special state" instead of "a slightly different theme". No yellow lines at all.',
+    plus: ['Smallest change from what works now', 'Texture fixes "brown is easy to miss"'],
+    minus: ['Still subtle; relies on the label for the meaning'],
+    under: c => { fill(c, 0, 0, W, H, BROWN); hatch(c, 0, 0, W, H, '#6e3a0e', 5, 16); },
+    over: c => { rrect(c, 150, 9, 180, 28, 6, BROWN); text(c, 'OFF ROUTE', 240, 31, YEL); } },
+
+  { id: 'curtain', title: '4. Warning curtain (fading hatch)', tag: 'my favourite',
+    text: 'Bright yellow stripes at the top edge that fade out by y ~130; at the bottom a short fade below the clock (y 770..800). ' +
+          'Behind the content the stripes are already dim, so numbers stay clean; at the edges they shout. Like a glow from the edges.',
+    plus: ['Big, visible signal with a quiet middle', 'Reads in peripheral vision, top and bottom of every screen'],
+    minus: ['On the Edge the fade is in steps (no alpha), ~6 bands', 'Labels in the first block sit on dim stripes'],
+    under: c => {
+      for (let y = 0; y < 132; y += 6) hatch(c, 0, y, W, 6, mix(Math.pow(1 - y / 132, 1.6)), 7, 22);
+      for (let y = 800; y > 770; y -= 6) hatch(c, 0, y - 6, W, 6, mix(Math.pow(1 - (800 - y) / 30, 1.2)), 7, 22);
+    },
+    over: c => { const tw = textW(c, 'OFF ROUTE', 21); rrect(c, 240 - tw / 2 - 14, 5, tw + 28, 30, 15, '#000'); text(c, 'OFF ROUTE', 240, 28, YEL, 21); } },
+
+  { id: 'banner', title: '5. Solid yellow banner', tag: 'simple',
+    text: 'A full-width yellow strip at the top (y 0..36) with black "OFF ROUTE", and an 8 px yellow bar at the very bottom. ' +
+          'No texture, no brown. The phone-notification look everybody already knows.',
+    plus: ['Clear and clean, one block of colour', 'Black on yellow is the most readable pair in sunlight'],
+    minus: ['Looks like a system banner, not like our design', 'Amber pause frame melts into it'],
+    under: c => {},
+    over: c => { fill(c, 0, 0, W, 37, YEL); text(c, 'OFF ROUTE', 240, 28, '#000', 22); fill(c, 0, 792, W, 8, YEL); } },
+
+  { id: 'tab', title: '6. Hanging tab', tag: 'compact',
+    text: 'A yellow tab hanging from the top centre (x 150..330, rounded bottom corners) with black text, plus a 4 px yellow top edge ' +
+          'and the same at the bottom. Feels like a physical tag clipped to the screen.',
+    plus: ['Has a shape, so it reads as "a thing that appeared"', 'Leaves the sides free for the pause frame'],
+    minus: ['Smaller than the banner; the edges alone are thin again'],
+    under: c => {},
+    over: c => {
+      fill(c, 0, 0, W, 4, YEL); fill(c, 0, 796, W, 4, YEL);
+      rrect(c, 150, 0, 180, 38, 14, YEL, [0, 0, 14, 14]);
+      hatch(c, 150, 0, 180, 38, 'rgba(0,0,0,0.13)', 6, 16);
+      text(c, 'OFF ROUTE', 240, 28, '#000', 21);
+    } },
+
+  { id: 'corners', title: '7. Corner ribbons', tag: 'wild',
+    text: 'Two hatched yellow triangles in the top corners and two at the bottom, label in the middle. Like the corners of a ' +
+          'warning sign. Corners are the least used pixels on every screen.',
+    plus: ['Uses dead pixels, body untouched', 'Very recognisable silhouette'],
+    minus: ['Pause frame covers part of every corner', 'Small: only 60 px fits before the first labels'],
+    under: c => {},
+    over: c => {
+      const tri = (pts) => { c.save(); c.beginPath(); c.moveTo(...pts[0]); c.lineTo(...pts[1]); c.lineTo(...pts[2]); c.closePath();
+        c.clip(); fill(c, 0, 0, W, H, '#000'); hatch(c, 0, 0, W, H, YEL, 9, 22); c.restore(); };
+      tri([[0, 0], [60, 0], [0, 60]]); tri([[W, 0], [W - 60, 0], [W, 60]]);
+      tri([[0, H], [34, H], [0, H - 34]]); tri([[W, H], [W - 34, H], [W, H - 34]]);
+      text(c, 'OFF ROUTE', 240, 31, YEL);
+    } },
+
+  { id: 'back', title: '8. Tape that tells the way back', tag: 'fantasy · needs data',
+    text: 'Like idea 1, but the plate also says how far the route is and where: "OFF ROUTE · 340 m ↖". Distance from Garmin\'s ' +
+          'off-course distance; the arrow from our own route points (bearing to the nearest point vs heading), the same 10° steps as the wind arrow.',
+    plus: ['Turns an alarm into help: how far and which way', 'Same arrow language as the wind block'],
+    minus: ['New logic and tests (nearest point, heading)', 'Heading is unreliable when stopped: arrow must hide then'],
+    under: c => {},
+    over: c => {
+      fill(c, 0, 0, W, 38, '#000'); hatch(c, 0, 0, W, 38, YEL, 12, 26);
+      fill(c, 0, 780, W, 20, '#000'); hatch(c, 0, 780, W, 20, YEL, 12, 26);
+      const s = 'OFF ROUTE · 340 m', tw = textW(c, s, 21) + 30;
+      rrect(c, 240 - tw / 2 - 14, 4, tw + 28, 30, 6, '#000');
+      const x0 = 240 - tw / 2; text(c, s, x0, 27, YEL, 21, 'B', 'left');
+      c.save(); c.translate(x0 + tw - 10, 19); c.rotate(-Math.PI / 4); c.fillStyle = YEL; c.beginPath();
+      c.moveTo(0, -11); c.lineTo(8, 9); c.lineTo(0, 4); c.lineTo(-8, 9); c.closePath(); c.fill(); c.restore();
+    } },
+];
+
+const imgs = SHOTS.map(src => { const i = new Image(); i.src = src; return i; });
+let frame = 'none';
+
+function paint(cv, idea, img) {
+  const c = cv.getContext('2d');
+  c.globalCompositeOperation = 'source-over'; fill(c, 0, 0, W, H, '#000');
+  idea.under(c);
+  c.globalCompositeOperation = 'lighten'; c.drawImage(img, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  idea.over(c);
+  if (frame !== 'none') { c.strokeStyle = frame; c.lineWidth = 16; c.strokeRect(0, 0, W, H); }
+}
+
+function build() {
+  const root = document.getElementById('v'); root.innerHTML = '';
+  for (const idea of IDEAS) {
+    const h = document.createElement('h2'); h.innerHTML = `${idea.title} <span class="tag">${idea.tag}</span>`; root.append(h);
+    const p = document.createElement('p'); p.textContent = idea.text; root.append(p);
+    const ul = document.createElement('ul');
+    for (const s of idea.plus) { const li = document.createElement('li'); li.className = 'plus'; li.textContent = s; ul.append(li); }
+    for (const s of idea.minus) { const li = document.createElement('li'); li.className = 'minus'; li.textContent = s; ul.append(li); }
+    root.append(ul);
+    const row = document.createElement('div'); row.className = 'row'; root.append(row);
+    imgs.forEach(img => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; row.append(cv); paint(cv, idea, img); });
+  }
+}
+
+document.querySelectorAll('input[name=frame]').forEach(r => r.onchange = () => { frame = r.value; build(); });
+document.getElementById('big').onchange = e => document.body.classList.toggle('big', e.target.checked);
+Promise.all([document.fonts.load('21px B'), ...imgs.map(i => i.decode())]).then(build, build);
+</script>
+</body>
+</html>

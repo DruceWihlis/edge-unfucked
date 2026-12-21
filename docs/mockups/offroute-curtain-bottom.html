@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Off route: curtain bottom</title>
+<style>
+  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 40px 0 4px; border-top: 1px solid #333; padding-top: 18px; }
+  h2 small { color: #777; font-weight: normal; font-size: 14px; margin-left: 8px; }
+  p { color: #999; margin: 0 0 10px; max-width: 1100px; }
+  ul { color: #999; margin: 0 0 14px; padding-left: 20px; max-width: 1100px; }
+  li.plus::marker { content: "+  "; color: #4c4; }
+  li.minus::marker { content: "–  "; color: #e55; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  canvas { width: 288px; height: 480px; border-radius: 0; outline: 1px solid #333; display: block; }
+  body.big canvas { width: 480px; height: 800px; }
+  .bar { position: sticky; top: 0; background: #1b1b1d; padding: 10px 0; z-index: 2; border-bottom: 1px solid #333; }
+  .bar label { margin-right: 18px; cursor: pointer; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 9px; background: #333; color: #bbb; margin-left: 6px; }
+</style>
+</head>
+<body>
+<h1>Off route curtain: the bottom</h1>
+<p>Real simulator screenshots (Route, Heart, Day &amp; ride) with each off-route treatment painted under / around them.
+Rules kept in every idea: the signal lives in the same place on all three screens, nothing moves when the state changes,
+no text in Garmin's 24 px side band or below y 768, and it must survive Garmin's amber / red pause frame (toggle it below).</p>
+<div class="bar">
+  <label><input type="radio" name="frame" value="none" checked> no pause frame</label>
+  <label><input type="radio" name="frame" value="#ffa000"> auto-pause frame (amber)</label>
+  <label><input type="radio" name="frame" value="#ff2020"> pause frame (red)</label>
+  <label><input type="checkbox" id="big"> 1:1 size</label>
+</div>
+<div id="v"></div>
+
+<script>
+const YEL = '#ffc21a', BROWN = '#4a2608', W = 480, H = 800;
+const SHOTS = ['../images/route.png', '../images/heart.png', '../images/daylight.png'];
+
+function hatch(c, x, y, w, h, color, stripe, pitch) {
+  // stripes anchored to the screen (x + y = k * pitch), so slices and bands line up
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  c.strokeStyle = color; c.lineWidth = stripe;
+  for (let k = 0; k < W + H + pitch; k += pitch) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k - H, H); c.stroke(); }
+  c.restore();
+}
+function fill(c, x, y, w, h, color) { c.fillStyle = color; c.fillRect(x, y, w, h); }
+function text(c, s, x, y, color, size = 19, font = 'B', align = 'center') {
+  c.font = `${size}px ${font}`; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillText(s, x, y);
+}
+function textW(c, s, size = 19, font = 'B') { c.font = `${size}px ${font}`; return c.measureText(s).width; }
+function rrect(c, x, y, w, h, r, color, corners = [r, r, r, r]) {
+  c.beginPath(); c.roundRect(x, y, w, h, corners); c.fillStyle = color; c.fill();
+}
+// a stripe colour between bg and yellow, t in 0..1
+function mix(t, a = [0, 0, 0], b = [255, 194, 26]) {
+  const m = a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  return `rgb(${m.join(',')})`;
+}
+
+// Each idea: under(c) paints the background (the screenshot is added on top with "lighten"),
+// over(c) paints the chrome on top of the screenshot.
+
+// fading stripes from one edge: d = distance from the edge, t = maxT * (1 - d / L) ^ pw, in bands of `band` px
+function curtain(c, edge, L, pw, maxT = 1, band = 6) {
+  for (let d = 0; d < L; d += band) {
+    const t = maxT * Math.pow(1 - d / L, pw);
+    const y = edge === 'top' ? d : H - d - band;
+    hatch(c, 0, y, W, band, mix(t), 7, 22);
+  }
+}
+const topC = c => curtain(c, 'top', 132, 1.6);
+const pill = c => { const tw = textW(c, 'OFF ROUTE', 21); rrect(c, 240 - tw / 2 - 14, 5, tw + 28, 30, 15, '#000'); text(c, 'OFF ROUTE', 240, 28, YEL, 21); };
+
+const IDEAS = [
+  { title: 'A. Before: short steep fade (what you saw)', tag: 'old',
+    text: 'Bottom faded over only 30 px with a different curve: it looks cut off next to the soft top.',
+    plus: [], minus: ['Top and bottom look like two different things'],
+    under: c => { topC(c); for (let y = 800; y > 770; y -= 6) hatch(c, 0, y - 6, W, 6, mix(Math.pow(1 - (800 - y) / 30, 1.2)), 7, 22); },
+    over: pill },
+  { title: 'B. Exact mirror (132 px)', tag: 'symmetric',
+    text: 'The very same fade as the top, mirrored: the bottom 132 px. The stripes run behind the clock / weather row and the last block.',
+    plus: ['Perfectly the same top and bottom'], minus: ['Clock and weather sit on bright stripes'],
+    under: c => { topC(c); curtain(c, 'bottom', 132, 1.6); }, over: pill },
+  { title: 'C. Same curve, shorter (70 px)', tag: 'balanced',
+    text: 'Same shape of the fade as the top, just squeezed into 70 px; the brightest part stays below the clock.',
+    plus: ['Same softness, less behind the clock'], minus: ['Clock row still on mid-bright stripes'],
+    under: c => { topC(c); curtain(c, 'bottom', 70, 1.6); }, over: pill },
+  { title: 'D. Same curve under the clock only (32 px, fine bands)', tag: 'tidy',
+    text: 'Fade only in the free zone under the clock (y 768..800), but with 2 px bands so it goes smooth instead of stepped.',
+    plus: ['Clock untouched', 'Smooth'], minus: ['Smaller signal at the bottom'],
+    under: c => { topC(c); curtain(c, 'bottom', 34, 1.6, 1, 2); }, over: pill },
+  { title: 'E. Long and quiet', tag: 'soft',
+    text: 'Bottom starts at only 55 % brightness and fades over 120 px: an echo of the top, not a second alarm.',
+    plus: ['Top is the main signal, bottom just frames it', 'Clock readable on dim stripes'], minus: ['Bottom almost invisible in the sun'],
+    under: c => { topC(c); curtain(c, 'bottom', 120, 1.6, 0.55); }, over: pill },
+  { title: 'F. Top only', tag: 'minimal',
+    text: 'No bottom at all. The top curtain is the whole signal.',
+    plus: ['Cleanest; the bottom is Garmin\'s page-dot zone anyway'], minus: ['Nothing at the bottom edge'],
+    under: topC, over: pill },
+  { title: 'G. Bottom: a plain tape strip', tag: 'different',
+    text: 'Bottom without a fade: a 14 px strip of full-yellow stripes under the clock, like the edge of a tape.',
+    plus: ['Crisp, clearly intentional'], minus: ['Different language from the top'],
+    under: c => { topC(c); }, over: c => { pill(c); fill(c, 0, 786, W, 14, '#000'); hatch(c, 0, 786, W, 14, YEL, 7, 22); } },
+  { title: 'H. Bottom: one bright edge line + short fade', tag: 'different',
+    text: 'A 4 px solid yellow line at the very bottom with 30 px of the same soft fade above it.',
+    plus: ['Clear edge, soft transition'], minus: ['Mixes solid and stripes'],
+    under: c => { topC(c); curtain(c, 'bottom', 32, 1.6, 0.8, 2); }, over: c => { pill(c); fill(c, 0, 796, W, 4, YEL); } },
+];
+
+const imgs = SHOTS.map(src => { const i = new Image(); i.src = src; return i; });
+let frame = 'none';
+
+function paint(cv, idea, img) {
+  const c = cv.getContext('2d');
+  c.globalCompositeOperation = 'source-over'; fill(c, 0, 0, W, H, '#000');
+  idea.under(c);
+  c.globalCompositeOperation = 'lighten'; c.drawImage(img, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  idea.over(c);
+  if (frame !== 'none') { c.strokeStyle = frame; c.lineWidth = 16; c.strokeRect(0, 0, W, H); }
+}
+
+function build() {
+  const root = document.getElementById('v'); root.innerHTML = '';
+  for (const idea of IDEAS) {
+    const h = document.createElement('h2'); h.innerHTML = `${idea.title} <span class="tag">${idea.tag}</span>`; root.append(h);
+    const p = document.createElement('p'); p.textContent = idea.text; root.append(p);
+    const ul = document.createElement('ul');
+    for (const s of idea.plus) { const li = document.createElement('li'); li.className = 'plus'; li.textContent = s; ul.append(li); }
+    for (const s of idea.minus) { const li = document.createElement('li'); li.className = 'minus'; li.textContent = s; ul.append(li); }
+    root.append(ul);
+    const row = document.createElement('div'); row.className = 'row'; root.append(row);
+    imgs.forEach(img => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; row.append(cv); paint(cv, idea, img); });
+  }
+}
+
+document.querySelectorAll('input[name=frame]').forEach(r => r.onchange = () => { frame = r.value; build(); });
+document.getElementById('big').onchange = e => document.body.classList.toggle('big', e.target.checked);
+Promise.all([document.fonts.load('21px B'), ...imgs.map(i => i.decode())]).then(build, build);
+</script>
+</body>
+</html>
