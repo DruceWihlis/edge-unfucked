@@ -102,9 +102,9 @@ function testClimbLayouts(logger as Test.Logger) as Boolean {
 (:test)
 function daylightTopsAllCombinations(logger as Test.Logger) as Boolean {
     var h = [RouteLayout.DAY_SPEED_H, RouteLayout.DAY_RIDE_H, RouteLayout.DAY_SUN_H, RouteLayout.DAY_BAT_H] as Array<Number>;
-    Test.assertMessage(RouteLayout.daylightTops(false, false, false, true) == null, "daylight alone: full screen");
+    Test.assertMessage(RouteLayout.daylightTops(false, false, false) == null, "daylight alone: full screen");
     for (var mask = 1; mask < 8; mask++) {
-        var t = RouteLayout.daylightTops((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, true) as Array<Number>;
+        var t = RouteLayout.daylightTops((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0) as Array<Number>;
         var on = [(mask & 1) != 0, (mask & 2) != 0, true, (mask & 4) != 0] as Array<Boolean>;
         var end = 0;                                   // the screen top: the gap above the first block counts too
         var min = 1000;

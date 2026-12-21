@@ -136,7 +136,7 @@ class DaylightView extends EpField {
 
     protected function drawScreen(dc as Dc) as Void {
         var eta = _m.finishEta();
-        var t = RouteLayout.daylightTops(_showSpeed, _showRide, _showBat, _m.hasCourse);
+        var t = RouteLayout.daylightTops(_showSpeed, _showRide, _showBat);
         if (t == null) {   // DAYLIGHT alone
             useFullScreen().draw(dc, _m, eta, _fLbl);
             return;
@@ -250,7 +250,7 @@ class DaylightView extends EpField {
     // ---- 2. RIDING TIME | EST. FINISH: the timer, the riding bar right under it, the line under the bar; with a course the
     // finish time on the right, cyan, on the same baseline. t = first ink row (the flag sticks out RouteLayout.FLAG_UP above the label).
     private function drawTime(dc as Dc, t0 as Number, eta as Float or Null) as Void {
-        var t = t0 + (_m.hasCourse ? RouteLayout.FLAG_UP : 0);
+        var t = t0 + RouteLayout.FLAG_UP;   // the flag's room is kept without a course too
         Gfx.text(dc, 24, t + 16, _fLbl, "RIDING TIME", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
         var base = t + NUM_BASE;
         var timer = Fmt.timer(_m.timerMs);

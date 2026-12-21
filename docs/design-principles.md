@@ -60,7 +60,8 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     black above the first block: the Edge bezel is black anyway): text from y 24 (pause frame). Exceptions: the
     Route graphic box (rule 20a) leaves room for the tab bar above it; Heart starts at y 46
     (`RouteLayout.FIELD_TOP`), below the Off route label (rule 25), on every state so nothing moves; Daylight
-    counts the top as one of the equal gaps (rule 26a), never above FIELD_TOP.
+    counts the top as one of the equal gaps (rule 26a), never above FIELD_TOP. The layout depends only on the settings, never
+    on the ride state: the riding block keeps the room of the EST. FINISH flag also without a course.
 11b. **Label / value / note = one block with equal inner gaps.** In a block made of a label, a big value and a note
     (TO GO, TO CLIMB, ESTIMATED FINISH, BATTERY, HEART RATE, ...) the gap from the label (incl. its icon) to the cap top
     of the value equals the gap from the value's baseline to the top of the note, measured on the ink
