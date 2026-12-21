@@ -388,7 +388,7 @@ def _climb_unit(route_len_m):
 
 
 def encode_climbs(climbs, route_len_m):
-    """Climbs string "c1;<U>;<climb>;..." (see docs/spec-climbs.md): climb = start(2, units of U) len(2) gain(2, m) max(1, %)
+    """Climbs string "c1;<U>;<climb>;..." (see server/README.md, Climbs): climb = start(2, units of U) len(2) gain(2, m) max(1, %)
     bins (grade % + 8, 1 char each). At most CLIMB_MAX_CHARS: the climbs with the smallest gain are dropped first."""
     unit = _climb_unit(route_len_m)
     items = [(c, "%s%s%s%s%s" % (_c2(int(round(c["start_m"] / unit))), _c2(int(round(c["len_m"] / unit))),

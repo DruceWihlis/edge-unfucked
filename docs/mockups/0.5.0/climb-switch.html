@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Climbs: pill switch</title>
 <style>
-  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
-  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  @font-face { font-family: B; src: url(../../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../../app/fonts-src/BarlowCondensed-Bold.ttf); }
   body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
   h1 { font-size: 24px; margin: 0 0 4px; }
   h2 { font-size: 20px; margin: 36px 0 4px; border-top: 1px solid #333; padding-top: 18px; }
@@ -36,8 +36,8 @@ const f1 = v => v.toFixed(1);
 const black = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#000"/>`;
 const zone = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="none" stroke="${PINK}" stroke-width="3" stroke-dasharray="10 7"/>`;
 const svg = body => `<svg viewBox="0 0 480 800"><rect width="480" height="800" fill="#000"/>${body}</svg>`;
-const route = extra => svg(`<image href="../images/route.png" width="480" height="800"/>${extra}`);
-const statusRow = `<svg x="0" y="720" width="480" height="80" viewBox="0 720 480 80"><image href="../images/route.png" width="480" height="800"/></svg>`;
+const route = extra => svg(`<image href="../../images/route.png" width="480" height="800"/>${extra}`);
+const statusRow = `<svg x="0" y="720" width="480" height="80" viewBox="0 720 480 80"><image href="../../images/route.png" width="480" height="800"/></svg>`;
 const fig = (s, cap) => `<figure>${s}<figcaption>${cap}</figcaption></figure>`;
 const peaks = (x, y, col) => `<path d="M${x} ${y + 22} L${x + 9} ${y + 6} L${x + 14} ${y + 13} L${x + 18} ${y + 4} L${x + 26} ${y + 22} Z" fill="${col}"/>`;
 
@@ -251,8 +251,8 @@ climbs, the list of all climbs, one row each: number, km to its start, length, g
   fig(climbs(pill('ROUTE')), 'Climbs, on a climb') + '</div><div class="row" style="margin-top:24px">' + fig(list(1, 30.0), 'Climbs, between climbs: the list opens on the last done climb (3 done, at km 30)') + fig(list(6, 30.0), 'After ▼ DOWN: climbs 7-10, ▼ greyed out') + '</div>';
 
 html += `<h2>Other screens (unchanged)</h2><p>Heart and Day &amp; ride are separate apps and do not change.</p><div class="row">` +
-  fig(svg('<image href="../images/heart.png" width="480" height="800"/>'), 'Heart') +
-  fig(svg('<image href="../images/daylight.png" width="480" height="800"/>'), 'Day &amp; ride') + '</div>';
+  fig(svg('<image href="../../images/heart.png" width="480" height="800"/>'), 'Heart') +
+  fig(svg('<image href="../../images/daylight.png" width="480" height="800"/>'), 'Day &amp; ride') + '</div>';
 document.getElementById('v').innerHTML = html;
 </script>
 </body>

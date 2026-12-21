@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Day &amp; ride: final</title>
 <style>
-  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
-  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  @font-face { font-family: B; src: url(../../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../../app/fonts-src/BarlowCondensed-Bold.ttf); }
   body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
   h1 { font-size: 24px; margin: 0 0 4px; }
   h2 { font-size: 20px; margin: 40px 0 6px; border-top: 1px solid #333; padding-top: 20px; }
@@ -47,7 +47,7 @@ const t = (x, y, s, col, size = 22, anchor = 'start', cls = '') =>
   `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${esc(s)}</text>`;
 const fig = (svg, title, note) => `<figure>${svg}<figcaption><b>${title}</b><span>${note}</span></figcaption></figure>`;
 const full = img => `<svg viewBox="0 0 480 800"><image href="${img}" width="480" height="800"/></svg>`;
-const status = () => `<svg x="0" y="718" width="480" height="82" viewBox="0 718 480 82"><image href="../images/daylight.png" width="480" height="800"/></svg>`;
+const status = () => `<svg x="0" y="718" width="480" height="82" viewBox="0 718 480 82"><image href="../../images/daylight.png" width="480" height="800"/></svg>`;
 const flag = (x, y, col) => `<rect x="${x}" y="${y}" width="4" height="22" fill="${col}"/><path d="M${x + 4} ${y} h14 l-5 6 l5 6 h-14 z" fill="${col}"/>`;
 const DEFS = `<defs>
   <pattern id="bh" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#4a4a4a"/><rect width="3" height="8" fill="#9a9a9a"/></pattern>
@@ -177,8 +177,8 @@ const FINAL = [['OK', S.fast, BAT.ok, 0, 'Enough: white = ~34% left at the finis
   ['Measuring', S.fast, BAT.meas, 0, 'First 20 min of the ride: level only, the forecast comes later.'],
   ['No route', S.fast, BAT.none, 0, 'No finish, no forecast: level only.']];
 document.getElementById('all').innerHTML =
-  fig(full('../images/route.png'), 'Route', 'today') + fig(full('../images/heart.png'), 'Heart', 'today') +
-  fig(full('../images/daylight.png'), 'Day & ride', 'today') + fig(scr(S.fast, BAT.ok), 'Day & ride', 'final') +
+  fig(full('../../images/route.png'), 'Route', 'today') + fig(full('../../images/heart.png'), 'Heart', 'today') +
+  fig(full('../../images/daylight.png'), 'Day & ride', 'today') + fig(scr(S.fast, BAT.ok), 'Day & ride', 'final') +
   fig(scr(S.slow, BAT.empty, 15.33), 'Day & ride', 'final · battery not enough');
 document.getElementById('v').innerHTML = FINAL.map(([n, sp, b, e, c]) => fig(scr(sp, b, e), n, c)).join('');
 document.fonts.ready.then(() => {

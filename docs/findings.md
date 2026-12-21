@@ -99,7 +99,7 @@ must not push the pending event back).
   covered by the poll.
 
 ## Climbs on real GPX (server detector, 2026-12-17)
-`gpxprofile.find_climbs` on the same 20 m resample + 100 m smoothing as the profile; rule from `docs/spec-climbs.md`
+`gpxprofile.find_climbs` on the same 20 m resample + 100 m smoothing as the profile; rule in `server/README.md` (Climbs)
 (gain >= 80 m, length >= 500 m, avg >= 3 %, dip max(10 m, 10 % of gain so far)). `c` string length cap 500 chars.
 
 | Route | Length | Climb | Start km | Len km | Gain m | Avg % | Max % | `c` length |

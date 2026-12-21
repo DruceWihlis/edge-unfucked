@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Screens as a system: one QR</title>
 <style>
-  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
-  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  @font-face { font-family: B; src: url(../../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../../app/fonts-src/BarlowCondensed-Bold.ttf); }
   body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
   h1 { font-size: 24px; margin: 0 0 4px; }
   h2 { font-size: 20px; margin: 44px 0 6px; border-top: 1px solid #333; padding-top: 20px; }
@@ -70,7 +70,7 @@ const f1 = v => v.toFixed(1);
 const fig = (svg, title, note) => `<figure>${svg}<figcaption><b>${title}</b><span>${note}</span></figcaption></figure>`;
 
 // A crop of a real screenshot: rows y0..y1 of img, drawn at dy with height h (default: unscaled).
-const SRC = { route: 'img/route-v1.png', heart: '../images/heart.png', day: '../images/daylight.png', bat: 'img/daylight-battery.png' };
+const SRC = { route: 'img/route-v1.png', heart: '../../images/heart.png', day: '../../images/daylight.png', bat: 'img/daylight-battery.png' };
 const crop = (img, y0, y1, h) => ({ h: h || (y1 - y0), draw: y =>
   `<svg x="0" y="${y}" width="480" height="${h || (y1 - y0)}" viewBox="0 ${y0} 480 ${y1 - y0}" preserveAspectRatio="none">
      <image href="${SRC[img]}" width="480" height="800"/></svg>` });

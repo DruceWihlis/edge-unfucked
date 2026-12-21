@@ -238,4 +238,4 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 - Condensed, tabular-figure sans font for numbers (Barlow Condensed, OFL), pre-rendered as bitmap fonts for Connect IQ.
 
 ## Climb display
-- Built: the Climbs screens inside Route. Spec `docs/spec-climbs.md`, guide `docs/features.md` (Climbs).
+- Built: the Climbs screens inside Route. Server rule and format: `server/README.md` (Climbs); guide `docs/features.md` (Climbs).

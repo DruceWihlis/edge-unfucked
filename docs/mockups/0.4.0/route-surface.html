@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Surface inside Route: mockups</title>
 <style>
-  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
-  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  @font-face { font-family: B; src: url(../../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../../app/fonts-src/BarlowCondensed-Bold.ttf); }
   body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
   h1 { font-size: 24px; margin: 0 0 4px; }
   h2 { font-size: 19px; margin: 40px 0 6px; border-top: 1px solid #333; padding-top: 20px; }
@@ -49,7 +49,7 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const t = (x, y, s, col, size = 22, anchor = 'start', cls = '') =>
   `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${esc(s)}</text>`;
 const f1 = v => v.toFixed(1);
-const screen = body => `<svg viewBox="0 0 480 800"><image href="../images/route.png" width="480" height="800"/>${body}</svg>`;
+const screen = body => `<svg viewBox="0 0 480 800"><image href="../../images/route.png" width="480" height="800"/>${body}</svg>`;
 const fig = (svg, title, note) => `<figure>${svg}<figcaption><b>${title}</b><span>${note}</span></figcaption></figure>`;
 const segAt = km => SEG.find(s => km >= s[1] && km < s[2]) || SEG[SEG.length - 1];
 

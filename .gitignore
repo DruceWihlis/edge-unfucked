@@ -11,6 +11,9 @@ __pycache__/
 data/
 release/
 
+# Temporary output (screenshots, wip scripts, renders); delete freely
+tmp/
+
 # Local working notes
 docs/next-steps.md
-docs/spec-*.md
+docs/specs/

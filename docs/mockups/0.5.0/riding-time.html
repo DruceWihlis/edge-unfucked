@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Riding time: stopped under the grey part</title>
 <style>
-  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: B; src: url(../../../app/fonts-src/Barlow-Bold.ttf); }
   body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
   .row { display: flex; flex-wrap: wrap; gap: 24px; }
   figure { margin: 0; width: 480px; }
@@ -14,11 +14,11 @@ const GREY = '#8c8c8c';
 const t = (x, y, s, anchor = 'start', col = GREY, size = 21) => `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" text-anchor="${anchor}">${s}</text>`;
 // Day & ride screenshot rows 0..180: label, timer, bar (white 24..409, grey 409..456), note row 141..160 erased.
 const base = extra => `<svg viewBox="0 0 480 180"><rect width="480" height="180" fill="#000"/>
-  <svg x="0" y="0" width="480" height="180" viewBox="0 0 480 180"><image href="../images/daylight.png" width="480" height="800"/></svg>
+  <svg x="0" y="0" width="480" height="180" viewBox="0 0 480 180"><image href="../../images/daylight.png" width="480" height="800"/></svg>
   <rect x="0" y="136" width="480" height="30" fill="#000"/>${extra}</svg>`;
 const NOTE = 160;
 const V = [
-  ['Now', 'For comparison.', `<svg viewBox="0 0 480 180"><rect width="480" height="180" fill="#000"/><image href="../images/daylight.png" width="480" height="800"/></svg>`],
+  ['Now', 'For comparison.', `<svg viewBox="0 0 480 180"><rect width="480" height="180" fill="#000"/><image href="../../images/daylight.png" width="480" height="800"/></svg>`],
   ['A', 'Stopped right, under the grey part; riding % and total stay left.', base(t(24, NOTE, '89% riding · 1h 24m total') + t(456, NOTE, '9m stopped', 'end'))],
   ['B', 'Two words per side: riding left under the white, stopped right under the grey. Total goes up next to the label.',
     base(`<rect x="300" y="20" width="180" height="24" fill="#000"/>` + t(456, 39, '1h 24m total', 'end') + t(24, NOTE, '89% riding') + t(456, NOTE, '9m stopped', 'end'))],

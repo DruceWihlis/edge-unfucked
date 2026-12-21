@@ -37,6 +37,25 @@ Privacy: the downsampled route coordinates (no name, no elevation) go to the pub
 Overpass; `GET /privacy` says so. Descriptive User-Agent, no personal data. Manual check: `python3 tools/surface_probe.py <gpx>`.
 Tests never reach the public services (`tests/conftest.py` blocks the HTTP function).
 
+## Climbs
+Found in `gpxprofile.find_climbs` on the profile's 20 m resample + 100 m smoothing. A climb starts at a local minimum and goes on
+while the elevation stays above `top - max(10 m, 10 % of the climb so far)`; it ends at its top. Then the start moves forward and
+the top back while 200 m of road rises less than 2 % (no flat lead-in, no summit plateau). Kept when gain >= 80 m, length
+>= 500 m and average >= 3 %. Max grade = steepest 100 m. Constants at the top of `gpxprofile.py`. Background:
+`docs/research/climbs.md`.
+
+Wire format, reply key `c` per route (absent for routes stored before climbs existed):
+```
+c1;<U>;<climb>;<climb>;...
+```
+- `U` = metres per distance unit: 50 for routes <= 204 km, else 100 (<= 409 km), else 200.
+- Numbers use `gpxprofile.ALPHABET` (64 chars): 1 char = 0..63, 2 chars = `idx(a) * 64 + idx(b)`.
+- climb = `start`(2, units of U) `len`(2, units) `gain`(2, m, max 4095) `max`(1, %) `bins`(N chars): N equal parts of the climb,
+  each its grade in whole % + 8 (clamped 0..63). Decoders take N from the length (`len(climb) - 7`).
+- Route order. No climbs: `c1;<U>;`. Size cap 500 chars: the climbs with the smallest gain are dropped first.
+- Golden vector (server and Edge tests): `c1;50;BAAqCMJNOPRQPOM;EABQEEKLOGQSP` = start 3200 m, len 2100 m, gain 140 m,
+  max 9 %, bins [5, 6, 7, 9, 8, 7, 6, 4]; start 12800 m, len 4000 m, gain 260 m, max 10 %, bins [3, 6, -2, 8, 10, 7].
+
 ## Pairing codes
 Single use, valid for 24 h. A used code is not deleted but marked (`codes.used`) and remembered until its original expiry, so
 `POST /pair` can tell "used" from "unknown or expired" (same read-only work, same rate limits):

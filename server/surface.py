@@ -39,7 +39,7 @@ CATS = "ARGTU"
 PATH_USES = {"path", "mountain_bike", "footway", "bridleway", "pedestrian", "sidewalk", "steps", "elevator"}
 
 
-# ---- mapping (docs/research-surface.md, section F)
+# ---- mapping (docs/research/surface.md, section F)
 def valhalla_category(surface, use=None):
     s, u = (surface or "").lower(), (use or "").lower()
     if s in ("paved_smooth", "paved"):

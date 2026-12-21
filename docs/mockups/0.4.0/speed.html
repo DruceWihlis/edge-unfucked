@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Option 2, round 2</title>
 <style>
-  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
-  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  @font-face { font-family: B; src: url(../../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../../app/fonts-src/BarlowCondensed-Bold.ttf); }
   body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
   h1 { font-size: 24px; margin: 0 0 4px; }
   h2 { font-size: 20px; margin: 44px 0 6px; border-top: 1px solid #333; padding-top: 20px; }
@@ -24,19 +24,19 @@
 </style>
 </head>
 <body>
-<h1>Route: the surface strip (S2 with short pieces)</h1>
-<p class="lead">The label is SURFACE (no "next 20 km" to rewrite). The strip always covers the next 20 km; the right
-end shows that the road goes on; at the end of the route it stops with a finish flag. And no number twice:
-either in the strip or in the note line.</p>
+<h1>Day &amp; ride: riding time and speed</h1>
+<p class="lead">Today the speed block squeezes avg and max between the timer and the speed. Day &amp; ride has room now,
+round 3: riding time and speed are separate blocks. Same example: 1:14:40 riding, 24.3 km/h now, 18.5 avg, 52.4 max.
+The rest of the screen (daylight + sun times, finish | battery) unchanged; equal gaps (rule 11a).</p>
 <div class="row" id="v"></div>
 <script>
 const GREY = '#8c8c8c', WHITE = '#fff', LABEL = '#e2e2e2', CYAN = '#33ccff', ORANGE = '#ff8f1f';
 const GRADE = ['#22e06a', '#c8f032', '#ffdd00', '#ff8f1f', '#ff3b30', '#ff2d95'];
 const PALS = {
-  blue3: { A: '#5aa0ff', R: '#b9a4ff', G: '#e8a58a', T: '#c0612b', U: 'url(#hatch)' },
-  v1:    { A: '#4f7bff', R: '#a77bff', G: '#e8a58a', T: '#c0612b', U: 'url(#hatch)' },
-  v2:    { A: '#3d5cff', R: '#b47cff', G: '#e8a58a', T: '#c0612b', U: 'url(#hatch)' },
-  v3:    { A: '#5b6cff', R: '#c084fc', G: '#e8a58a', T: '#c0612b', U: 'url(#hatch)' },
+  blue3: { A: '#5aa0ff', R: '#b9a4ff', G: '#f0c070', T: '#c0612b', U: 'url(#hatch)' },
+  v1:    { A: '#4f7bff', R: '#a77bff', G: '#f0c070', T: '#c0612b', U: 'url(#hatch)' },
+  v2:    { A: '#3d5cff', R: '#b47cff', G: '#f0c070', T: '#c0612b', U: 'url(#hatch)' },
+  v3:    { A: '#5b6cff', R: '#c084fc', G: '#f0c070', T: '#c0612b', U: 'url(#hatch)' },
 };
 const NAMES = { A: 'asphalt', R: 'cobbles', G: 'gravel', T: 'trail', U: 'unknown' };
 const SEG = [['A', 0, 12], ['R', 12, 15], ['A', 15, 30], ['G', 30, 33.5], ['T', 33.5, 44], ['G', 44, 49],
@@ -153,7 +153,7 @@ const stripNote = (P, label, pos = POS) => drawn((label ? 32 : 0) + 62, y => {
 });
 // Finish | battery centred in each half, no divider.
 const batIcon = (x, y, col) => `<rect x="${x + 1.25}" y="${y + 1.25}" width="29.5" height="15.5" rx="3" fill="none" stroke="${col}" stroke-width="2.5"/>
-  <rect x="${x + 33}" y="${y + 5}" width="3" height="8" rx="1" fill="${col}"/><rect x="${x + 4}" y="${y + 4}" width="${24 * 0.71}" height="10" rx="1" fill="${col}"/>`;
+  <rect x="${x + 33}" y="${y + 5}" width="3" height="8" rx="1" fill="${col}"/>`;
 const finBatCentred = drawn(146, y =>
   flag(39, y, CYAN) + t(65, y + 20, 'ESTIMATED FINISH', CYAN, 19) +
   t(132, y + 114, '15:51', CYAN, 88, 'middle', 'n') + t(132, y + 146, '1h 27m before sunset', GREY, 21, 'middle') +
@@ -165,66 +165,119 @@ const sw = P => ['A', 'R', 'G', 'T', 'U'].map(c => `<i style="display:inline-blo
 const blk = (c, label) => `<div style="display:inline-block;margin:0 10px 8px 0;text-align:center;font-size:12px;color:#aaa">
   <div style="width:70px;height:40px;background:${c};border-radius:4px"></div>${label}</div>`;
 
-const P = PALS.v2;
-// opts: cue = fade | chevron | none; inside = bool (km in the runs); note = none | names | full | under
-// opts: cue = fade | chevron | none; inside = bool (km in the runs); note = none | names | full | under; seg/len/pos override
-const nameW = n => n.length * 10.5;   // ~22 px font
-const surf = (o, pos0 = POS) => drawn(32 + 30 + (o.note === 'none' ? 0 : 30), y => {
-  const SG = o.seg || SEG, L = o.len || LEN, pos = o.pos ?? pos0;
-  let s = t(24, y + 17, 'SURFACE', LABEL, 23);
-  const y0 = y + 32, x0 = 24, w = o.cue === 'chevron' ? 412 : 432, h = 30, span = 20;
-  const runs = [];
-  SG.forEach(([c, a, b]) => {
-    const A = Math.max(a, pos), Bk = Math.min(b, pos + span);
-    if (Bk <= A) return;
-    const xa = x0 + w * (A - pos) / span, xb = x0 + w * (Bk - pos) / span;
-    runs.push([c, xa, xb]);
-    s += `<rect x="${xa}" y="${y0}" width="${Math.max(xb - xa - 2, 4)}" height="${h}" fill="${P[c]}"/>`;
-    const km = b < pos + span ? Bk - A : b - A, lab = f1(km);
-    if (o.inside && xb - xa >= lab.length * 11 + 10) s += t((xa + xb) / 2 - 1, y0 + 23, lab, (c === 'T' || c === 'A') ? '#fff' : '#000', 26, 'middle', 'n');
-  });
-  const ends = pos + span >= L;
-  if (ends) { const xe = x0 + w * (L - pos) / span; s += flag(xe + 6, y0 + 4, CYAN); }
-  else if (o.cue === 'fade') s += `<defs><linearGradient id="fd${y0}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".95"/></linearGradient></defs><rect x="${x0 + w - 56}" y="${y0 - 1}" width="58" height="${h + 2}" fill="url(#fd${y0})"/>`;
-  else if (o.cue === 'chevron') s += `<path d="M${x0 + w + 6} ${y0 + 5} l12 10 l-12 10" stroke="${GREY}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const cur = SG.find(q => pos >= q[1] && pos < q[2]), nx = SG[SG.indexOf(cur) + 1];
-  const ny = y0 + h + 28;
-  if (o.note === 'names') s += t(24, ny, NAMES[cur[0]] + ' now', GREY, 22) + (nx && !ends ? t(456, ny, 'then ' + NAMES[nx[0]], GREY, 22, 'end') : '');
-  if (o.note === 'full') s += t(24, ny, f1(cur[2] - pos) + ' km ' + NAMES[cur[0]] + ' left', GREY, 22) + (nx && !ends ? t(456, ny, 'then ' + f1(nx[2] - nx[1]) + ' km ' + NAMES[nx[0]], GREY, 22, 'end') : '');
-  // names: under the start of the piece, only if the name fits in the piece (+ 6 px); never under another piece
-  if (o.note === 'under' && !o.overflow) runs.forEach(([c, xa, xb]) => { if (nameW(NAMES[c]) <= xb - xa + 6) s += t(xa, ny, NAMES[c], GREY, 22); });
-  // overflow: the widest pieces first; a name starts at its piece and may run past it, unless it would touch a name already placed
-  if (o.note === 'under' && o.overflow) {
-    const placed = [];
-    runs.map((r, i) => [r, i]).sort((p, q) => (q[0][2] - q[0][1]) - (p[0][2] - p[0][1])).forEach(([[c, xa, xb]]) => {
-      const a = xa, b = xa + nameW(NAMES[c]);
-      if (b > 456 || xb - xa < 8) return;
-      if (placed.some(([pa, pb]) => a < pb + 12 && b + 12 > pa)) return;
-      placed.push([a, b]); s += t(xa, ny, NAMES[c], GREY, 22);
-    });
-  }
+const GREEN = '#22e06a', RED = '#ff3b30';
+const NOW = 24.3, AVG = 18.5, MAX = 52.4;
+const timer = (x, base, size = 72, anchor = 'start') => t(x, base, '1:14:40', WHITE, size, anchor, 'n');
+const ridingBar = (y) => `<rect x="24" y="${y}" width="432" height="8" rx="4" fill="#444"/><rect x="24" y="${y}" width="${432 * .89}" height="8" rx="4" fill="#fff"/>`;
+const ridingNote = (y) => t(24, y, '89% riding · 9m stopped · 1h 24m total', GREY, 22);
+const today = crop('route', 481, 618);
+
+// V1: two halves like TO GO / TO CLIMB: riding time | speed, avg / max in the note. Riding bar + line under both.
+const v1 = drawn(200, y =>
+  t(132, y + 17, 'RIDING TIME', LABEL, 21, 'middle') + t(132, y + 17 + 16 + 56, '1:14:40', WHITE, 80, 'middle', 'n') +
+  t(132, y + 89 + 32, '89% riding', GREY, 22, 'middle') +
+  t(348, y + 17, 'NOW KM/H', LABEL, 21, 'middle') + t(348, y + 89, '24.3', WHITE, 80, 'middle', 'n') +
+  t(348, y + 121, '18.5 avg · 52.4 max', GREY, 22, 'middle') +
+  ridingBar(y + 150) + t(240, y + 190, '9m stopped · 1h 24m total', GREY, 22, 'middle'));
+
+// V2: timer row, then a linear speed scale 0..max: grey fill to avg, white marker now, ticks with labels.
+const v2 = drawn(214, y => {
+  let s = t(24, y + 17, 'RIDING TIME', LABEL, 21) + timer(24, y + 82) + t(456, y + 17, 'NOW KM/H', LABEL, 21, 'end') +
+    t(456, y + 82, '24.3', WHITE, 72, 'end', 'n') + ridingBar(y + 98) + ridingNote(y + 136);
+  const sy = y + 170, X = v => 24 + 432 * v / 60;
+  s += `<rect x="24" y="${sy}" width="432" height="10" rx="5" fill="#333"/>`;
+  s += `<rect x="24" y="${sy}" width="${X(NOW) - 24}" height="10" rx="5" fill="#fff"/>`;
+  s += `<rect x="${X(AVG) - 1.5}" y="${sy - 8}" width="3" height="26" fill="${CYAN}"/><rect x="${X(MAX) - 1.5}" y="${sy - 8}" width="3" height="26" fill="#ff8f1f"/>`;
+  s += t(X(AVG), sy + 42, '18.5 avg', CYAN, 20, 'middle') + t(X(MAX), sy + 42, '52.4 max', '#ff8f1f', 20, 'middle');
   return s;
 });
-const profileNoBand = ph => drawn(ph + 27, y => crop('route', 17, 228, ph).draw(y) + crop('route', 240, 257).draw(y + ph + 10));
-const RN = () => screen([profileNoBand(360), goClimbToday], 17);
-const R = (o, pos) => screen([profile(260, P), goClimbToday, surf(o, pos)], 17);
-const S2 = { cue: 'fade', inside: true, note: 'under' };
-const C = (seg, len) => R(Object.assign({ seg, len, pos: 0 }, S2));
-const MANY = [['A', 0, 1.2], ['R', 1.2, 1.6], ['A', 1.6, 2.4], ['G', 2.4, 4.4], ['U', 4.4, 4.7], ['T', 4.7, 11], ['A', 11, 40]];
-const WORST = [['G', 0, 1.8], ['A', 1.8, 2.6], ['T', 2.6, 4.4], ['R', 4.4, 5.6], ['A', 5.6, 40]];
-const MID = [['T', 0, 5], ['G', 5, 5.5], ['A', 5.5, 35.5]], DONE = [['T', 0, 0.3], ['G', 0.3, 8.3], ['A', 8.3, 40]];
-const C2 = (seg, ov) => R(Object.assign({ seg, len: 40, pos: 0, overflow: ov }, S2));
+
+// V3: speedometer arc 0..60 km/h: grey track, white fill to now, avg + max ticks; big now in the centre; timer above.
+const v3 = drawn(310, y => {
+  let s = t(24, y + 17, 'RIDING TIME', LABEL, 21) + t(456, y + 64, '1:14:40', WHITE, 60, 'end', 'n') +
+    t(24, y + 62, '89% · 9m stopped', GREY, 20);
+  const cx = 240, cy = y + 270, r = 150, A = v => Math.PI * (1 - v / 60);
+  const P = (v, rr) => [cx + rr * Math.cos(A(v)), cy - rr * Math.sin(A(v))];
+  const arc = (a, b, col, w) => { const [x1, y1] = P(a, r), [x2, y2] = P(b, r);
+    return `<path d="M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="butt"/>`; };
+  s += arc(0, 60, '#333', 20) + arc(0, NOW, '#fff', 20);
+  [[AVG, CYAN], [MAX, '#ff8f1f']].forEach(([v, c]) => { const [a1, b1] = P(v, r - 18), [a2, b2] = P(v, r + 18);
+    s += `<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="#000" stroke-width="9"/><line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="${c}" stroke-width="5"/>`; });
+  s += t(cx, cy - 22, '24.3', WHITE, 96, 'middle', 'n') + t(cx, cy + 6, 'km/h', GREY, 22, 'middle');
+  s += t(24, cy + 36, '18.5 avg', CYAN, 22, 'start') + t(456, cy + 36, '52.4 max', '#ff8f1f', 22, 'end');
+  return s;
+});
+
+// V4: three equal columns NOW / AVG / MAX, timer row above.
+const v4 = drawn(212, y => {
+  let s = t(24, y + 17, 'RIDING TIME', LABEL, 21) + timer(24, y + 82) + t(456, y + 82, '1h 24m total', GREY, 22, 'end') +
+    ridingBar(y + 98) + t(24, y + 136, '89% riding · 9m stopped', GREY, 22);
+  [['NOW', '24.3', WHITE], ['AVG', '18.5', GREY], ['MAX', '52.4', GREY]].forEach(([l, v, c], i) => {
+    const cx = 92 + i * 148;
+    s += t(cx, y + 168, l + (i ? '' : ' KM/H'), LABEL, 19, 'middle') + t(cx, y + 212, v, c, 52, 'middle', 'n');
+  });
+  return s;
+});
+
+// V5: now vs avg: big now + an arrow and the difference to the average (faster green / slower red).
+const v5 = drawn(200, y =>
+  t(132, y + 17, 'RIDING TIME', LABEL, 21, 'middle') + t(132, y + 89, '1:14:40', WHITE, 80, 'middle', 'n') +
+  t(132, y + 121, '89% riding', GREY, 22, 'middle') +
+  t(348, y + 17, 'NOW KM/H', LABEL, 21, 'middle') + t(348, y + 89, '24.3', WHITE, 80, 'middle', 'n') +
+  t(348, y + 121, '▲ 5.8 above avg', GREEN, 22, 'middle') +
+  ridingBar(y + 150) + t(24, y + 190, '18.5 avg · 52.4 max', GREY, 22) + t(456, y + 190, '9m stopped', GREY, 22, 'end'));
+
+
+
+// ---- round 3 ----
+// Ride: label, timer, the riding bar right under it, the line under the bar. No speed here.
+const ride3 = drawn(132, y =>
+  t(24, y + 17, 'RIDING TIME', LABEL, 21) + t(24, y + 17 + 16 + 52, '1:14:40', WHITE, 72, 'start', 'n') +
+  ridingBar(y + 85 + 12) + t(24, y + 132, '89% riding · 9m stopped · 1h 24m total', GREY, 22));
+// Speed: three columns, avg left, now (bigger) centre with the arrow vs avg, max right.
+const speed3 = (mode) => drawn(17 + 16 + 52 + 16 + 15, y => {
+  const below = mode !== 'above', red = mode === 'red';
+  const nowV = below ? '14.2' : '24.3', note = below ? '▼ 4.3 below avg' : '▲ 5.8 above avg';
+  const noteCol = below ? (red ? RED : GREY) : GREEN;
+  const base = y + 17 + 16 + 52;
+  return t(24, y + 17, 'AVG', LABEL, 21) + t(24, base, '18.5', GREY, 52, 'start', 'n') + t(24, base + 31, 'km/h', GREY, 22) +
+    t(240, y + 17, 'NOW KM/H', LABEL, 21, 'middle') + t(240, base, nowV, WHITE, 72, 'middle', 'n') + t(240, base + 31, note, noteCol, 22, 'middle') +
+    t(456, y + 17, 'MAX', LABEL, 21, 'end') + t(456, base, '52.4', GREY, 52, 'end', 'n') + t(456, base + 31, 'km/h', GREY, 22, 'end');
+});
+// Daylight: label, the strip, the four times tight under it (one block).
+const daylight3 = drawn(17 + 12 + 33 + 10 + 58, y => {
+  let s = t(24, y + 17, 'DAYLIGHT', LABEL, 21) + dayStrip.draw(y + 29);
+  SUN.forEach(([l, v, c], i) => {
+    const x = 24 + i * 112, yy = y + 29 + 33 + 10, past = i < 2;
+    s += `<rect x="${x}" y="${yy}" width="6" height="58" rx="3" fill="${c}"/>` +
+      t(x + 14, yy + 17, l, past ? GREY : LABEL, 17) + t(x + 14, yy + 56, v, past ? GREY : WHITE, 40, 'start', 'n');
+  });
+  return s;
+});
+// Finish | battery with rule 11b: 16 px label -> value, 16 px value -> note.
+const finBat3 = drawn(20 + 16 + 62 + 16 + 15, y => {
+  const base = y + 20 + 16 + 62;
+  return flag(39, y, CYAN) + t(65, y + 20, 'ESTIMATED FINISH', CYAN, 19) +
+    t(132, base, '15:51', CYAN, 88, 'middle', 'n') + t(132, base + 31, '1h 27m before sunset', GREY, 21, 'middle') +
+    batIcon(287, y + 3, GREY) + t(331, y + 20, 'BATTERY', LABEL, 19) +
+    t(348, base, '~34%', WHITE, 88, 'middle', 'n') + t(348, base + 31, 'at finish · 71% now', GREY, 21, 'middle');
+});
+// avg / max without "km/h", top-aligned with the NOW numeral (cap tops level).
+const speed4 = (below) => drawn(17 + 16 + 52 + 16 + 15, y => {
+  const base = y + 17 + 16 + 52, capTop = base - 52;
+  const nowV = below ? '14.2' : '24.3', note = below ? '▼ 4.3 below avg' : '▲ 5.8 above avg';
+  return t(24, y + 17, 'AVG', GREY, 21) + t(24, capTop + 37, '18.5', GREY, 52, 'start', 'n') +
+    t(240, y + 17, 'SPEED KM/H', WHITE, 21, 'middle') + t(240, base, nowV, WHITE, 72, 'middle', 'n') +
+    t(240, base + 31, note, below ? RED : GREEN, 22, 'middle') +
+    t(456, y + 17, 'MAX', GREY, 21, 'end') + t(456, capTop + 37, '52.4', GREY, 52, 'end', 'n');
+});
 document.getElementById('v').innerHTML =
-  fig(R(S2), 'S2 · normal', 'trail 4.8 · gravel 5.0 · asphalt 13.0 (goes on).') +
-  fig(C2(MID, false), 'Short piece in the middle', 'trail 5 · gravel 0.5 · asphalt 30. 0.5 km = 11 px: only the colour.') +
-  fig(C2(DONE, false), 'Current piece almost done', '0.3 km trail left: a thin rust sliver, then gravel 8.0.') +
-  '<div style="flex-basis:100%"></div>' +
-  fig(C2(MANY, false), 'Many short · A strict', 'A name only if it fits inside its piece.') +
-  fig(C2(MANY, true), 'Many short · B names may run on', 'A name may run past its short piece when there is free room; the widest pieces get their names first.') +
-  '<div style="flex-basis:100%"></div>' +
-  fig(C2(WORST, false), 'Worst case · A strict', 'The piece under you (gravel 1.8) has no name.') +
-  fig(C2(WORST, true), 'Worst case · B names may run on', '"gravel" runs past its 39 px piece; trail / cobbles stay colour only.');
+  fig(screen([ride3, speed4(false), daylight3, finBat3]), 'New · faster than average', 'No km/h under avg / max; their numbers are top-aligned with the big NOW.') +
+  fig(screen([ride3, speed4(true), daylight3, finBat3]), 'New · slower than average', '▼ below avg always red.') +
+  fig(screen([ride3, speed3('red'), daylight3, finBat3]), 'Last round, for comparison', 'avg / max bottom-aligned with km/h under them.');
 document.fonts.ready.then(() => document.querySelectorAll('g.bk').forEach(g => {
   const [n, u] = g.querySelectorAll('text'); const b = n.getBBox(); u.setAttribute('x', b.x + b.width + 4);
 }));
-</script></body></html>
+</script>
+</body>
+</html>
