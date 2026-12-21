@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day &amp; ride: final</title>
+<style>
+  @font-face { font-family: B; src: url(../../app/fonts-src/Barlow-Bold.ttf); }
+  @font-face { font-family: BC; src: url(../../app/fonts-src/BarlowCondensed-Bold.ttf); }
+  body { background: #1b1b1d; color: #ddd; font: 15px/1.45 system-ui, sans-serif; margin: 32px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 40px 0 6px; border-top: 1px solid #333; padding-top: 20px; }
+  p.lead { color: #999; margin: 0 0 16px; max-width: 1250px; }
+  b { color: #ddd; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; }
+  figure { margin: 0; width: 330px; }
+  figure > svg { width: 330px; height: 550px; display: block; border-radius: 12px; outline: 1px solid #333; }
+  .small figure { width: 186px; } .small figure > svg { width: 186px; height: 310px; }
+  .strip figure { width: 480px; } .strip figure > svg { width: 480px; height: 100px; }
+  figcaption { margin-top: 8px; font-size: 14px; }
+  figcaption b { color: #fff; }
+  figcaption span { color: #999; display: block; }
+  text { font-family: B; }
+  .n { font-family: BC; }
+</style>
+</head>
+<body>
+<h1>Day &amp; ride: final</h1>
+<p class="lead">Top to bottom: SPEED KM/H (label, n60 numeral, a 0–60 bar with the avg (blue) and max (orange) marks, avg /
+max under their marks; the difference to avg centred on the numeral's height, green / red), RIDING TIME with EST. FINISH
+in cyan on the right (flag left of the label, same gap as TO GO), DAYLIGHT with "1h 27m before sunset" in cyan, BATTERY
+as one bar. The forecast on the right is lowercase like every note (rule 8a). The battery label is always white with the level now; only the right side and the bar take the state colour.</p>
+
+<h2>The whole set</h2>
+<p class="lead">Route and Heart as they are today, today's Day &amp; ride, then the final one.</p>
+<div class="row small" id="all"></div>
+
+<h2>Every state</h2>
+<div class="row" id="v"></div>
+
+
+
+<script>
+const GREY = '#8c8c8c', WHITE = '#fff', LABEL = '#e2e2e2', CYAN = '#33ccff', ORANGE = '#ff8f1f';
+const GREEN = '#22e06a', RED = '#ff3b30', YELLOW = '#ffc21a';
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const t = (x, y, s, col, size = 22, anchor = 'start', cls = '') =>
+  `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${esc(s)}</text>`;
+const fig = (svg, title, note) => `<figure>${svg}<figcaption><b>${title}</b><span>${note}</span></figcaption></figure>`;
+const full = img => `<svg viewBox="0 0 480 800"><image href="${img}" width="480" height="800"/></svg>`;
+const status = () => `<svg x="0" y="718" width="480" height="82" viewBox="0 718 480 82"><image href="../images/daylight.png" width="480" height="800"/></svg>`;
+const flag = (x, y, col) => `<rect x="${x}" y="${y}" width="4" height="22" fill="${col}"/><path d="M${x + 4} ${y} h14 l-5 6 l5 6 h-14 z" fill="${col}"/>`;
+const DEFS = `<defs>
+  <pattern id="bh" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#4a4a4a"/><rect width="3" height="8" fill="#9a9a9a"/></pattern>
+  <pattern id="rh" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#5a1410"/><rect width="3" height="8" fill="${RED}"/></pattern>
+</defs>`;
+
+const S = { fast: { now: '24.3', v: 24.3, d: '▲ 5.8 above avg', up: true }, slow: { now: '14.2', v: 14.2, d: '▼ 4.3 below avg', up: false } };
+const AVG = 18.5, MAX = 52.4, VMAX = 60;
+
+// Label, numeral, bar, notes: the same skeleton for SPEED and RIDING TIME (rule 11b gaps).
+const H_BLOCK = 17 + 16 + 43 + 12 + 12 + 14 + 16;
+
+// ---------- speed tape on black ----------
+// notes: 'under' = avg / max under their marks, delta right of the numeral; 'line' = one line avg · max left, delta right.
+// Colour schemes for avg / max (the finish owns cyan). range: the bar is light grey from now up to max.
+const PURPLE = '#b47cff';
+const SCH = {
+  cyan:   { avgM: CYAN, avgT: CYAN, maxM: ORANGE, maxT: ORANGE },
+  grey:   { avgM: WHITE, avgT: GREY, maxM: GREY, maxT: GREY },
+  range:  { avgM: WHITE, avgT: GREY, maxM: null, maxT: GREY, range: true },
+  white:  { avgM: WHITE, avgT: WHITE, maxM: ORANGE, maxT: ORANGE },
+  purple: { avgM: PURPLE, avgT: PURPLE, maxM: ORANGE, maxT: ORANGE },
+};
+let SCHEME = 'cyan';
+const tape = (sp, notes = 'under', schName) => ({ h: H_BLOCK, draw: y => {
+  const C = SCH[schName || SCHEME];
+  const X = v => 24 + 432 * Math.min(v, VMAX) / VMAX, base = y + 17 + 16 + 43, by = base + 12, nb = by + 12 + 30;
+  const dC = sp.up ? GREEN : RED;
+  let s = t(24, y + 17, 'SPEED KM/H', LABEL, 21) + t(22, base, sp.now, WHITE, 60, 'start', 'n');
+  s += `<rect x="24" y="${by}" width="432" height="12" rx="2" fill="#333"/>`;
+  if (C.range) s += `<rect x="24" y="${by}" width="${X(MAX) - 24}" height="12" rx="2" fill="#6a6a6a"/>`;
+  s += `<rect x="24" y="${by}" width="${X(sp.v) - 24}" height="12" rx="2" fill="${WHITE}"/>`;
+  for (let v = 10; v < VMAX; v += 10) s += `<rect x="${X(v) - 1}" y="${by}" width="2" height="12" fill="#000"/>`;
+  const mark = (v, c) => `<rect x="${X(v) - 4}" y="${by - 8}" width="8" height="28" fill="#000"/><rect x="${X(v) - 2}" y="${by - 8}" width="4" height="28" fill="${c}"/>`;
+  s += mark(AVG, C.avgM) + (C.maxM ? mark(MAX, C.maxM) : '');
+  s += t(456, base - 14, sp.d, dC, 22, 'end');
+  s += t(X(AVG), nb, '18.5 avg', C.avgT, 22, 'middle') + t(Math.min(X(MAX), 456 - 44), nb, '52.4 max', C.maxT, 22, 'middle');
+  return s;
+}});
+
+// ---------- riding time: today's block, timer n60; optional finish on the right ----------
+const ridingBar = y => `<rect x="24" y="${y + 2}" width="432" height="8" rx="4" fill="#444"/><rect x="24" y="${y + 2}" width="${432 * .89}" height="8" rx="4" fill="#fff"/>`;
+const ride = (finish) => ({ h: H_BLOCK, draw: y => {
+  const base = y + 17 + 16 + 43, nb = base + 12 + 12 + 30;
+  let s = t(24, y + 17, 'RIDING TIME', LABEL, 21) + t(22, base, '1:14:40', WHITE, 60, 'start', 'n') +
+    ridingBar(base + 12) + t(24, nb, '89% riding · 1h 24m total', GREY, 22) + t(456, nb, '9m stopped', GREY, 22, 'end');
+  if (finish) s += `<g class="estf">${t(456, y + 17, 'EST. FINISH', CYAN, 21, 'end')}<g>${flag(0, y - 3, CYAN)}</g></g>` + t(458, base, '15:51', CYAN, 60, 'end', 'n');
+  return s;
+}});
+
+// ---------- daylight ----------
+const H = h => 24 + 432 * h / 24;
+const strip = (y, h = 22, empty) => {
+  const seg = [[0, 7.52, '#2c4fb8'], [7.52, 8.03, '#4d94ff'], [8.03, 8.6, ORANGE], [8.6, 16.7, '#fff3b0'],
+               [16.7, 17.3, ORANGE], [17.3, 17.82, '#4d94ff'], [17.82, 24, '#2c4fb8']];
+  let s = seg.map(([a, b, c]) => `<rect x="${H(a)}" y="${y}" width="${H(b) - H(a) + .5}" height="${h}" fill="${c}"/>`).join('');
+  const cur = (hh, c) => `<rect x="${H(hh) - 4}" y="${y - 7}" width="8" height="${h + 14}" fill="#000"/><rect x="${H(hh) - 1.5}" y="${y - 7}" width="3" height="${h + 14}" fill="${c}"/>`;
+  return s + cur(14.4, WHITE) + (empty ? cur(empty, RED) : '') + cur(15.85, CYAN);
+};
+const SUN = [['FIRST LIGHT', '7:31', '#4d94ff', 1], ['SUNRISE', '8:02', ORANGE, 1], ['SUNSET', '17:18', ORANGE, 0], ['LAST LIGHT', '17:49', '#4d94ff', 0]];
+const daylight = (note, empty) => ({ h: 17 + 12 + 22 + 14 + 54, draw: y => {
+  let s = t(24, y + 17, 'DAYLIGHT', LABEL, 21) + strip(y + 29, 22, empty);
+  if (note) s += t(456, y + 17, note, CYAN, 22, 'end');
+  SUN.forEach(([l, v, c, past], i) => {
+    const x = 24 + i * 112, yy = y + 29 + 22 + 14;
+    s += `<rect x="${x}" y="${yy}" width="6" height="54" rx="3" fill="${c}"/>` +
+      t(x + 14, yy + 16, l, past ? GREY : LABEL, 16) + t(x + 14, yy + 53, v, past ? GREY : WHITE, 38, 'start', 'n');
+  });
+  return s;
+}});
+
+// ---------- battery ----------
+const BX = p => 24 + 432 * p / 100;
+const bolt = (x, y, col) => `<path d="M${x + 9} ${y} L${x} ${y + 13} H${x + 6} L${x + 4} ${y + 22} L${x + 14} ${y + 8} H${x + 8} L${x + 10} ${y} Z" fill="${col}"/>`;
+// parts: [text, colour] or ['@flag' | '@bolt', colour]; laid out from x 456 leftwards, 6 px apart.
+const rparts = (base, parts) => `<g class="rp">` + parts.map(([v, c]) =>
+  v === '@flag' ? `<g data-w="18">${flag(0, base - 18, c)}</g>` : v === '@bolt' ? `<g data-w="14">${bolt(0, base - 19, c)}</g>` :
+  t(0, base, v, c, 21)).join('') + `</g>`;
+let CAPS = false;
+const battery = st => ({ h: 52, draw: y => {
+  const by = y + 34;
+  let s = t(24, y + 19, st.l, LABEL, 21) + rparts(y + 19, CAPS ? st.r : st.r.map(([v, c]) => [v.startsWith('@') ? v : v.toLowerCase(), c]));
+  s += `<rect x="24" y="${by}" width="432" height="18" fill="#2a2a2a"/>`;
+  s += `<rect x="24" y="${by}" width="${BX(st.now) - 24}" height="18" fill="${st.used ? (st.usedFill || 'url(#bh)') : st.fill}"/>`;
+  if (st.left != null) s += `<rect x="24" y="${by}" width="${BX(st.left) - 24}" height="18" fill="${st.fill}"/>`;
+  if (st.need) s += `<rect x="${BX(st.need) - 1.5}" y="${by - 4}" width="3" height="26" fill="${CYAN}"/>` + flag(BX(st.need) + 1.5, by - 4, CYAN).replace(/<rect[^>]*>/, '');
+  return s;
+}});
+const BAT = {
+  ok:    { now: 71, left: 34, used: 1, fill: WHITE, l: 'BATTERY 71%', r: [['~34% AT FINISH', LABEL]] },
+  tight: { now: 46, left: 12, used: 1, fill: YELLOW, l: 'BATTERY 46%', r: [['~12% AT FINISH', YELLOW]] },
+  empty: { now: 46, used: 1, usedFill: 'url(#rh)', l: 'BATTERY 46%', r: [['~56 MIN LEFT', RED]] },
+  // not enough, variants
+  n2:    { now: 46, used: 1, usedFill: 'url(#rh)', l: 'BATTERY 46%', r: [['~56 MIN LEFT', RED], ['·', GREY], ['@flag', CYAN], ['1H 27M', CYAN]] },
+  n3:    { now: 46, used: 1, usedFill: 'url(#rh)', need: 71, l: 'BATTERY 46%', r: [['~56 MIN LEFT', RED]] },
+  n5:    { now: 46, used: 1, usedFill: 'url(#rh)', l: 'BATTERY 46%', r: [['~56 MIN LEFT', RED], ['·', GREY], ['~31 MIN SHORT', CYAN]] },
+  // charging, variants
+  chg:   { now: 88, fill: GREEN, l: 'BATTERY 88%', r: [['@bolt', GREEN], ['~10 MIN TO FULL', GREEN]] },
+  chg2:  { now: 88, fill: GREEN, l: 'BATTERY 88%', r: [['~10 MIN TO FULL CHARGE', GREEN]] },
+  chg3:  { now: 88, fill: GREEN, l: 'BATTERY 88%', r: [['@bolt', GREEN], ['~10 MIN TO FULL', GREEN]] },
+  meas:  { now: 71, fill: WHITE, l: 'BATTERY 71%', r: [['~20 MIN TO FORECAST', LABEL]] },
+  none:  { now: 71, fill: WHITE, l: 'BATTERY 71%', r: [] },
+};
+
+// ---------- finish | battery halves, as today (variant B) ----------
+const finBat = { h: 20 + 16 + 51 + 16 + 15, draw: y => {
+  const base = y + 20 + 16 + 51;
+  return flag(36, y - 2, CYAN) + t(62, y + 19, 'EST. FINISH', CYAN, 19) +
+    t(132, base, '15:51', CYAN, 72, 'middle', 'n') + t(132, base + 31, '1h 27m before sunset', GREY, 21, 'middle') +
+    t(348, y + 19, 'BATTERY 71%', LABEL, 19, 'middle') + t(348, base, '~34%', WHITE, 72, 'middle', 'n') +
+    t(348, base + 31, 'at finish', GREY, 21, 'middle');
+}};
+
+function screen(blocks) {
+  const TOP = 46, STATUS = 735;
+  const gap = (STATUS - TOP - blocks.reduce((a, b) => a + b.h, 0)) / blocks.length;
+  let y = TOP, s = '';
+  blocks.forEach(b => { s += b.draw(y); y += b.h + gap; });
+  return `<svg viewBox="0 0 480 800">${DEFS}<rect width="480" height="800" fill="#000"/>${s}${status()}</svg>`;
+}
+
+const scr = (sp, bat, empty) => screen([tape(sp), ride(true), daylight('1h 27m before sunset', empty), battery(bat)]);
+const FINAL = [['OK', S.fast, BAT.ok, 0, 'Enough: white = ~34% left at the finish, hatched = used on the way.'],
+  ['Tight', S.fast, BAT.tight, 0, 'Under 20% at the finish: the forecast and the part left turn yellow.'],
+  ['Not enough', S.slow, BAT.empty, 15.33, 'Dies before the finish: "~56 min left" red, the charge hatched red, a red cursor on the daylight strip at ~15:20, before the cyan finish cursor.'],
+  ['Charging', S.fast, BAT.chg, 0, 'A green bolt, the time to full, the bar green to the level now.'],
+  ['Measuring', S.fast, BAT.meas, 0, 'First 20 min of the ride: level only, the forecast comes later.'],
+  ['No route', S.fast, BAT.none, 0, 'No finish, no forecast: level only.']];
+document.getElementById('all').innerHTML =
+  fig(full('../images/route.png'), 'Route', 'today') + fig(full('../images/heart.png'), 'Heart', 'today') +
+  fig(full('../images/daylight.png'), 'Day & ride', 'today') + fig(scr(S.fast, BAT.ok), 'Day & ride', 'final') +
+  fig(scr(S.slow, BAT.empty, 15.33), 'Day & ride', 'final · battery not enough');
+document.getElementById('v').innerHTML = FINAL.map(([n, sp, b, e, c]) => fig(scr(sp, b, e), n, c)).join('');
+document.fonts.ready.then(() => {
+  document.querySelectorAll('g.estf').forEach(g => {
+    const tx = g.querySelector('text'), w = tx.getComputedTextLength();
+    g.querySelector('g').setAttribute('transform', `translate(${456 - w - 13 - 18} 0)`);
+  });
+  document.querySelectorAll('g.rp').forEach(g => {
+    let x = 456;
+    [...g.children].reverse().forEach(c => {
+      const w = c.tagName === 'text' ? c.getComputedTextLength() : +c.dataset.w;
+      x -= w;
+      if (c.tagName === 'text') c.setAttribute('x', x); else c.setAttribute('transform', `translate(${x} 0)`);
+      x -= 6;
+    });
+  });
+});
+</script>
+</body>
+</html>

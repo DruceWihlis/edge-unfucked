@@ -189,29 +189,28 @@ the first minute / 100 m.
 
 <img src="images/daylight.png" height="400" alt="Daylight screen">
 
-Four blocks. **Riding time** with the share of the elapsed time you were moving. **Speed**: average (moving) and
-maximum left and right, the current speed in the middle; under it how far you are above (<img src="images/swatches/green.png" width="24" height="10" alt=""> green) or below (<img src="images/swatches/red.png" width="24" height="10" alt=""> red) your
-average. The **day strip** is the whole day, midnight to midnight (colours below). Under it the four sun times in a row: **first light, sunrise, sunset, last light** (past ones grey <img src="images/swatches/grey.png" width="24" height="10" alt="">). First / last light =
-civil twilight, sun 6° below the horizon: lights on before it. Sun times are calculated on the Edge from your position,
-no internet needed. Then **ESTIMATED FINISH** (with a route) and the battery.
+Four blocks, top to bottom.
 
-| <img src="images/swatches/day-night.png" width="48" height="20" alt=""><br>Night | <img src="images/swatches/day-twilight.png" width="48" height="20" alt=""><br>Twilight | <img src="images/swatches/day-golden.png" width="48" height="20" alt=""><br>First / last hour of sun | <img src="images/swatches/day-day.png" width="48" height="20" alt=""><br>Day | <img src="images/swatches/white.png" width="48" height="20" alt=""><br>Tick: now | <img src="images/swatches/cyan.png" width="48" height="20" alt=""><br>Tick: [finish](#estimated-finish) |
-|:---:|:---:|:---:|:---:|:---:|:---:|
+1. **SPEED KM/H**: the current speed, and on the right how far you are above (<img src="images/swatches/green.png" width="24" height="10" alt=""> green) or below (<img src="images/swatches/red.png" width="24" height="10" alt=""> red) your average. Nothing while stopped. The bar under it runs from 0 to 60 km/h (longer if your top speed is higher) and is filled up to the current speed. Two marks on it: your average <img src="images/swatches/cyan.png" width="24" height="10" alt=""> (cyan, "18.5 avg", moving speed only) and your top speed (orange, "52.4 max").
+2. **RIDING TIME**: the timer, with the share of the elapsed time you were moving. With a route, **EST. FINISH** (flag and time, cyan) stands on the right: the [estimated finish](#estimated-finish).
+3. **DAYLIGHT**: the whole day, midnight to midnight (colours below), and under it the four sun times in a row: **first light, sunrise, sunset, last light** (past ones grey <img src="images/swatches/grey.png" width="24" height="10" alt="">). First / last light = civil twilight, sun 6° below the horizon: lights on before it. Sun times are calculated on the Edge from your position, no internet needed. With a route, the cyan line next to the label says how far from sunset you land: "1h 27m before sunset".
+4. **BATTERY**: the charge now, one bar and, on the right, what the forecast says (below).
 
-**ESTIMATED FINISH** says how far from sunset you land: "1h 46m before sunset".
+| <img src="images/swatches/day-night.png" width="48" height="20" alt=""><br>Night | <img src="images/swatches/day-twilight.png" width="48" height="20" alt=""><br>Twilight | <img src="images/swatches/day-golden.png" width="48" height="20" alt=""><br>First / last hour of sun | <img src="images/swatches/day-day.png" width="48" height="20" alt=""><br>Day | <img src="images/swatches/white.png" width="48" height="20" alt=""><br>Tick: now | <img src="images/swatches/cyan.png" width="48" height="20" alt=""><br>Tick: [finish](#estimated-finish) | <img src="images/swatches/red.png" width="48" height="20" alt=""><br>Tick: battery runs out |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 
 ### Battery at the finish
 
-The bottom block is split in halves: **ESTIMATED FINISH** on the left, **BATTERY** on the right. There is no icon: the colour of the big value is the state (white <img src="images/swatches/white.png" width="24" height="10" alt="">, yellow <img src="images/swatches/yellow.png" width="24" height="10" alt="">, red <img src="images/swatches/red.png" width="24" height="10" alt="">, green <img src="images/swatches/green.png" width="24" height="10" alt="">); the drain rate is measured over the last hour (ready after 20 min and a 2 % drop).
+The label always says the charge now: **BATTERY 71%**. The bar shows it: the hatched part is the charge you will use up on the way to the finish (grey, red if it is not enough), the solid part is what is left at the finish. The text on the right is the forecast; the drain rate is measured over the last hour (ready after 20 min and a 2 % drop).
 
-| Label | Big value | Note | Means |
-|---|---|---|---|
-| **BATTERY 71%** | <img src="images/swatches/white.png" width="48" height="20" alt=""> **~34%** | at finish | Enough: 20 % or more left at the finish. The label says the level now. |
-| **BATTERY 40%** | <img src="images/swatches/yellow.png" width="48" height="20" alt=""> **~8%** | at finish | Tight: under 20 % at the finish. |
-| **BATTERY 30%** | <img src="images/swatches/red.png" width="48" height="20" alt=""> **~56 min** / **~8h 10m** | not enough to finish | The battery dies before the finish; the big value is the time it lasts. |
-| **CHARGING** | <img src="images/swatches/green.png" width="48" height="20" alt=""> **88%** | ~10 min to full / full | Charging (the part above 80 % counts at half speed). |
-| White | <img src="images/swatches/white.png" width="48" height="20" alt=""> **71%** | now · ~20m to forecast | Still measuring (first 20 min, or after unplugging). |
-| White | <img src="images/swatches/white.png" width="48" height="20" alt=""> **71%** | – | No route loaded, or not on it: the charge now. |
+| Text on the right | Bar | Means |
+|---|---|---|
+| <img src="images/swatches/grey.png" width="48" height="20" alt=""> **~34% at finish** | grey hatched, white | Enough: 20 % or more left at the finish. |
+| <img src="images/swatches/yellow.png" width="48" height="20" alt=""> **~12% at finish** | grey hatched, yellow | Tight: under 20 % at the finish. |
+| <img src="images/swatches/red.png" width="48" height="20" alt=""> **~56 min left** / **~1h 10m left** | red hatched | The battery dies before the finish; the text is the time it lasts. A red tick on the day strip shows the clock time when it runs out. |
+| <img src="images/swatches/green.png" width="48" height="20" alt=""> **~10 min to full** / **charging** / **full** | green | Charging, with a bolt before the text (the part above 80 % counts at half speed). "charging" until the charging rate is known. |
+| **~20 min to forecast** | white | Still measuring (first 20 min, or after unplugging). |
+| (no text) | white | No route loaded, or not on it: only the charge now. |
 
 The measurement survives a restart of the field (course selected, Resume). **Setting "Show battery"** (default on): on
-the Edge, Connect IQ Data Fields > **Unf\*cked: Daylight** > **Settings**. Off: the finish is alone, centred.
+the Edge, Connect IQ Data Fields > **Unf\*cked: Daylight** > **Settings**. Off: the battery block and the red tick are gone and the other three blocks share the screen.

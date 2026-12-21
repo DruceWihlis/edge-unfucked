@@ -140,3 +140,13 @@ must not push the pending event back).
 - **Memory** (simulator, demo build, used of 127424 B, sampled in `onUpdate`): before phase 2 on the Route screen 83.4 KB; after,
   plain Route screen 93.5 KB (+10 KB, program code), on a climb 95.8 KB, list 95.7 KB (peak, +12.3 KB; includes the l19 font and the
   ClimbsView object, both freed on return to Route).
+
+## Daylight v3 (speed bar, finish next to the riding time, battery bar)
+- The spec said the n60 font exists, but `n60.fnt` is the Heart zone-name text font (letters, no digits: digits drew as empty boxes).
+  The digit font of that size is `t60` (`NUM`, tracking -1); Daylight uses `t60` (n52 only as the step-down for very long rides,
+  loaded lazily). n88, n72 and u44 are gone from the Daylight `fonts.xml`.
+- The flag of EST. FINISH (`Gfx.iconLabel`) sticks 4 px above the label cap top, so the riding block starts 4 px lower than its
+  label when there is a course (`FLAG_UP`); without a course the block is 4 px shorter, so the gaps stay equal in both states.
+- The "%" and digits of the BATTERY label overshoot the cap line by 1 px; the row is drawn 1 px lower to get equal gaps.
+- The block heights are measured with `tools/ink_rows.py` (speed 133, riding 137 with the flag, daylight 127, battery 46).
+- The bolt (14 x 22) is `Gfx.bolt`, drawn from base-17 so it adds at most 1 px above the label ink.

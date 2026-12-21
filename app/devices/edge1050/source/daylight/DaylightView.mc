@@ -6,25 +6,22 @@ import Toybox.System;
 import Toybox.Time;
 import Toybox.WatchUi;
 
-// Screen 3 "Edge Unfucked: Daylight": riding time, speed (avg | now | max), the day strip 00:00-24:00 (now cursor,
-// finish cursor) with the four sun times under it, finish | battery. Four blocks with equal black gaps (rule 11a).
+// Screen 3 "Edge Unfucked: Daylight": speed (bar with avg / max marks), riding time | estimated finish, the day strip
+// 00:00-24:00 (now, battery-empty and finish cursors) with the four sun times, battery bar. Four blocks (three without the
+// battery) with equal black gaps (rule 11a).
 class DaylightView extends EpField {
-    private var _fBig as Graphics.FontType = Graphics.FONT_XTINY;   // Barlow Condensed Bold 88 (big values in the halves)
-    private var _fBig2 as Graphics.FontType = Graphics.FONT_XTINY;  // 72 (both halves step down to it when too wide)
-    private var _fTime as Graphics.FontType = Graphics.FONT_XTINY;  // 72 (riding time, current speed)
-    private var _fTab as Graphics.FontType = Graphics.FONT_XTINY;   // 52 (avg / max)
+    private var _fTime as Graphics.FontType = Graphics.FONT_XTINY;  // Barlow Condensed Bold t60 (digits; speed, riding time, finish)
+    private var _fTime2 as Graphics.FontType or Null = null;        // 52, loaded only when timer and finish would touch
     private var _fSun as Graphics.FontType = Graphics.FONT_XTINY;   // 40 (sun times)
     private var _fLbl17 as Graphics.FontType = Graphics.FONT_XTINY; // Barlow Bold 17 (sun-time labels)
-    private var _fUnit as Graphics.FontType = Graphics.FONT_XTINY;  // 44 (the "~")
     private var _bat as Battery = new Battery();
     private var _showBat as Boolean = true;      // setting "Show battery"
     private var _batRestored as Boolean = false;
-    private const H_RIDE = 137;                  // block heights (first ink row .. row after the last)
-    private const H_SPEED = 120;
-    private const H_SUN = 128;
-    private const H_FIN = 137;
-    private const CL = 132;                      // centres of the finish and the battery half
-    private const CR = 348;
+    private const H_SPEED = 133;                 // block heights (first ink row .. row after the last)
+    private const H_RIDE = 137;
+    private const H_SUN = 127;
+    private const H_BAT = 46;
+    private const FLAG_UP = 4;                   // the flag of EST. FINISH reaches this far above the label cap top
 
     function initialize() {
         EpField.initialize();
@@ -101,13 +98,9 @@ class DaylightView extends EpField {
 
     protected function loadFonts() as Void {
         EpField.loadFonts();
-        _fBig = WatchUi.loadResource(Rez.Fonts.n88) as Graphics.FontType;
-        _fBig2 = WatchUi.loadResource(Rez.Fonts.n72) as Graphics.FontType;
-        _fTime = _fBig2;
-        _fTab = WatchUi.loadResource(Rez.Fonts.n52) as Graphics.FontType;
+        _fTime = WatchUi.loadResource(Rez.Fonts.t60) as Graphics.FontType;
         _fSun = WatchUi.loadResource(Rez.Fonts.n40) as Graphics.FontType;
         _fLbl17 = WatchUi.loadResource(Rez.Fonts.l17) as Graphics.FontType;
-        _fUnit = WatchUi.loadResource(Rez.Fonts.u44) as Graphics.FontType;
     }
 
     protected function fallbackLabel() as String {
@@ -121,82 +114,146 @@ class DaylightView extends EpField {
 
     protected function drawScreen(dc as Dc) as Void {
         var eta = _m.finishEta();
-        var finish = _showBat || _m.hasCourse;   // the finish block exists with the battery or with a route
-        var k = finishK(dc, eta);
-        var h = [H_RIDE, H_SPEED, H_SUN] as Array<Number>;
-        if (finish) {
-            h.add(H_FIN - (CAPS[0] - CAPS[k]));   // a smaller numeral makes the block shorter, the inner gaps stay 16 px
+        var h = [H_SPEED, H_RIDE - (_m.hasCourse ? 0 : FLAG_UP), H_SUN] as Array<Number>;   // no flag: the block is 3 px shorter
+        if (_showBat) {
+            h.add(H_BAT);
         }
         var t = RouteLayout.spread(RouteLayout.FIELD_TOP, RouteLayout.STATUS_TOP, h);
-        drawTime(dc, t[0]);
-        drawSpeed(dc, t[1]);
+        drawSpeed(dc, t[0]);
+        drawTime(dc, t[1], eta);
         drawStrip(dc, t[2], eta);
-        if (finish) {
-            drawFinish(dc, t[3], eta, k);
+        if (_showBat) {
+            drawBattery(dc, t[3]);
         }
     }
 
-    // ---- 1. riding time: label, the timer, the riding bar right under it, the line under the bar. t = first ink row.
-    private function drawTime(dc as Dc, t as Number) as Void {
+    // Skeleton of the speed and riding blocks (rule 11b): label ink top t, label baseline t + 16, numeral baseline 16 + cap
+    // (43) under it, the bar 12 px under the numeral baseline, the note line under the bar.
+    private const NUM_BASE = 75;
+    private const NOTE_BASE = 129;   // note baseline: 42 under the bar top
+
+    // ---- 1. SPEED KM/H: label, the speed, the difference to the average right of it (centred on the cap height), a 0-60 bar
+    // with the avg (cyan) and max (orange) marks, their values under the marks. t = first ink row.
+    private function drawSpeed(dc as Dc, t as Number) as Void {
+        Gfx.text(dc, 24, t + 16, _fLbl, "SPEED KM/H", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        var base = t + NUM_BASE;
+        var v = _m.speed;
+        Gfx.text(dc, 24, base, _fTime, (v != null) ? (v * 3.6).format("%.1f") : "--", Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
+        var kv = (v != null) ? v * 3.6 : 0.0;
+        var mx = _m.maxSpeed;
+        var kmax = (mx != null && mx > 0.0) ? mx * 3.6 : null;
+        var kavg = (_m.timerMs > 0) ? _m.avgSpeedMoving() * 3.6 : null;
+        // difference to the moving average: ▲ above (green) / ▼ below (red) / at avg (grey); nothing while stopped
+        if (v != null && kavg != null && kv >= 2.0) {
+            var d = kv - kavg;
+            var dy = base - 14;
+            if (d > -0.05 && d < 0.05) {
+                Gfx.text(dc, 456, dy, _fSub, "at avg", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
+            } else {
+                var upw = d > 0;
+                var txt = (upw ? d : -d).format("%.1f") + (upw ? " above avg" : " below avg");
+                var col = upw ? Gfx.GRADE[0] : Gfx.HEADWIND;
+                var x = 456 - Gfx.textW(dc, txt, _fSub) - 18;
+                dc.setColor(col, Gfx.BG);
+                if (upw) {
+                    dc.fillPolygon([[x + 6, dy - 14], [x + 12, dy - 2], [x, dy - 2]] as Array<Graphics.Point2D>);
+                } else {
+                    dc.fillPolygon([[x + 6, dy - 1], [x + 12, dy - 13], [x, dy - 13]] as Array<Graphics.Point2D>);
+                }
+                Gfx.text(dc, 456, dy, _fSub, txt, col, Graphics.TEXT_JUSTIFY_RIGHT);
+            }
+        }
+        // bar: scale 0..60 km/h, longer when the max is above it (next 10)
+        var scale = 60;
+        if (kmax != null && kmax > 60.0) {
+            scale = (kmax / 10.0).toNumber() * 10;
+            scale = (scale < kmax) ? scale + 10 : scale;
+        }
+        var by = base + 12;
+        dc.setColor(0x333333 + Gfx.bg, Gfx.bg);
+        dc.fillRoundedRectangle(24, by, 432, 12, 2);
+        var fw = (kv >= scale) ? 432 : (432 * kv / scale).toNumber();
+        if (fw > 0) {
+            dc.setColor(Gfx.FG, Gfx.BG);
+            dc.fillRoundedRectangle(24, by, fw, 12, 2);
+        }
+        dc.setColor(Gfx.bg, Gfx.bg);
+        for (var i = 10; i < scale; i += 10) {
+            dc.fillRectangle(24 + 432 * i / scale - 1, by, 2, 12);
+        }
+        var xa = (kavg != null) ? 24 + (432 * ((kavg > scale) ? scale : kavg) / scale).toNumber() : -1;
+        var xm = (kmax != null) ? 24 + (432 * kmax / scale).toNumber() : -1;
+        mark(dc, xa, by, Gfx.DIST);
+        mark(dc, xm, by, Gfx.CLIMB);
+        // the values under their marks, centred, kept inside x 24..456 and >= 12 px apart (avg left, max right)
+        var ta = (kavg != null) ? kavg.format("%.1f") + " avg" : "-- avg";
+        var tm = (kmax != null) ? kmax.format("%.1f") + " max" : "-- max";
+        var wa = Gfx.textW(dc, ta, _fSub);
+        var wm = Gfx.textW(dc, tm, _fSub);
+        var la = (xa >= 0) ? xa - wa / 2 : 24;
+        var lm = (xm >= 0) ? xm - wm / 2 : 456 - wm;
+        la = clampX(la, wa);
+        lm = clampX(lm, wm);
+        var over = la + wa + 12 - lm;
+        if (over > 0) {
+            la -= over / 2;
+            lm += over - over / 2;
+            la = clampX(la, wa);
+            lm = clampX(lm, wm);
+        }
+        Gfx.text(dc, la, t + NOTE_BASE, _fSub, ta, Gfx.DIST, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, lm, t + NOTE_BASE, _fSub, tm, Gfx.CLIMB, Graphics.TEXT_JUSTIFY_LEFT);
+    }
+
+    private function clampX(l as Number, w as Number) as Number {
+        return (l < 24) ? 24 : ((l + w > 456) ? 456 - w : l);
+    }
+
+    // A 4 px mark from 8 px above the bar to 8 px below it, 2 px of background on both sides; x < 0 = unknown, no mark.
+    private function mark(dc as Dc, x as Number, by as Number, color as Number) as Void {
+        if (x < 0) {
+            return;
+        }
+        dc.setColor(Gfx.bg, Gfx.bg);
+        dc.fillRectangle(x - 4, by - 8, 8, 28);
+        dc.setColor(color, Gfx.BG);
+        dc.fillRectangle(x - 2, by - 8, 4, 28);
+    }
+
+    // ---- 2. RIDING TIME | EST. FINISH: the timer, the riding bar right under it, the line under the bar; with a course the
+    // finish time on the right, cyan, on the same baseline. t = first ink row (the flag sticks out FLAG_UP above the label).
+    private function drawTime(dc as Dc, t0 as Number, eta as Float or Null) as Void {
+        var t = t0 + (_m.hasCourse ? FLAG_UP : 0);
         Gfx.text(dc, 24, t + 16, _fLbl, "RIDING TIME", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 24, t + 83, _fTime, Fmt.timer(_m.timerMs), Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
+        var base = t + NUM_BASE;
+        var timer = Fmt.timer(_m.timerMs);
+        var fin = "";
+        var font = _fTime;
+        if (_m.hasCourse) {
+            fin = (eta != null) ? Fmt.hm(eta) : "--";
+            if (24 + Gfx.textW(dc, timer, font) + 24 + Gfx.textW(dc, fin, font) > 456) {   // very long rides: both step down
+                if (_fTime2 == null) {
+                    _fTime2 = WatchUi.loadResource(Rez.Fonts.n52) as Graphics.FontType;
+                }
+                font = _fTime2 as Graphics.FontType;
+            }
+            Gfx.iconLabel(dc, 456, t - 7, _fLbl, Gfx.ICON_FLAG, "EST. FINISH", Gfx.DIST, Graphics.TEXT_JUSTIFY_RIGHT);
+            Gfx.text(dc, 456, base, font, fin, Gfx.DIST, Graphics.TEXT_JUSTIFY_RIGHT);
+        }
+        Gfx.text(dc, 24, base, font, timer, Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
         var total = _m.elapsedMs;
         var f = (total > 0) ? _m.timerMs / total.toFloat() : 0.0;
         f = (f > 1.0) ? 1.0 : f;
         dc.setColor(Gfx.past, Gfx.bg);
-        dc.fillRoundedRectangle(24, t + 95, 432, 10, 5);
+        dc.fillRoundedRectangle(24, base + 13, 432, 10, 5);
         dc.setColor(Gfx.FG, Gfx.BG);
         var bw = (432 * f).toNumber();
         if (bw > 0) {
-            dc.fillRoundedRectangle(24, t + 95, (bw < 10) ? 10 : bw, 10, 5);
+            dc.fillRoundedRectangle(24, base + 13, (bw < 10) ? 10 : bw, 10, 5);
         }
         var note = Fmt.ridingNote(_m.timerMs, total);   // stopped right-aligned, under the grey end of the bar
-        Gfx.text(dc, 24, t + 133, _fSub, note[0], Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 456, t + 133, _fSub, note[1], Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
-    }
-
-    private function kmh(v as Float or Null) as String {
-        return (v != null) ? (v * 3.6).format("%.1f") : "--";
-    }
-
-    // ---- 2. speed: AVG (grey) | SPEED KM/H (white, bigger) | MAX (grey), the cap tops level; under the current speed how
-    // it compares with the average. t = first ink row. Rule 11b: label -> numeral 16 px, numeral -> note 16 px.
-    private function drawSpeed(dc as Dc, t as Number) as Void {
-        var mx = _m.maxSpeed;
-        var avg = (_m.timerMs > 0) ? kmh(_m.avgSpeedMoving()) : "--";
-        var max = (mx != null && mx > 0.0) ? kmh(mx) : "--";
-        Gfx.text(dc, 24, t + 16, _fLbl, "AVG", Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 240, t + 16, _fLbl, "SPEED KM/H", Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, 456, t + 16, _fLbl, "MAX", Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
-        Gfx.text(dc, 24, t + 68, _fTab, avg, Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 240, t + 83, _fTime, kmh(_m.speed), Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, 456, t + 68, _fTab, max, Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
-        // note: ▲ above avg (green) / ▼ below avg (red) / at avg / stopped (grey)
-        var v = _m.speed;
-        if (v == null) {
-            return;
-        }
-        var base = t + 116;
-        var kv = v * 3.6;
-        if (kv < 2.0 || _m.timerMs <= 0) {
-            return;   // stopped: no note
-        }
-        var d = kv - _m.avgSpeedMoving() * 3.6;
-        if (d > -0.05 && d < 0.05) {
-            Gfx.text(dc, 240, base, _fSub, "at avg", Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
-            return;
-        }
-        var up = d > 0;
-        var txt = (up ? d : -d).format("%.1f") + (up ? " above avg" : " below avg");
-        var col = up ? Gfx.GRADE[0] : Gfx.HEADWIND;
-        var x = 240 - (12 + 6 + Gfx.textW(dc, txt, _fSub)) / 2;
-        dc.setColor(col, Gfx.BG);
-        if (up) {
-            dc.fillPolygon([[x + 6, base - 14], [x + 12, base - 2], [x, base - 2]] as Array<Graphics.Point2D>);
-        } else {
-            dc.fillPolygon([[x + 6, base - 1], [x + 12, base - 13], [x, base - 13]] as Array<Graphics.Point2D>);
-        }
-        Gfx.text(dc, x + 18, base, _fSub, txt, col, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 24, t + NOTE_BASE, _fSub, note[0], Gfx.subtle, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 456, t + NOTE_BASE, _fSub, note[1], Gfx.subtle, Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
     // Whole day: 00:00 left, 24:00 right (night riding must show its real share).
@@ -205,10 +262,13 @@ class DaylightView extends EpField {
         return 24 + (c * 432.0 / 24.0 + 0.5).toNumber();
     }
 
-    // ---- 3. DAYLIGHT: the day strip 00:00-24:00 with the now cursor (white) and the finish cursor (cyan), and the four sun times in
-    // one row under it. t = top of the cursors (first ink row).
+    // ---- 3. DAYLIGHT: the day strip 00:00-24:00 with the now cursor (white), the battery-empty cursor (red) and the finish cursor
+    // (cyan), the finish's sun line (cyan) right of the label, and the four sun times in one row under it. top = first ink row.
     private function drawStrip(dc as Dc, top as Number, eta as Float or Null) as Void {
         Gfx.text(dc, 24, top + 16, _fLbl, "DAYLIGHT", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        if (eta != null && _m.hasCourse && _m.sun.valid) {   // only looks ahead: time left before sunset / sunrise
+            Gfx.text(dc, 456, top + 16, _fSub, _m.sun.beforeText(eta), Gfx.DIST, Graphics.TEXT_JUSTIFY_RIGHT);
+        }
         var t = top + 28;   // the strip right under the label; t = top of the cursors
         var by = t + 8;
         var bh = 16;
@@ -231,6 +291,11 @@ class DaylightView extends EpField {
         }
         dc.setColor(Gfx.FG, Gfx.BG);
         dc.fillRectangle(hx(_m.nowHours) - 2, by - 8, 4, bh + 16);
+        var e = _bat.hoursToEmpty;
+        if (_showBat && _bat.state == Battery.EMPTY && e != null) {   // the battery dies before the finish
+            dc.setColor(Gfx.HEADWIND, Gfx.BG);
+            dc.fillRectangle(hx(Fmt.dayHour(_m.nowHours + e)) - 2, by - 8, 4, bh + 16);
+        }
         if (eta != null) {
             dc.setColor(Gfx.DIST, Gfx.BG);   // plain cursor, same size as the white "now" one; the finish is always cyan
             dc.fillRectangle(hx(Fmt.dayHour(eta)) - 2, by - 8, 4, bh + 16);
@@ -262,103 +327,59 @@ class DaylightView extends EpField {
         }
     }
 
-    private const CAPS = [62, 51] as Array<Number>;   // numeral cap heights of n88 / n72
-
-    private function finishText(eta as Float or Null) as String {
-        var e = _m.hasCourse ? eta : null;
-        return (e != null) ? Fmt.hm(e) : "--";
-    }
-
-    // Numeral size of both halves (0 = n88, 1 = n72): both step down together when a value does not fit its half or the
-    // two numbers would come closer than 24 px (the "~" of the battery value counts).
-    private function finishK(dc as Dc, eta as Float or Null) as Number {
-        if (!_showBat) {
-            return 0;
-        }
-        var fin = finishText(eta);
-        var fonts = [_fBig, _fBig2] as Array<Graphics.FontType>;
-        for (var k = 0; k < 1; k++) {
-            var wl = Gfx.textW(dc, fin, fonts[k]);
-            var wr = batW(dc, fonts[k]);
-            if ((CR - wr / 2) - (CL + wl / 2) >= 24 && wl <= 216 && wr <= 216) {
-                return k;
-            }
-        }
-        return 1;
-    }
-
-    // Width of the battery value: "~" + number (+ unit); empty before the finish = the time left in small units.
-    private function batW(dc as Dc, font as Graphics.FontType) as Number {
-        var w = _bat.approx() ? Gfx.textW(dc, "~", _fUnit) + 2 : 0;
-        if (_bat.state != Battery.EMPTY) {
-            return w + Gfx.textW(dc, _bat.big(), font);
-        }
-        var p = _bat.emptyParts();
-        for (var i = 0; i < p.size(); i += 2) {
-            w += Gfx.textW(dc, p[i], font) + Gfx.textW(dc, p[i + 1], _fUnit) + 4 + ((i > 0) ? 6 : 0);
-        }
-        return w;
-    }
-
-    // The battery value centred on cx, all on one baseline: "~" top-aligned with the numeral, units small after each number.
-    private function drawBat(dc as Dc, cx as Number, base as Number, font as Graphics.FontType, cap as Number,
-                             color as Number) as Void {
-        if (_bat.state != Battery.EMPTY) {
-            Gfx.value(dc, cx, base, font, _bat.big(), _fUnit, null, color, color, _bat.approx(), cap - 30,
-                      Graphics.TEXT_JUSTIFY_CENTER);
-            return;
-        }
-        var x = cx - batW(dc, font) / 2;
-        Gfx.text(dc, x, base - cap + 30, _fUnit, "~", color, Graphics.TEXT_JUSTIFY_LEFT);
-        x += Gfx.textW(dc, "~", _fUnit) + 2;
-        var p = _bat.emptyParts();
-        for (var i = 0; i < p.size(); i += 2) {
-            x += (i > 0) ? 6 : 0;
-            Gfx.text(dc, x, base, font, p[i], color, Graphics.TEXT_JUSTIFY_LEFT);
-            x += Gfx.textW(dc, p[i], font);
-            Gfx.text(dc, x + 2, base, _fUnit, p[i + 1], color, Graphics.TEXT_JUSTIFY_LEFT);
-            x += Gfx.textW(dc, p[i + 1], _fUnit) + 4;
-        }
-    }
-
-    // ---- 3. estimated finish (left half, centred) | battery (right half, centred), no divider. t = first ink row.
-    // Rule 11b: label -> numeral top and numeral baseline -> note top are both 16 px; both halves share the baselines and
-    // step down together (k).
-    private function drawFinish(dc as Dc, t as Number, eta as Float or Null, k as Number) as Void {
-        var fc = Gfx.DIST;   // the finish is always blue, also after sunset / midnight
-        var e = _m.hasCourse ? eta : null;
-        var fin = finishText(eta);
+    // ---- 4. BATTERY: label with the level now, the forecast on the right, one bar (hatched = used on the way). t = first ink row.
+    private function drawBattery(dc as Dc, t as Number) as Void {
         var b = _bat;
-        var cl = _showBat ? CL : 240;
-        var fonts = [_fBig, _fBig2] as Array<Graphics.FontType>;
-        var base = t + 42 + CAPS[k];
-        var note = base + 33;
-        // the two notes keep >= 16 px between them; else both step down to the label font
-        var nl = (e != null && _m.sun.valid) ? _m.sun.beforeText(e) : "";
-        var nf = _fSub;
-        if (_showBat) {
-            var d = (CR - Gfx.textW(dc, _bat.note(), _fSub) / 2) - (cl + Gfx.textW(dc, nl, _fSub) / 2);
-            nf = (d < 16) ? _fL19 : _fSub;
+        var st = b.state;
+        var base = t + 17;   // the % and digits of the label overshoot the cap line by 1 px
+        Gfx.text(dc, 24, base, _fLbl, b.label(), Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        var tc = Gfx.LABEL;   // the state is the colour of the right text and the bar: yellow tight, red empty, green charging
+        var bc = Gfx.FG;
+        if (st == Battery.CHARGING) {
+            tc = Gfx.GRADE[0];
+            bc = tc;
+        } else if (st == Battery.EMPTY) {
+            tc = Gfx.HEADWIND;
+        } else if (st == Battery.TIGHT) {
+            tc = Gfx.OFF;
+            bc = tc;
         }
-        Gfx.iconLabel(dc, cl, t - 2, _fL19, Gfx.ICON_FLAG, "ESTIMATED FINISH", fc, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, cl, base, fonts[k], fin, fc, Graphics.TEXT_JUSTIFY_CENTER);
-        if (nl.length() > 0) {
-            Gfx.text(dc, cl, note, nf, nl, Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
+        var txt = b.forecastText();
+        Gfx.text(dc, 456, base, _fSub, txt, tc, Graphics.TEXT_JUSTIFY_RIGHT);
+        if (st == Battery.CHARGING) {
+            Gfx.bolt(dc, 456 - Gfx.textW(dc, txt, _fSub) - 6 - 14, base - 16, tc);
         }
-        if (!_showBat) {
+        var by = t + 29;
+        dc.setColor(0x2a2a2a + Gfx.bg, Gfx.bg);
+        dc.fillRectangle(24, by, 432, 18);
+        var lv = 24 + (432 * b.pct / 100.0).toNumber();
+        var f = b.forecast;
+        if (st == Battery.EMPTY) {
+            hatch(dc, 24, by, lv - 24, 0x5a1410 + Gfx.bg, Gfx.HEADWIND);
+        } else if (f != null) {
+            hatch(dc, 24, by, lv - 24, Gfx.past, Gfx.subtle);
+            dc.setColor(bc, Gfx.BG);
+            dc.fillRectangle(24, by, (432 * f / 100.0).toNumber(), 18);
+        } else {
+            dc.setColor(bc, Gfx.BG);
+            dc.fillRectangle(24, by, lv - 24, 18);
+        }
+    }
+
+    // 18 px high rectangle with 45 degree stripes (3 px every 8 px) in `fg` on `bgc`, drawn with lines clipped to it.
+    private function hatch(dc as Dc, x as Number, y as Number, w as Number, bgc as Number, fg as Number) as Void {
+        if (w <= 0) {
             return;
         }
-        var st = b.state;
-        var vc = Gfx.FG;   // the state is the colour of the value: white ok, yellow tight, red empty, green charging
-        if (st == Battery.CHARGING) {
-            vc = Gfx.GRADE[0];
-        } else if (st == Battery.EMPTY) {
-            vc = Gfx.HEADWIND;
-        } else if (st == Battery.TIGHT) {
-            vc = Gfx.OFF;
+        dc.setColor(bgc, Gfx.BG);
+        dc.fillRectangle(x, y, w, 18);
+        dc.setClip(x, y, w, 18);
+        dc.setColor(fg, Gfx.BG);
+        dc.setPenWidth(3);
+        for (var sx = (x - 18) / 8 * 8; sx < x + w; sx += 8) {   // fixed phase from the screen's left edge
+            dc.drawLine(sx, y + 18, sx + 18, y);
         }
-        Gfx.text(dc, CR, t + 21, _fL19, b.label(), Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);   // same baseline as the finish label
-        drawBat(dc, CR, base, fonts[k], CAPS[k], vc);
-        Gfx.text(dc, CR, note, nf, _bat.note(), Gfx.subtle, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.setPenWidth(1);
+        dc.clearClip();
     }
 }

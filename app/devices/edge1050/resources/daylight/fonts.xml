@@ -2,14 +2,12 @@
     <fonts>
         <font id="l23" filename="../fonts/l23.fnt" antialias="true"/>
         <font id="l19" filename="../fonts/l19.fnt" antialias="true"/>
-        <font id="u44" filename="../fonts/u44.fnt" antialias="true"/>
         <font id="s22" filename="../fonts/s22.fnt" antialias="true"/>
         <font id="n36" filename="../fonts/n36.fnt" antialias="true"/>
         <font id="n28" filename="../fonts/n28.fnt" antialias="true"/>
         <font id="t20" filename="../fonts/t20.fnt" antialias="true"/>
-        <font id="n88" filename="../fonts/n88.fnt" antialias="true"/>
-        <font id="n72" filename="../fonts/n72.fnt" antialias="true"/>
         <font id="n40" filename="../fonts/n40.fnt" antialias="true"/>
+        <font id="t60" filename="../fonts/t60.fnt" antialias="true"/>
         <font id="n52" filename="../fonts/n52.fnt" antialias="true"/>
         <font id="l17" filename="../fonts/l17.fnt" antialias="true"/>
     </fonts>

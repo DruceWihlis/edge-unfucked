@@ -41,10 +41,10 @@ Same Edge 1050, same data, same moment. Left: the closest you can get with Garmi
 
 | | Garmin | Unf\*cked |
 |---|---|---|
-| Sunrise, sunset | To the second: 8:36:38 | To the minute: 8:38 |
-| How much sun is left | — | SUN LEFT, the biggest number |
+| Sunrise, sunset | To the second: 8:36:38 | To the minute |
+| How much sun is left | — | The day strip with a "now" tick |
 | Twilight | — | First and last light |
-| Will I make it before dark? | — | The finish on the day arc, "1h 46m before sunset" |
+| Will I make it before dark? | — | The finish on the day strip, "1h 27m before sunset" |
 
 Garmin has no daylight screen at all: these four fields are the best it can do.
 

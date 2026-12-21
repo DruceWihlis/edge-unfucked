@@ -199,6 +199,13 @@ module Gfx {
         text(dc, x0 + ICON_SIZE + ICON_GAP, top + 23, font, s, color, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
+    // Filled lightning bolt, 14 x 22 px, top left at (x, y) (Daylight battery row while charging).
+    function bolt(dc as Dc, x as Number, y as Number, color as Number) as Void {
+        dc.setColor(color, BG);
+        dc.fillPolygon([[x + 9, y], [x, y + 13], [x + 6, y + 13], [x + 4, y + 22], [x + 14, y + 8], [x + 8, y + 8],
+                        [x + 10, y]] as Array<Graphics.Point2D>);
+    }
+
     function p(o as Number, v as Float) as Number {
         return o + (v * 1.16667 + 0.5).toNumber();
     }

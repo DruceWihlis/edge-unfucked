@@ -133,8 +133,8 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     before the start and off route). Values: exact whole metres from the server (`hi` / `lo`), else the shape's
     min / max. Worst case: demo `minmax-big` (4808 / 1035, "~12h 46m left").
 23. **Finish on the 24 h scales = a plain cursor** in the finish colour (always cyan, never red; a finish after midnight
-    wraps to the left part of the scale), exactly the size and shape of the white "now" cursor (the Daylight strip). No flag, no label. The "Estimated finish" block (label, time, "--") is all in the finish colour; only
-    its sub line is grey.
+    wraps to the left part of the scale), exactly the size and shape of the white "now" cursor (the Daylight strip). No flag, no label. The "Estimated finish" block is the right half of the riding row on Daylight (label EST. FINISH with the flag on its left,
+    and the time, both cyan; "--" while unknown); only its notes are grey.
 24. **Values fit their column.** Each value group (tilde + number + unit) must fit its column box ("TO GO": `SAFE_L`..232,
     "TO CLIMB": 244..`SAFE_R`); it is centred on the label and shifted into the box, and if still too wide the numeral
     steps down n108 -> n84 -> n72 (`Gfx.valueFit`). Check worst cases with demo `wide:1` ("~69 km" + "~2440 m") and
@@ -213,14 +213,17 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     checklist step.
 
 ## Daylight screen
-26. **Four blocks:** RIDING TIME (label, timer, the riding bar 12 px under it, the riding line); speed (AVG grey left,
-    SPEED KM/H white centre and bigger, MAX grey right, the cap tops level; under the current speed `▲ 5.8 above avg`
-    green, `▼ 4.3 below avg` always red, `at avg` grey, nothing while stopped); DAYLIGHT (label like RIDING TIME, the 00:00-24:00
-    strip 12 px under it with the now cursor white and the finish cursor cyan, the four sun times 10 px under the strip:
-    colour chip, label in caps, time; past ones grey; fixed column widths, the free width shared equally);
-    ESTIMATED FINISH | BATTERY (each half centred, no divider; no battery icon: the colour of the value says the state, the label reads CHARGING while charging). Big values n88; both halves step down to n72 together when needed (>= 24 px between the numbers).
-27. **Finish sub line only looks ahead:** "Xh Ym before sunset" when the finish is in daylight, otherwise "Xh Ym before
-    sunrise" (time left to eat, dry, sleep). Never "after ...", always grey (`SunTimes.beforeText`).
+26. **Four blocks** (three without the battery): SPEED KM/H (label, the speed in t60, a 0-60 km/h bar with the avg mark cyan and the max mark
+    orange, "18.5 avg" / "52.4 max" under their marks; the difference to the average right of the numeral, centred on its cap height,
+    `▲ 5.8 above avg` green, `▼ 4.3 below avg` red, `at avg` grey, nothing while stopped); RIDING TIME | EST. FINISH (same skeleton:
+    timer, riding bar, "89% riding · 1h 24m total" / "9m stopped"; with a course the finish time in cyan on the right, the flag left of
+    its label); DAYLIGHT (the 00:00-24:00 strip 12 px under the label with the now cursor white, the cyan finish cursor and, when the
+    battery dies before the finish, a red cursor at that time; the four sun times under it: colour chip, label in caps, time; past ones
+    grey); BATTERY (label "BATTERY 71%" always, right a lowercase forecast `~34% at finish` / `~56 min left` / `~10 min to full`
+    with a green bolt; one 18 px bar, hatched = used on the way; white ok, yellow tight, red hatched when empty, green charging).
+27. **Finish sun line only looks ahead:** "Xh Ym before sunset" when the finish is in daylight, otherwise "Xh Ym before
+    sunrise" (time left to eat, dry, sleep). Never "after ...". It stands right of the DAYLIGHT label, in cyan (the finish colour)
+    (`SunTimes.beforeText`).
 
 ## Typography
 - Condensed, tabular-figure sans font for numbers (Barlow Condensed, OFL), pre-rendered as bitmap fonts for Connect IQ.

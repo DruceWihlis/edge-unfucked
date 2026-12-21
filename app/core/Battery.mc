@@ -157,55 +157,25 @@ class Battery {
         return n.format("%d") + "%";
     }
 
-    // The charge now goes into the label whenever the big value is not the charge now (ok / tight / empty before the
-    // finish): "BATTERY 71%". Charging says CHARGING; measuring / no route keep the plain label.
+    // Label of the battery row: always the charge now, also while charging.
     function label() as String {
-        if (state == CHARGING) {
-            return "CHARGING";
-        }
-        return (state == OK || state == TIGHT || state == EMPTY) ? "BATTERY " + whole(pct) : "BATTERY";
+        return "BATTERY " + whole(pct);
     }
 
-    // The big value without the "~": the forecast at the finish (ok / tight), the charge now otherwise. Empty before the
-    // finish: "" (the time left is in emptyParts).
-    function big() as String {
+    // Right side of the label row (lowercase, number first, rule 8b): "~34% at finish" / "~56 min left" / "~10 min to full" /
+    // "~20 min to forecast"; "" without a route. The view colours it and draws the bolt before it while charging.
+    function forecastText() as String {
         var f = forecast;
-        if (f != null) {
-            return whole(f);
-        }
-        return (state == EMPTY) ? "" : whole(pct);
-    }
-
-    // Empty before the finish: the time left as [number, unit] or [hours, "h", minutes, "m"], e.g. ["56", "min"] /
-    // ["8", "h", "10", "m"] / ["2", "h"]; the view draws the units small.
-    function emptyParts() as Array<String> {
         var e = hoursToEmpty;
-        var m = (e != null) ? Fmt.minutes(e) : 0;
-        if (m < 60) {
-            return [m.format("%d"), "min"] as Array<String>;
-        }
-        if (m % 60 == 0) {
-            return [(m / 60).format("%d"), "h"] as Array<String>;
-        }
-        return [(m / 60).format("%d"), "h", (m % 60).format("%d"), "m"] as Array<String>;
-    }
-
-    // The big value is an estimate (drawn with the tilde).
-    function approx() as Boolean {
-        return state == OK || state == TIGHT || state == EMPTY;
-    }
-
-    // Small grey line under the big value.
-    function note() as String {
         var m = minToFull;
-        if (state == OK || state == TIGHT) {
-            return "at finish";
-        } else if (state == EMPTY) {
-            return "not enough to finish";
+        if (f != null) {
+            return "~" + whole(f) + " at finish";
+        } else if (state == EMPTY && e != null) {
+            return "~" + durText(Fmt.minutes(e)) + " left";
         } else if (state == CHARGING) {
             return full ? "full" : ((m != null) ? "~" + durText(m) + " to full" : "charging");
         } else if (state == MEASURING) {
-            return "now · ~" + measureMin.format("%d") + "m to forecast";
+            return "~" + measureMin.format("%d") + " min to forecast";
         }
         return "";   // no finish to forecast for: the charge now speaks for itself
     }
