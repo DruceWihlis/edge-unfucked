@@ -97,3 +97,33 @@ function testClimbLayouts(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(RouteLayout.pagerHit(240, 680, 660), -1, "between");
     return true;
 }
+
+// Daylight blocks: every on/off combination keeps the order, leaves hidden blocks out and shares the space equally.
+(:test)
+function daylightTopsAllCombinations(logger as Test.Logger) as Boolean {
+    var h = [RouteLayout.DAY_SPEED_H, RouteLayout.DAY_RIDE_H, RouteLayout.DAY_SUN_H, RouteLayout.DAY_BAT_H] as Array<Number>;
+    Test.assertMessage(RouteLayout.daylightTops(false, false, false, true) == null, "daylight alone: full screen");
+    for (var mask = 1; mask < 8; mask++) {
+        var t = RouteLayout.daylightTops((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, true) as Array<Number>;
+        var on = [(mask & 1) != 0, (mask & 2) != 0, true, (mask & 4) != 0] as Array<Boolean>;
+        var end = 0;                                   // the screen top: the gap above the first block counts too
+        var min = 1000;
+        var max = -1000;
+        for (var i = 0; i < 4; i++) {
+            if (!on[i]) {
+                Test.assertEqualMessage(t[i], -1, "hidden block");
+                continue;
+            }
+            var g = t[i] - end;
+            min = (g < min) ? g : min;
+            max = (g > max) ? g : max;
+            end = t[i] + h[i];
+        }
+        var last = RouteLayout.STATUS_TOP - end;   // a lone pair still has the gap above the status row
+        min = (last < min) ? last : min;
+        max = (last > max) ? last : max;
+        Test.assertMessage(t[on[0] ? 0 : (on[1] ? 1 : 2)] >= RouteLayout.FIELD_TOP, "below the Off route label, mask " + mask);
+        Test.assertMessage(min > 0 && max - min <= 1, "equal gaps, mask " + mask);
+    }
+    return true;
+}

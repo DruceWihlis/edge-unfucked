@@ -17,7 +17,7 @@ import Toybox.System;
 // "batt:ok" | "batt:tight" | "batt:empty" | "batt:empty-long" | "batt:charge" | "batt:charge-full" | "batt:measure" | "batt:noroute" | "batt:off": the Daylight
 // battery block in one state each (the ride of route:0.47, "noroute" without a course); the battery input is faked by replaying a
 // synthetic history through the real Battery model. "batt:off" = the "Show battery" setting off.
-// ":nobattery" (Daylight) after any scenario switches the "Show battery" setting off. ":paused" after any scenario shows the paused timer (no Off route lines).
+// ":nospeed", ":noride", ":nobattery" (Daylight, combinable) after any scenario switch "Show speed" / "Show riding time" / "Show battery" off. ":paused" after any scenario shows the paused timer (no Off route lines).
 // "surface-none" (the ride of route:0.47 without surface data: no band, no NEXT 20 KM) | "surface-end" (the last 8 km of the route: the
 // window is cut at the route end) | "surface-off" (the ride of "off": off route, the strip stays at the last on-course position).
 // "surface-short" (route start, many short pieces: A 1.2, R 0.4, A 0.8, G 2.0, U 0.3, T 6.3, A ...).
@@ -53,7 +53,7 @@ class DemoRide {
     var fixed as Float = -1.0;
     var wideV as Number = 0;
     var windMode as String = "";    // "", "wind", "wind-long", "wind-none", "wind-nohead"
-    var hide as String = "";        // optional ":nobattery" at the end of any scenario (setting off)
+    var hide as String = "";        // optional ":nospeed", ":noride", ":nobattery" at the end of any scenario (settings off)
     var paused as Boolean = false;  // optional ":paused" at the end of any scenario (timer paused: no Off route lines)
     var noSurface as Boolean = false;   // "surface-none"
     var endMode as Boolean = false;     // "surface-end"
@@ -129,7 +129,7 @@ class DemoRide {
             fixed = 0.3;
         }
         for (var i = 1; i < parts.size(); i++) {
-            if (parts[i].equals("nobattery")) {
+            if (parts[i].equals("nospeed") || parts[i].equals("noride") || parts[i].equals("nobattery")) {
                 hide += parts[i];
             } else if (parts[i].equals("paused")) {
                 paused = true;

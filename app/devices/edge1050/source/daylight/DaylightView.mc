@@ -7,30 +7,32 @@ import Toybox.Time;
 import Toybox.WatchUi;
 
 // Screen 3 "Edge Unfucked: Daylight": speed (bar with avg / max marks), riding time | estimated finish, the day strip
-// 00:00-24:00 (now, battery-empty and finish cursors) with the four sun times, battery bar. Four blocks (three without the
-// battery) with equal black gaps (rule 11a).
+// 00:00-24:00 (now, battery-empty and finish cursors) with the four sun times, battery bar. Speed, riding time and battery can
+// be switched off in the settings: the other blocks keep their look and share the space with equal black gaps (rule 11a).
+// DAYLIGHT is always there; left alone it takes the whole screen (DaylightFull).
 class DaylightView extends EpField {
     private var _fTime as Graphics.FontType = Graphics.FONT_XTINY;  // Barlow Condensed Bold t60 (digits; speed, riding time, finish)
     private var _fTime2 as Graphics.FontType or Null = null;        // 52, loaded only when timer and finish would touch
     private var _fSun as Graphics.FontType = Graphics.FONT_XTINY;   // 40 (sun times)
     private var _fLbl17 as Graphics.FontType = Graphics.FONT_XTINY; // Barlow Bold 17 (sun-time labels)
     private var _bat as Battery = new Battery();
+    private var _showSpeed as Boolean = true;    // setting "Show speed"
+    private var _showRide as Boolean = true;     // setting "Show riding time"
     private var _showBat as Boolean = true;      // setting "Show battery"
     private var _batRestored as Boolean = false;
-    private const H_SPEED = 133;                 // block heights (first ink row .. row after the last)
-    private const H_RIDE = 137;
-    private const H_SUN = 127;
-    private const H_BAT = 46;
-    private const FLAG_UP = 4;                   // the flag of EST. FINISH reaches this far above the label cap top
+    private var _blockFonts as Boolean = false;  // _fTime, _fSun, _fLbl17 are loaded
+    private var _full as DaylightFull or Null = null;   // the full-screen layout with its fonts, only while it shows
 
     function initialize() {
         EpField.initialize();
         settingsChanged();
     }
 
-    // Setting "Show battery" (default on; anything that is not a Boolean counts as on). Called at start and by
-    // DaylightApp.onSettingsChanged; the next onUpdate draws the new screen.
+    // Settings "Show speed" / "Show riding time" / "Show battery" (default on; anything that is not a Boolean counts as on).
+    // Called at start and by DaylightApp.onSettingsChanged; the next onUpdate draws the new screen.
     function settingsChanged() as Void {
+        _showSpeed = DaylightSettingsMenu.flag("showSpeed") && demoHide().find("speed") == null;
+        _showRide = DaylightSettingsMenu.flag("showRidingTime") && demoHide().find("ride") == null;
         _showBat = DaylightSettingsMenu.flag("showBattery") && demoHide().find("battery") == null;
     }
 
@@ -96,11 +98,31 @@ class DaylightView extends EpField {
         return false;
     }
 
-    protected function loadFonts() as Void {
-        EpField.loadFonts();
-        _fTime = WatchUi.loadResource(Rez.Fonts.t60) as Graphics.FontType;
-        _fSun = WatchUi.loadResource(Rez.Fonts.n40) as Graphics.FontType;
-        _fLbl17 = WatchUi.loadResource(Rez.Fonts.l17) as Graphics.FontType;
+    // Only one of the two layouts' font sets is held at a time (memory budget of the field).
+    private function useBlockFonts() as Void {
+        _full = null;
+        if (!_blockFonts) {
+            _fTime = WatchUi.loadResource(Rez.Fonts.t60) as Graphics.FontType;
+            _fSun = WatchUi.loadResource(Rez.Fonts.n40) as Graphics.FontType;
+            _fLbl17 = WatchUi.loadResource(Rez.Fonts.l17) as Graphics.FontType;
+            _blockFonts = true;
+        }
+    }
+
+    private function useFullScreen() as DaylightFull {
+        if (_blockFonts) {
+            _fTime = Graphics.FONT_XTINY;
+            _fTime2 = null;
+            _fSun = Graphics.FONT_XTINY;
+            _fLbl17 = Graphics.FONT_XTINY;
+            _blockFonts = false;
+        }
+        var full = _full;
+        if (full == null) {
+            full = new DaylightFull();
+            _full = full;
+        }
+        return full;
     }
 
     protected function fallbackLabel() as String {
@@ -114,13 +136,18 @@ class DaylightView extends EpField {
 
     protected function drawScreen(dc as Dc) as Void {
         var eta = _m.finishEta();
-        var h = [H_SPEED, H_RIDE - (_m.hasCourse ? 0 : FLAG_UP), H_SUN] as Array<Number>;   // no flag: the block is 3 px shorter
-        if (_showBat) {
-            h.add(H_BAT);
+        var t = RouteLayout.daylightTops(_showSpeed, _showRide, _showBat, _m.hasCourse);
+        if (t == null) {   // DAYLIGHT alone
+            useFullScreen().draw(dc, _m, eta, _fLbl);
+            return;
         }
-        var t = RouteLayout.spread(RouteLayout.FIELD_TOP, RouteLayout.STATUS_TOP, h);
-        drawSpeed(dc, t[0]);
-        drawTime(dc, t[1], eta);
+        useBlockFonts();
+        if (_showSpeed) {
+            drawSpeed(dc, t[0]);
+        }
+        if (_showRide) {
+            drawTime(dc, t[1], eta);
+        }
         drawStrip(dc, t[2], eta);
         if (_showBat) {
             drawBattery(dc, t[3]);
@@ -221,9 +248,9 @@ class DaylightView extends EpField {
     }
 
     // ---- 2. RIDING TIME | EST. FINISH: the timer, the riding bar right under it, the line under the bar; with a course the
-    // finish time on the right, cyan, on the same baseline. t = first ink row (the flag sticks out FLAG_UP above the label).
+    // finish time on the right, cyan, on the same baseline. t = first ink row (the flag sticks out RouteLayout.FLAG_UP above the label).
     private function drawTime(dc as Dc, t0 as Number, eta as Float or Null) as Void {
-        var t = t0 + (_m.hasCourse ? FLAG_UP : 0);
+        var t = t0 + (_m.hasCourse ? RouteLayout.FLAG_UP : 0);
         Gfx.text(dc, 24, t + 16, _fLbl, "RIDING TIME", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
         var base = t + NUM_BASE;
         var timer = Fmt.timer(_m.timerMs);

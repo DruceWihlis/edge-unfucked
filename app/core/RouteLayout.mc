@@ -21,6 +21,56 @@ class RouteLayout {
 
     // Tops of consecutive blocks with equal gaps: `top` = first ink of the first block, `end` = first ink of what follows
     // (the status row). n blocks -> n gaps (the last one above `end`); the remainder pixels go to the lower gaps.
+    // Daylight screen: block heights (first ink row .. row after the last).
+    static const DAY_SPEED_H = 133;
+    static const DAY_RIDE_H = 137;
+    static const DAY_SUN_H = 127;
+    static const DAY_BAT_H = 46;
+    static const FLAG_UP = 4;   // the flag of EST. FINISH reaches this far above the label cap top
+
+    // Daylight screen (rule 26a: N blocks, N+1 equal gaps from the screen top to the status row): the first ink rows of [speed, riding time, daylight, battery], -1 for a switched-off block; the order is
+    // fixed and the blocks that are on share the space. null = daylight is the only block: it takes the whole screen.
+    static function daylightTops(speed as Boolean, ride as Boolean, bat as Boolean, hasCourse as Boolean) as Array<Number> or Null {
+        if (!speed && !ride && !bat) {
+            return null;
+        }
+        var on = [speed, ride, true, bat] as Array<Boolean>;
+        var all = [DAY_SPEED_H, DAY_RIDE_H - (hasCourse ? 0 : FLAG_UP), DAY_SUN_H, DAY_BAT_H] as Array<Number>;   // no flag: shorter
+        var h = [] as Array<Number>;
+        for (var i = 0; i < 4; i++) {
+            if (on[i]) {
+                h.add(all[i]);
+            }
+        }
+        var t = spreadAround(0, STATUS_TOP, h);
+        var res = [-1, -1, -1, -1] as Array<Number>;
+        var k = 0;
+        for (var i = 0; i < 4; i++) {
+            if (on[i]) {
+                res[i] = t[k];
+                k++;
+            }
+        }
+        return res;
+    }
+
+    // Like spread, plus a gap above the first block: N blocks get N+1 equal gaps (screen top, between, above end).
+    static function spreadAround(top as Number, end as Number, heights as Array<Number>) as Array<Number> {
+        var n = heights.size();
+        var sum = 0;
+        for (var i = 0; i < n; i++) {
+            sum += heights[i];
+        }
+        var free = end - top - sum;
+        var tops = new [n] as Array<Number>;
+        var acc = top;
+        for (var i = 0; i < n; i++) {
+            tops[i] = acc + ((i + 1) * free) / (n + 1);
+            acc += heights[i];
+        }
+        return tops;
+    }
+
     static function spread(top as Number, end as Number, heights as Array<Number>) as Array<Number> {
         var n = heights.size();
         var sum = 0;

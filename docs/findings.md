@@ -150,3 +150,9 @@ must not push the pending event back).
 - The "%" and digits of the BATTERY label overshoot the cap line by 1 px; the row is drawn 1 px lower to get equal gaps.
 - The block heights are measured with `tools/ink_rows.py` (speed 133, riding 137 with the flag, daylight 127, battery 46).
 - The bolt (14 x 22) is `Gfx.bolt`, drawn from base-17 so it adds at most 1 px above the label ink.
+
+## Daylight switchable blocks and full screen
+- `make test` compiles only the Route jungle: a compile error in Heart / Daylight screen code shows up only in `make daylight`.
+- The full-screen layout is the v0.3.0 screen (`DaylightFull`), moved 4 px down: a now / finish tick near 12:00 reached y 42,
+  11 px under the Off route label (rule 25 wants 14). The arc itself (top y 52) was never in the way.
+- Its fonts (n120, n96, t52) live only while it shows; the block fonts (t60, n40, l17) are released then, and back again.

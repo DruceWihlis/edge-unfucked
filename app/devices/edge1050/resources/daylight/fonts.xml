@@ -10,5 +10,7 @@
         <font id="t60" filename="../fonts/t60.fnt" antialias="true"/>
         <font id="n52" filename="../fonts/n52.fnt" antialias="true"/>
         <font id="l17" filename="../fonts/l17.fnt" antialias="true"/>
+        <font id="n120" filename="../fonts/n120.fnt" antialias="true"/>
+        <font id="t52" filename="../fonts/t52.fnt" antialias="true"/>
     </fonts>
 </resources>

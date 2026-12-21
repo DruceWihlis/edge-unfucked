@@ -1,5 +1,11 @@
 <resources>
     <settings>
+        <setting propertyKey="@Properties.showSpeed" title="@Strings.ShowSpeedTitle">
+            <settingConfig type="boolean"/>
+        </setting>
+        <setting propertyKey="@Properties.showRidingTime" title="@Strings.ShowRidingTimeTitle">
+            <settingConfig type="boolean"/>
+        </setting>
         <setting propertyKey="@Properties.showBattery" title="@Strings.ShowBatteryTitle">
             <settingConfig type="boolean"/>
         </setting>

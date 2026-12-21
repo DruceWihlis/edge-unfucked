@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Daylight: equal gaps</title><style>
+body{background:#14181f;color:#ccd;font:15px/1.45 system-ui,sans-serif;margin:32px}h1{color:#fff;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(4,240px);gap:28px}figure{margin:0}img{width:240px;border-radius:14px;border:4px solid #4a5158;display:block}
+figcaption{margin-top:8px}figcaption b{display:block;color:#fff}figcaption span{color:#f0f;font-family:monospace}
+.pair{display:flex;gap:28px;margin:12px 0 36px}p{max-width:900px}</style></head><body>
+<h1>Daylight: blocks switched off, black space shared equally</h1>
+<p>Rule: the black space from the top of the screen down to the clock / weather row is split into <b>N+1 equal gaps</b> for N blocks:
+one above the first block, one between each pair, one under the last. Pink bars on the left edge = the gaps, numbers = px.
+Blocks themselves are unchanged. Real pixels from the simulator, recomposed.</p>
+<p>Note: this also changes the default screen. Today the first label starts at y 46 (same as Route and Heart); with the rule it starts at 58
+(gaps 58 instead of 61). Off route: the OFF ROUTE label (y 18..30) sits inside the top gap, it always has ≥ 28 px below it.</p>
+<h2>Today vs. the rule (speed + riding time off)</h2><div class="pair">
+<figure><img src="img/gaps/now-sun-bat.png"><figcaption><b>Today</b><span>46 (fixed top) · 258 · 258</span></figcaption></figure>
+<figure><img src="img/gaps/sun-bat.png"><figcaption><b>New</b><span>187 · 187 · 188</span></figcaption></figure></div>
+<h2>All combinations</h2><div class="grid"><figure><img src="img/gaps/speed-ride-sun-bat.png"><figcaption><b>Everything on (default)</b><span>58 · 58 · 59 · 58 · 59</span></figcaption></figure><figure><img src="img/gaps/speed-ride-sun.png"><figcaption><b>Battery off</b><span>84 · 85 · 84 · 85</span></figcaption></figure><figure><img src="img/gaps/speed-sun-bat.png"><figcaption><b>Riding time off</b><span>107 · 107 · 107 · 108</span></figcaption></figure><figure><img src="img/gaps/ride-sun-bat.png"><figcaption><b>Speed off</b><span>106 · 106 · 106 · 107</span></figcaption></figure><figure><img src="img/gaps/speed-sun.png"><figcaption><b>Riding time + battery off</b><span>158 · 158 · 159</span></figcaption></figure><figure><img src="img/gaps/ride-sun.png"><figcaption><b>Speed + battery off</b><span>157 · 157 · 157</span></figcaption></figure><figure><img src="img/gaps/sun-bat.png"><figcaption><b>Speed + riding time off</b><span>187 · 187 · 188</span></figcaption></figure><figure><img src="img/gaps/sun-full.png"><figcaption><b>All three off: Daylight full screen</b><span>fixed layout (v0.3.0)</span></figcaption></figure></div></body></html>

@@ -58,8 +58,9 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     status row. Measure from the last ink of one block to the first ink of the next (`tools/ink_rows.py`); gaps inside a
     block stay clearly smaller than the gaps between blocks. The top margin is the minimum on every screen (no extra
     black above the first block: the Edge bezel is black anyway): text from y 24 (pause frame). Exceptions: the
-    Route graphic box (rule 20a) leaves room for the tab bar above it; Heart and Daylight start at y 46
-    (`RouteLayout.FIELD_TOP`), below the Off route label and line (rule 25), on every state so nothing moves.
+    Route graphic box (rule 20a) leaves room for the tab bar above it; Heart starts at y 46
+    (`RouteLayout.FIELD_TOP`), below the Off route label and line (rule 25), on every state so nothing moves; Daylight
+    counts the top as one of the equal gaps (rule 26a), never above FIELD_TOP.
 11b. **Label / value / note = one block with equal inner gaps.** In a block made of a label, a big value and a note
     (TO GO, TO CLIMB, ESTIMATED FINISH, BATTERY, HEART RATE, ...) the gap from the label (incl. its icon) to the cap top
     of the value equals the gap from the value's baseline to the top of the note, measured on the ink
@@ -213,7 +214,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     checklist step.
 
 ## Daylight screen
-26. **Four blocks** (three without the battery): SPEED KM/H (label, the speed in t60, a 0-60 km/h bar with the avg mark cyan and the max mark
+26. **Four blocks**, order fixed (switching them off: rule 26a): SPEED KM/H (label, the speed in t60, a 0-60 km/h bar with the avg mark cyan and the max mark
     orange, "18.5 avg" / "52.4 max" under their marks; the difference to the average right of the numeral, centred on its cap height,
     `▲ 5.8 above avg` green, `▼ 4.3 below avg` red, `at avg` grey, nothing while stopped); RIDING TIME | EST. FINISH (same skeleton:
     timer, riding bar, "89% riding · 1h 24m total" / "9m stopped"; with a course the finish time in cyan on the right, the flag left of
@@ -221,6 +222,12 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     battery dies before the finish, a red cursor at that time; the four sun times under it: colour chip, label in caps, time; past ones
     grey); BATTERY (label "BATTERY 71%" always, right a lowercase forecast `~34% at finish` / `~56 min left` / `~10 min to full`
     with a green bolt; one 18 px bar, hatched = used on the way; white ok, yellow tight, red hatched when empty, green charging).
+26a. **Daylight blocks are switchable.** SPEED, RIDING TIME and BATTERY each have a setting (default on); DAYLIGHT is
+    always shown. The order never changes; hidden blocks disappear, the others are drawn exactly as with all four and share
+    the space: N blocks get N+1 equal gaps, from the screen top (y 0) to the status row, so the top gap is one of them
+    (with all four the first label starts at y ~58, not FIELD_TOP; `RouteLayout.spreadAround`). DAYLIGHT alone takes the whole screen (`DaylightFull`): half-circle day arc with
+    now / finish ticks and the big "SUN LEFT", the four sun times as rows (past grey, next highlighted). No ESTIMATED
+    FINISH block: the finish time belongs to RIDING TIME; only the cyan tick stays on the arc, like on the strip.
 27. **Finish sun line only looks ahead:** "Xh Ym before sunset" when the finish is in daylight, otherwise "Xh Ym before
     sunrise" (time left to eat, dry, sleep). Never "after ...". It stands right of the DAYLIGHT label, in cyan (the finish colour)
     (`SunTimes.beforeText`).

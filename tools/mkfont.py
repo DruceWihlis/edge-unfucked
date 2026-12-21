@@ -22,6 +22,7 @@ ASCII = "".join(chr(c) for c in range(32, 127)) + "·~—…"
 FONTS = [
     ("n128", COND, 128, NUM, -1),
     ("n108", COND, 108, NUM, -1),
+    ("n120", COND, 120, NUM, -1),   # Daylight full screen: sun left
     ("n88", COND, 88, NUM + "%", -1),   # Daylight: finish / battery values
     ("n40", COND, 40, NUM, 0),          # Daylight: the four sun times
     ("n84", COND, 84, NUM + "%", -1),   # "%" for the battery level on Daylight

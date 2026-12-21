@@ -49,6 +49,12 @@ module Fmt {
         return ((h > 0) ? h.format("%d") + "h " : "") + (m % 60).format("%d") + "m";
     }
 
+    // "2:54" from hours (the big "sun left" number of the full-screen Daylight layout).
+    function dur(hours as Numeric) as String {
+        var m = minutes(hours);
+        return (m / 60).format("%d") + ":" + (m % 60).format("%02d");
+    }
+
     function durTxt(hours as Numeric) as String {
         return durTxtMin(minutes(hours));
     }

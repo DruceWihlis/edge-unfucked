@@ -2,13 +2,17 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// On-device settings of the Daylight field (same pattern as the former Route settings menu): a native Menu2 with the one on/off setting
-// "Show battery".
+// On-device settings of the Daylight field: a native Menu2 with the three on/off settings, in screen order.
 class DaylightSettingsMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Settings"});
-        addItem(new WatchUi.ToggleMenuItem(Application.loadResource(Rez.Strings.ShowBatteryTitle) as String, null,
-                                           "showBattery", DaylightSettingsMenu.flag("showBattery"), null));
+        toggle(Rez.Strings.ShowSpeedTitle, "showSpeed");
+        toggle(Rez.Strings.ShowRidingTimeTitle, "showRidingTime");
+        toggle(Rez.Strings.ShowBatteryTitle, "showBattery");
+    }
+
+    private function toggle(title as ResourceId, key as String) as Void {
+        addItem(new WatchUi.ToggleMenuItem(Application.loadResource(title) as String, null, key, DaylightSettingsMenu.flag(key), null));
     }
 
     // Anything that is not a Boolean counts as on.

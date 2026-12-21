@@ -189,7 +189,7 @@ the first minute / 100 m.
 
 <img src="images/daylight.png" height="400" alt="Daylight screen">
 
-Four blocks, top to bottom.
+Four blocks, top to bottom (all but DAYLIGHT [can be switched off](#switching-blocks-off)).
 
 1. **SPEED KM/H**: the current speed, and on the right how far you are above (<img src="images/swatches/green.png" width="24" height="10" alt=""> green) or below (<img src="images/swatches/red.png" width="24" height="10" alt=""> red) your average. Nothing while stopped. The bar under it runs from 0 to 60 km/h (longer if your top speed is higher) and is filled up to the current speed. Two marks on it: your average <img src="images/swatches/cyan.png" width="24" height="10" alt=""> (cyan, "18.5 avg", moving speed only) and your top speed (orange, "52.4 max").
 2. **RIDING TIME**: the timer, with the share of the elapsed time you were moving. With a route, **EST. FINISH** (flag and time, cyan) stands on the right: the [estimated finish](#estimated-finish).
@@ -212,5 +212,15 @@ The label always says the charge now: **BATTERY 71%**. The bar shows it: the hat
 | **~20 min to forecast** | white | Still measuring (first 20 min, or after unplugging). |
 | (no text) | white | No route loaded, or not on it: only the charge now. |
 
-The measurement survives a restart of the field (course selected, Resume). **Setting "Show battery"** (default on): on
-the Edge, Connect IQ Data Fields > **Unf\*cked: Daylight** > **Settings**. Off: the battery block and the red tick are gone and the other three blocks share the screen.
+The measurement survives a restart of the field (course selected, Resume).
+
+### Switching blocks off
+
+**Speed**, **riding time** and **battery** can each be switched off in the [settings](settings.md#unfcked-daylight). The
+other blocks stay as they are, in the same order, and share the screen.
+
+With all three off, DAYLIGHT takes the whole screen: the day as an arc with a tick for now (white) and for the finish
+(cyan), **SUN LEFT** in big digits (after sunset "AFTER SUNSET", at night "SUNRISE IN"), the four sun times as a list
+with the next one highlighted. No ESTIMATED FINISH there: switch riding time on to see it.
+
+<img src="images/daylight-full.png" height="400" alt="Daylight full screen">
