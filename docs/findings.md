@@ -155,4 +155,4 @@ must not push the pending event back).
 - `make test` compiles only the Route jungle: a compile error in Heart / Daylight screen code shows up only in `make daylight`.
 - The full-screen layout is the v0.3.0 screen (`DaylightFull`), moved 4 px down: a now / finish tick near 12:00 reached y 42,
   11 px under the Off route label (rule 25 wants 14). The arc itself (top y 52) was never in the way.
-- Its fonts (n120, n96, t52) live only while it shows; the block fonts (t60, n40, l17) are released then, and back again.
+- Its fonts (n120, t52) live only while it shows; the block fonts (t60, n40, l17) are released then, and back again.
