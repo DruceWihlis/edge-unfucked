@@ -3,13 +3,13 @@
 Done so far: climbs on Route (found by the server: list, one screen per climb, opens by itself); Route, Heart and Daylight in the Connect IQ Store; elevation profile through QR
 pairing; surface band + SURFACE strip on Route (server: FOSSGIS Valhalla, Overpass fallback); foreground route polling
 (route within seconds, to be confirmed on a real Edge); three redesigned screens; wind, rain and temperature on every
-screen; Edge battery at the finish on Daylight (setting "Show battery"); Daylight v3 with a speed bar and one battery bar;
+screen; Edge battery at the finish on Daylight (setting "Show battery"); Daylight v3 with a speed bar and one battery bar; Daylight blocks switchable in the settings; off route warning curtain;
 [field guide](features.md).
 
 Next:
 
 - README: Garmin vs Unf*cked comparison from a real ride.
-- Confirm on a real Edge 1050: the QR is asked only once per route, the "Off route" label, Resume near the start.
+- Confirm on a real Edge 1050: the QR is asked only once per route, the off route curtain (draw speed, pause frame), Resume near the start.
 - Confirm on a real Edge 1050: the foreground poll (route arrives within ~10-20 s after the upload; log lines `fg-routes code=200`).
 - Pairing without the QR.
 - Smoother profile drawing on the 16-bit display.
