@@ -37,5 +37,5 @@ setsid timeout $((WAIT + 20)) "$SDK/bin/monkeydo" "$PRG" edge1050 >"$TMP/md.log"
 PIDS+=($!)
 sleep "$WAIT"
 xwd -root -out "$TMP/s.xwd"
-CROP=${CROP:-"137 35 480 800"}
+CROP=${CROP:-"137 34 480 800"}   # y 34: the first device row (35 lost row 0 and added a black row at the bottom)
 python3 "$HERE/xwd2png.py" "$TMP/s.xwd" "$OUT" $CROP

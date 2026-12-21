@@ -211,6 +211,11 @@ The label always says the charge now: **BATTERY 71%**. The bar shows it: the hat
 | **~20 min to forecast** | white | Still measuring (first 20 min, or after unplugging). |
 | (no text) | white | No route loaded, or not on it: only the charge now. |
 
+<img src="images/daylight-battery-empty.png" height="400" alt="Daylight screen when the battery will not last to the finish">
+
+When the battery will not last to the finish, the text on the right of the battery bar turns red and shows the time left
+("~56 min left"), and the bar is hatched red. A red mark on the day strip shows the clock time when it runs out.
+
 The measurement survives a restart of the field (course selected, Resume).
 
 ### Switching blocks off

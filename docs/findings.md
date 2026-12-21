@@ -163,7 +163,7 @@ must not push the pending event back).
   calls, only while off route. Update time was not measured on the device.
 - Pen width on a 45° line is wider than the canvas model: pen 7 gave 13 px yellow + 9 px black per 22 px row on the Edge (and the
   simulator, identical). Pen 6 gives 11 + 11, equal stripes.
-- `tools/sim_shot.sh` default crop (`137 35`) is one pixel low: it loses device row 0 and adds a black row at the bottom. To
-  check edge pixels use `CROP="137 34 480 800"` (rows 0 and 799 are then both there).
+- `tools/sim_shot.sh` used to crop at y 35, one pixel low (lost device row 0, added a black row at the bottom); the default is
+  now y 34. Screenshots taken before 2026-12-22 can be 1 px off against newer ones.
 - Garmin's pause frame on the Edge 1050 (screenshots 2026-12-21): 12 px wide, at x / y 2..13 from every edge (bottom 786..797),
   colour 0xffba00; while paused Garmin also dims the whole field to about half brightness (the curtain stays, dimmer).

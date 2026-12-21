@@ -44,4 +44,4 @@ Build one with `make demo-<screen> DEMO=<scenario>`; screenshots and the full li
 | Many short surface pieces | Numbers only where they fit | route | `surface-short` |
 | Long weather row | -12°, 45 km/h, 100%: nothing overlaps | all | `wind-long` |
 | No wind data / no heading yet | No arrow / a ring | all | `wind-none` / `wind-nohead` |
-| Battery dies before the finish | Red time, "not enough to finish" | daylight | `batt:empty-long` |
+| Battery dies before the finish | Red "~… left", red hatched bar, red mark on the day strip ([picture](features.md#battery-at-the-finish)) | daylight | `batt:empty-long` |
