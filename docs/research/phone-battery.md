@@ -45,20 +45,43 @@ Pixel mockups from the real screenshot and the real fonts: [`phone_battery.py`](
 | ![A](../mockups/0.8.0/img/a-phone-empty.png) | ![B](../mockups/0.8.0/img/b-halves.png) | ![C](../mockups/0.8.0/img/c-thin.png) |
 | Block 106 px, gaps 58 -> 46. The first label lands on y 46 = `FIELD_TOP`, the limit. | Block 74 px, gaps 52. Bars half as long. | Block 46 px, gaps stay 58. Two 8 px bars, only one forecast. |
 
-A keeps the existing row exactly as it is, and both bars have the same scale one under the other.
+A is one block of two identical rows (same fonts, bar, inner gaps and text edges; the second is the first moved down by 60 px).
+13 px between the rows, 46 px to the neighbours, so the pair reads as one block. With two rows the labels are `EDGE 71%` / `PHONE 64%`;
+with one row it stays `BATTERY 71%`.
 
 **Tick on the day strip.** Same rule as for the Edge: only when the phone dies before the finish, so a normal ride has no new tick.
 Colour `GRADE[5]` 0xff2d95 (pink), and the phone's bar and text turn the same pink, so the tick explains itself.
 Yellow (`OFF`) disappears on the cream day colour and already means "tight"; violet is cobbles on Route.
-If the two empty ticks are closer than 6 px (about 20 min), the phone takes the upper half and the Edge the lower half:
+If the two empty ticks are closer than 6 px (about 20 min), they share the height in the order of the rows: Edge upper half, phone lower half:
 
 ![both](../mockups/0.8.0/img/strip-both-empty.png)
 
-Setting "Show phone battery", default off: without it the screen stays exactly as today (rule 26a).
+Whether the row exists: see "When the row shows" below.
 
 Other states: [both last](../mockups/0.8.0/img/a-ok.png), [both die](../mockups/0.8.0/img/a-both-empty.png), [no phone](../mockups/0.8.0/img/a-no-phone.png).
 
+## Chosen way: a small Android app that answers on 127.0.0.1 (proposal, not tested)
+Replaces the table above. The phone is a Pixel 9 XL (Android). Daylight asks the app every few minutes with `makeWebRequest` to `http://127.0.0.1:<port>`;
+the request goes over Bluetooth through Garmin Connect, no internet, no server of ours.
+- Plain HTTP is accepted only for a server on the phone itself
+  ([forum, December 2026](https://forums.garmin.com/developer/connect-iq/i/bug-reports/makewebrequest-responses-with-transfer-encoding-chunked-arrive-empty-or-time-out-android-garmin-connect)). Send `Content-Length`: chunked answers fail there.
+- Companion messages (way 1) are [reported broken](https://forums.garmin.com/developer/connect-iq/i/bug-reports/gcm-5-27-3-android-accepts-communications-transmit-messages-from-watch-app-but-never-delivers-them-to-the-companion-app) in Garmin Connect 5.27.3 and 5.28.1; no fix found.
+- Android can [start the app when the paired device connects](https://developer.android.com/develop/connectivity/bluetooth/companion-device-pairing) (unverified for an Edge that is already bonded to Garmin Connect).
+
+### When the row shows
+One build for everybody. Setting "Show phone battery", default **on**; on means "if the app is there".
+
+| Daylight knows | Screen | Requests |
+|---|---|---|
+| the app has never answered on this Edge | one row, as today | a few at the start of a ride, then none until the next ride |
+| the app has answered before (flag in `Application.Storage`) | two rows for the whole ride; `PHONE --` while there is no fresh data | every few minutes |
+| setting off | one row | none |
+
+- The number of rows is fixed when the timer starts and never changes during a ride. A first answer during a ride shows from the next ride on.
+- Five rides in a row without any answer (app removed, other phone): the flag is dropped, the row is gone from the next ride.
+- Rule 11a says the layout depends only on the settings. It becomes: only on the settings and on this flag, never on the ride state.
+- Everybody gets the new `Communications` permission of Daylight, also without the app.
+
 ## Next step
-1. Which phone (Android or iPhone) decides the way.
-2. One test on the real Edge 1050: does a message (way 1) or a request (way 2) reach Daylight during a ride?
-3. Only then build the screen.
+1. Test APK + test field on the real Pixel and Edge: does the request reach the app, and does the app wake up by itself?
+2. Then the Daylight row, then the real app.

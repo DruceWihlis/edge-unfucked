@@ -113,15 +113,15 @@ def screen(edge, phone, layout="rows", pcol=PINK):
     tp = phone[3] if phone and phone[0] is not None and phone[1] is None else None
     close = te is not None and tp is not None and abs(hx(te) - hx(tp)) < 6
     if te is not None:
-        tick(d, te, st, RED, "lower" if close else "full")
+        tick(d, te, st, RED, "upper" if close else "full")
     if tp is not None:
-        tick(d, tp, st, pcol, "upper" if close else "full")
+        tick(d, tp, st, pcol, "lower" if close else "full")
     tick(d, FINISH, st, CYAN)
     b = tops[3]
     if layout == "today":
         row(im, b, "BATTERY", edge, RED)
-    elif layout == "rows":
-        row(im, b, "BATTERY", edge, RED)
+    elif layout == "rows":   # one block, two identical rows, 60 px apart
+        row(im, b, "EDGE", edge, RED)
         row(im, b + 60, "PHONE", phone, pcol)
     elif layout == "halves":
         for x, name, dev, dead in ((24, "EDGE", edge, RED), (252, "PHONE", phone, pcol)):
