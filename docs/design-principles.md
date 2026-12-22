@@ -41,6 +41,10 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 8c. **Pills and buttons look the same everywhere** (the tab bar, ▲ UP / ▼ DOWN): same height (34 px), corner radius and
     inner padding, and the same 24 px gap to the screen edges (rule 11). The tab bar is full width (x 24..456) and never
     overlaps the Off route label above it (rule 25).
+8d. **A process ends with an ellipsis.** Text about something that is going on right now and ends by itself gets the single
+    character … (U+2026), no space before it: connecting…, loading…, waiting for GPS…, charging…. No ellipsis for a state
+    (not connected, no server), for something the rider must do (tap for QR, open the phone app), or when a number already
+    shows the progress (~20 min to forecast, ~50 min to full). Applies to the Edge, the phone app and the website.
 9. **Icons are filled, not outlined:** flag = pennant (`Gfx.ICON_FLAG`), climb = two solid peaks (`Gfx.ICON_MOUNTAIN`).
 10. **Progress as bars.** Thin progress bars for route and climb completion.
 
@@ -60,8 +64,8 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     black above the first block: the Edge bezel is black anyway): text from y 24 (pause frame). Exceptions: the
     Route graphic box (rule 20a) leaves room for the tab bar above it; Heart starts at y 46
     (`RouteLayout.FIELD_TOP`), below the Off route label (rule 25), on every state so nothing moves; Daylight
-    counts the top as one of the equal gaps (rule 26a), never above FIELD_TOP. The layout depends only on the settings, never
-    on the ride state: the riding block keeps the room of the EST. FINISH flag also without a course.
+    counts the top as one of the equal gaps (rule 26a), never above FIELD_TOP. The layout depends only on the settings (and on
+    Daylight on whether the phone is in use, rule 26c), never on the ride state: the riding block keeps the room of the EST. FINISH flag also without a course.
 11b. **Label / value / note = one block with equal inner gaps.** In a block made of a label, a big value and a note
     (TO GO, TO CLIMB, ESTIMATED FINISH, BATTERY, HEART RATE, ...) the gap from the label (incl. its icon) to the cap top
     of the value equals the gap from the value's baseline to the top of the note, measured on the ink
@@ -175,9 +179,9 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     distance reported; latched, it stays when the values flicker); then Elevation. With the phone there the step never goes
     back. A phone that was there counts as gone only after 5 s away in a row (`Steps.listPhone`; the QR screen and the
     fetching use the real value). The grey text at the right end (SAFE_R) shows only on the current row, seven texts in all:
-    Phone "not connected"; Route "not selected" (no course), "waiting for GPS", "loading"; Elevation "no server" after a
-    failed fetch, "waiting for GPX" within 10 min of Done, then not paired: "tap for QR" with a fresh code else "loading";
-    paired: "loading" until the server has answered since the Edge became ready (`_asked`, and the new routes matched),
+    Phone "not connected"; Route "not selected" (no course), "waiting for GPS…", "loading…"; Elevation "no server" after a
+    failed fetch, "waiting for GPX…" within 10 min of Done, then not paired: "tap for QR" with a fresh code else "loading…";
+    paired: "loading…" until the server has answered since the Edge became ready (`_asked`, and the new routes matched),
     else "tap for QR". A tap opens the QR screen whatever the right text says (`Steps.tappable`, also when paired).
     While the field waits for the server (pairing, a route, the Edge ready but the server not asked yet, or the QR screen
     open without a code) it asks by itself every 10 s (30 s after a failure) from the foreground
@@ -190,13 +194,13 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 30a. **Never offer a dead code.** The Edge stores the time of the last successful reply with the pairing info (`su` "at").
     A cached code and QR are shown only while that reply is at most 360 s old (`SetupLogic.codeFresh`), or a reply came in
     this run and fetches go on; an old entry without the time or a clock set backwards counts as stale. Otherwise the code
-    is unknown: the existing waiting states show, the Elevation row says "loading", and Skip is full width. A code on
+    is unknown: the existing waiting states show, the Elevation row says "loading…", and Skip is full width. A code on
     screen that goes stale disappears the same way; only a fresh code counts as seen. `paired` from the cache stays trusted.
     The server sends the QR (and the current unused code) also to a paired Edge; the same rule applies to it.
 31. **QR for scanning, code as a backup.** Black modules on a white card with round corners, a quiet zone of 4 modules and an integer
     pixel size per module, as large as fits. Before a code exists the same layout shows one of three states (rows at
     y 414 / 448 / 482, same fonts): phone not connected = still ring, "Connect your phone" + "Bluetooth on, Garmin
-    Connect open"; connected and waiting = spinner + "Getting your code"; failed = still ring, "Couldn't reach the
+    Connect open"; connected and waiting = spinner + "Getting your code…"; failed = still ring, "Couldn't reach the
     server", "4:32 to next try" (live countdown to the next allowed fetch) and a small grey "-104 error" with the real
     code. With a code on screen the bottom row has two buttons of the same height with a 24 px gap that belongs to
     neither tap area: Skip (grey, left) and Done (accent 0x33ccff, black text, right), and under them the grey line
@@ -236,10 +240,26 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     form a group: each keeps to its own half; if nobody in the group owns the other half, they stay full height. Two in the same half keep
     6 px, the later one moves. A group splits again only from 8 px (no flicker while the forecast moves). Every tick has 2 px of black around
     it, as the marks of the speed bar. The arc of `DaylightFull` splits the same way: now outside, finish inside. (`DayTicks`)
-26c. **Two batteries are one block.** With the phone app the BATTERY block has two identical rows, 60 px apart: `EDGE 71%` always on top, `PHONE 64%`
-    under it; alone it stays `BATTERY 71%`. "Dies before the finish" is red for the Edge and pink (`GRADE[5]`) for the phone, bar, text and tick alike.
-    The row exists only if the app has answered before; this is fixed when the timer starts and never changes during a ride
-    (the one exception to "the layout depends only on the settings", rule 11a). No fresh data: `PHONE --`, "no data", empty bar. (`PhoneLink`)
+26c. **Two batteries are one block, two layout modes.** *Phone not in use* (the app has never answered, five rides in a row
+    without an answer, or a setting is off): one `BATTERY 71%` row, the free space shared equally. *Phone in use*: two
+    identical rows, 60 px apart, `EDGE 71%` always on top and `PHONE 64%` under it, from the first frame and whatever the
+    connection does. "Dies before the finish" is red for the Edge and pink
+    (`GRADE[5]`) for the phone, bar, text and tick alike. The mode never switches while the timer runs or when it starts:
+    the app is given up only after a ride's reset or when the field is opened again; the one live switch is one row -> two
+    on the very first answer with no ride running.
+    The PHONE row always says why there is no number. A reading younger than 10 min looks like the Edge row. Otherwise a
+    grey note instead of the forecast, no tick on the day strip:
+
+    | State | Label and bar | Note |
+    |---|---|---|
+    | No reading yet, first 90 s after opening (or after the connection came back, until the request is answered or fails, at most 90 s) | `PHONE --`, empty | connecting… |
+    | Old reading, no phone connection | grey `PHONE 64%`, grey bar to 64 | not connected |
+    | Old reading, connected | the same | open the phone app |
+    | No reading, no phone connection | `PHONE --`, empty | not connected |
+    | No reading, connected | `PHONE --`, empty | open the phone app |
+
+    The connection must stay changed for 10 s before "not connected" and "open the phone app" swap. No forecast is made
+    across a hole of 10 min or more in the readings. (`PhoneLink.state`)
 27. **Finish sun line only looks ahead:** "Xh Ym before sunset" when the finish is in daylight, otherwise "Xh Ym before
     sunrise" (time left to eat, dry, sleep). Never "after ...". It stands right of the DAYLIGHT label, in cyan (the finish colour)
     (`SunTimes.beforeText`).

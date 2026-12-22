@@ -46,5 +46,8 @@ Build one with `make demo-<screen> DEMO=<scenario>`; screenshots and the full li
 | No wind data / no heading yet | No arrow / a ring | all | `wind-none` / `wind-nohead` |
 | Battery dies before the finish | Red "~… left", red hatched bar, red mark on the day strip ([picture](features.md#battery-at-the-finish)) | daylight | `batt:empty-long` |
 | Last minutes of a ride, now and finish close together | The ticks on the day strip share the height, none is hidden ([picture](features.md#daylight)) | daylight | `batt:end`, `batt:last` |
-| Phone battery: no app / the app is silent | One BATTERY row / "PHONE --", the row stays for the whole ride | daylight | (default) / `batt:ok:phone-none` |
+| Phone battery not in use | One BATTERY row, space shared equally | daylight | (default) |
+| Phone in use, no answer yet | EDGE + "PHONE --, connecting…" from the first frame; no layout switch during a ride | daylight | `batt:ok:phone-connecting` |
+| Phone out of reach / app silent for 10 min | Last level in grey, "not connected" / "open the phone app" | daylight | `batt:ok:phone-lost` / `batt:ok:phone-silent` |
+| No reading since the field opened | "PHONE --", "not connected" / "open the phone app" | daylight | `batt:ok:phone-away` / `batt:ok:phone-asleep` |
 | Both batteries die, everything close together | Red and pink rows, four ticks, each in its own half | daylight | `batt:last:phone-last` |

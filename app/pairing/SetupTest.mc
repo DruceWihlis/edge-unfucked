@@ -334,35 +334,35 @@ function testStepMatchAndRight(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Steps.rightText(ph, cur, c), "not connected", "phone, current");
     Test.assertEqualMessage(Steps.rightText(ph, Steps.ROW_DONE, c), "", "phone, done: empty");
     // Elevation, not paired (the QR pairs and adds the GPX)
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "loading", "no code yet");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "loading…", "no code yet");
     c.code = true;
     Test.assertEqualMessage(Steps.rightText(rt, cur, c), "tap for QR", "fresh code");
     c.waiting = true;
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "waiting for GPX", "after Done");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "waiting for GPX…", "after Done");
     c.failed = true;
     Test.assertEqualMessage(Steps.rightText(rt, cur, c), "no server", "failed fetch beats waiting");
     c.failed = false;
     c.waiting = false;
     Test.assertEqualMessage(Steps.rightText(rt, cur, c), "tap for QR", "Done older than 10 min: the code again");
     c.code = false;
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "loading", "Done older than 10 min, no code");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "loading…", "Done older than 10 min, no code");
     Test.assertEqualMessage(Steps.rightText(rt, Steps.ROW_PENDING, c), "", "pending row: empty");
     // Elevation, paired
     c.paired = true;
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "loading", "the server has not been asked yet");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "loading…", "the server has not been asked yet");
     c.asked = true;
     Test.assertEqualMessage(Steps.rightText(rt, cur, c), "tap for QR", "asked");
     c.waiting = true;
-    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "waiting for GPX", "paired, after Done");
+    Test.assertEqualMessage(Steps.rightText(rt, cur, c), "waiting for GPX…", "paired, after Done");
     c.failed = true;
     Test.assertEqualMessage(Steps.rightText(rt, cur, c), "no server", "failed fetch beats waiting");
     c.failed = false;
     c.waiting = false;
     Test.assertEqualMessage(Steps.rightText(rt, Steps.ROW_DONE, c), "", "done row: empty");
     // Route
-    Test.assertEqualMessage(Steps.rightText(mt, cur, c), "loading", "position known, Edge not ready");
+    Test.assertEqualMessage(Steps.rightText(mt, cur, c), "loading…", "position known, Edge not ready");
     c.hasPos = false;
-    Test.assertEqualMessage(Steps.rightText(mt, cur, c), "waiting for GPS", "no GPS");
+    Test.assertEqualMessage(Steps.rightText(mt, cur, c), "waiting for GPS…", "no GPS");
     c.active = false;
     Test.assertEqualMessage(Steps.rightText(mt, cur, c), "not selected", "no course");
     Test.assertEqualMessage(Steps.rightText(mt, Steps.ROW_PENDING, c), "", "pending: empty");
@@ -631,7 +631,7 @@ function testModelLoadsCodeOnlyWhenFresh(logger as Test.Logger) as Boolean {
         var c = new Steps.StepCtx();
         c.code = m.hasCode();
         Test.assertEqualMessage(Steps.rightText(Steps.STEP_ROUTES, Steps.ROW_CUR, c),
-                                want ? "tap for QR" : "loading", "pairing right text, case " + i.format("%d"));
+                                want ? "tap for QR" : "loading…", "pairing right text, case " + i.format("%d"));
     }
     // stale code and a failed fetch: the setup screen says so; paired from the cache stays trusted
     SetupFx.clean();
@@ -694,16 +694,16 @@ function testCurrentNeverGoesBack(logger as Test.Logger) as Boolean {
     var up = 1000;
     Test.assertEqualMessage(Steps.listPhone(false, up, up + 3000), true, "3 s dropout: the list does not move");
     Test.assertEqualMessage(Steps.listPhone(false, up, up + 8000), false, "8 s dropout: Phone");
-    // the incident: Route "waiting for GPS", then Elevation "loading", "tap for QR" only once asked
+    // the incident: Route "waiting for GPS…", then Elevation "loading…", "tap for QR" only once asked
     var d = new Steps.StepCtx();
     d.paired = true;
     d.active = true;
     Test.assertEqualMessage(Steps.currentFor(d), Steps.STEP_MATCH, "no GPS: Route");
-    Test.assertEqualMessage(Steps.rightText(Steps.STEP_MATCH, Steps.ROW_CUR, d), "waiting for GPS", "Route: waiting for GPS");
+    Test.assertEqualMessage(Steps.rightText(Steps.STEP_MATCH, Steps.ROW_CUR, d), "waiting for GPS…", "Route: waiting for GPS");
     d.hasPos = true;
     d.edge = true;
     Test.assertEqualMessage(Steps.currentFor(d), Steps.STEP_ROUTES, "Edge ready: Elevation");
-    Test.assertEqualMessage(Steps.rightText(Steps.STEP_ROUTES, Steps.ROW_CUR, d), "loading", "loading, never tap for QR before asked");
+    Test.assertEqualMessage(Steps.rightText(Steps.STEP_ROUTES, Steps.ROW_CUR, d), "loading…", "loading, never tap for QR before asked");
     d.asked = true;
     Test.assertEqualMessage(Steps.rightText(Steps.STEP_ROUTES, Steps.ROW_CUR, d), "tap for QR", "asked: tap for QR");
     return true;

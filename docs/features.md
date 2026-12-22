@@ -93,11 +93,11 @@ the current step, the grey text says why.
 |---|---|---|
 | **Phone** | not connected | Turn on Bluetooth, open Garmin Connect |
 | **Route** | not selected | Start a course on the Edge |
-| | waiting for GPS | Go outside |
-| | loading | Wait, the Edge is loading the course |
-| **Elevation** | loading | Wait, the Edge is asking the server |
+| | waiting for GPS… | Go outside |
+| | loading… | Wait, the Edge is loading the course |
+| **Elevation** | loading… | Wait, the Edge is asking the server |
 | | tap for QR | Tap, scan the QR and add the GPX of this route |
-| | waiting for GPX | You tapped **Done**; the Edge is waiting for the file |
+| | waiting for GPX… | You tapped **Done**; the Edge is waiting for the file |
 | | no server | The server did not answer. The Edge tries again every 30 seconds |
 
 A tap anywhere on the list opens the QR. The same QR pairs the Edge and adds the GPX.
@@ -212,7 +212,7 @@ The label always says the charge now: **BATTERY 71%**. The bar shows it: the hat
 | <img src="images/swatches/grey.png" width="48" height="20" alt=""> **~34% at finish** | grey hatched, white | Enough: 20 % or more left at the finish. |
 | <img src="images/swatches/yellow.png" width="48" height="20" alt=""> **~12% at finish** | grey hatched, yellow | Tight: under 20 % at the finish. |
 | <img src="images/swatches/red.png" width="48" height="20" alt=""> **~56 min left** / **~1h 10m left** | red hatched | The battery dies before the finish; the text is the time it lasts. A red tick on the day strip shows the clock time when it runs out. |
-| <img src="images/swatches/green.png" width="48" height="20" alt=""> **~10 min to full** / **charging** / **full** | green | Charging, with a bolt before the text (the part above 80 % counts at half speed). "charging" until the charging rate is known. |
+| <img src="images/swatches/green.png" width="48" height="20" alt=""> **~10 min to full** / **charging…** / **full** | green | Charging, with a bolt before the text (the part above 80 % counts at half speed). "charging…" until the charging rate is known. |
 | **~20 min to forecast** | white | Still measuring (first 20 min, or after unplugging). |
 | (no text) | white | No route loaded, or not on it: only the charge now. |
 
@@ -231,8 +231,20 @@ with the same bar and the same forecast. If the phone dies before the finish, it
 <img src="images/daylight-phone.png" height="400" alt="Daylight with the phone battery: the phone will not last to the finish">
 
 - Without the app you see one BATTERY row, as before. There is nothing to set up or switch off.
-- The PHONE row appears by itself once the app has answered. It never comes or goes during a ride: no answer = **PHONE --**, "no data".
-- Five rides in a row without an answer (app removed): the row is gone from the next ride on.
+- The PHONE row appears by itself once the app has answered (during a ride: after you save or discard it). It never comes or
+  goes during a ride; while it is there, it is there from the first moment the field opens.
+- Without a fresh number the row says why, in grey:
+
+  | The row says | Means |
+  |---|---|
+  | **PHONE --**, connecting… | Waiting for the first answer, up to 1.5 min. |
+  | **PHONE 64%**, not connected | No Bluetooth for 10 min: the last known level, in grey. |
+  | **PHONE 64%**, open the phone app | Bluetooth is there, the app has not answered for 10 min. |
+  | **PHONE --**, not connected | No number yet and no phone connected. |
+  | **PHONE --**, open the phone app | No number yet, the phone is connected but the app does not answer. |
+
+- Five rides in a row without an answer (app removed): the row is gone once the fifth is saved or discarded, or at the next
+  opening of the field, and the other blocks share the space again.
 - The phone needs no internet for it. Android only.
 
 ### Switching blocks off

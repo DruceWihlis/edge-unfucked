@@ -61,8 +61,9 @@ public final class EdgeService extends Service implements BatteryServer.Source {
         }
     }
 
-    static boolean isRunning() {
-        return running != null;
+    /** Main thread: Android or Bluetooth said the Edge is there and not yet that it left. */
+    static boolean connected() {
+        return connected;
     }
 
     private void plan() {
@@ -91,8 +92,8 @@ public final class EdgeService extends Service implements BatteryServer.Source {
         String why = intent != null ? intent.getStringExtra(WHY) : "restarted by Android";
         byHand = "app opened".equals(why);
         Notification n = Api.quietNotification(this, CHANNEL, "Edge connected")
-                .setSmallIcon(android.R.drawable.ic_lock_idle_charging)
-                .setContentTitle("Phone battery for the Edge")
+                .setSmallIcon(R.drawable.status)
+                .setContentTitle(getString(R.string.app_name))
                 .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 .setOngoing(true).build();
         try {

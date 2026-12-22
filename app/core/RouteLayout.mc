@@ -31,7 +31,8 @@ class RouteLayout {
 
     // Daylight screen (rule 26a: N blocks, N+1 equal gaps from the screen top to the status row): the first ink rows of [speed, riding time, daylight, battery], -1 for a switched-off block; the order is
     // fixed and the blocks that are on share the space. The riding block always keeps the room of the EST. FINISH flag,
-    // course or not, so the layout never depends on the ride state. null = daylight is the only block: it takes the whole screen.
+    // course or not, so the layout never depends on the ride state. phone = the PHONE row exists (the phone is in use,
+    // PhoneLink: never switches with a running timer): the battery block is two rows high. null = daylight is the only block: it takes the whole screen.
     static function daylightTops(speed as Boolean, ride as Boolean, bat as Boolean, phone as Boolean) as Array<Number> or Null {
         if (!speed && !ride && !bat) {
             return null;

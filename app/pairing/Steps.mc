@@ -97,9 +97,9 @@ module Steps {
     }
 
     // Grey text at the right end of the current row; empty on done and pending rows. Seven texts in all.
-    // Phone: "not connected". Route: "not selected" (no course), "waiting for GPS", "loading". Elevation (the QR pairs the Edge
-    // and adds the GPX), first that applies: "no server" after a failed fetch; "waiting for GPX" within 10 min of Done;
-    // not paired: "tap for QR" with a fresh code, else "loading"; paired: "loading" until the server has answered, else
+    // Phone: "not connected". Route: "not selected" (no course), "waiting for GPS…", "loading…". Elevation (the QR pairs the Edge
+    // and adds the GPX), first that applies: "no server" after a failed fetch; "waiting for GPX…" within 10 min of Done;
+    // not paired: "tap for QR" with a fresh code, else "loading…"; paired: "loading…" until the server has answered, else
     // "tap for QR". A tap opens the QR screen whatever this says (Steps.tappable does not look at it).
     function rightText(row as Number, st as Number, c as StepCtx) as String {
         if (st != ROW_CUR) {
@@ -112,17 +112,17 @@ module Steps {
             if (!c.active) {
                 return "not selected";
             }
-            return c.hasPos ? "loading" : "waiting for GPS";
+            return c.hasPos ? "loading…" : "waiting for GPS…";
         }
         if (c.failed) {
             return "no server";
         }
         if (c.waiting) {
-            return "waiting for GPX";
+            return "waiting for GPX…";
         }
         if (c.paired) {
-            return c.asked ? "tap for QR" : "loading";
+            return c.asked ? "tap for QR" : "loading…";
         }
-        return c.code ? "tap for QR" : "loading";
+        return c.code ? "tap for QR" : "loading…";
     }
 }

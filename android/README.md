@@ -1,24 +1,34 @@
-# Edge phone battery
+# Unf*cked: Battery
 
 Small Android app (12+) for one job: it tells the [Daylight](../docs/features.md#phone-battery) screen on the Edge how full the phone is.
+The launcher shows it as "Unf*cked", with "99%" as the icon.
 
 How it works: the Edge asks `http://127.0.0.1:27615/battery` through Garmin Connect; the app answers `{"v":1,"pct":64,"chg":0}`. Only
 apps on the phone itself can reach it. No internet, no account, nothing is sent anywhere.
 
 ## Set up (once)
 1. Install the APK (Android asks to allow installing from this source).
-2. Open it, allow **Nearby devices** and notifications.
-3. Choose your Edge in the list (it must be paired in Garmin Connect already) and confirm Android's dialog.
-4. **Allow background**.
+2. Open it, tap **Connect Edge** and say yes to Android's questions: Nearby devices, notifications, the Edge, running in the background.
+
+The only paired device whose name starts with "Edge" is taken by itself, otherwise you tap yours in the list. The Edge must be paired
+in Garmin Connect already.
 
 After that you never open it. Android starts it when the Edge connects and it stops about 6 minutes after the Edge is gone. While it runs
 there is a silent notification. If you "Force stop" it in the settings, open it once.
 
-**Diary** at the bottom of the app: what woke it ("Android saw the Edge", "Bluetooth connected", "app opened") and when the Edge asked.
-"BLOCKED by Android" there means the app was not allowed to start from the background: check step 4.
+## Screens
+Every screen is a headline, at most one small line and at most one button. Set up and nothing wrong: whether the Edge is connected.
+Otherwise one problem at a time with the button that fixes it (permission, Bluetooth off, no paired Edge, background not allowed).
+All texts are in `src/.../Screens.java`.
+
+**Hidden screen:** long press the headline. It has the diary (what woke the app, when the Edge asked) and **Choose another Edge**; Back
+returns. "BLOCKED by Android" in the diary means the app was not allowed to start from the background.
 
 ## Build
-`tools/build_apk.sh` (packages from the Ubuntu archive, see the top of the script). It also tests the server part.
+`tools/build_apk.sh` (the tools it can use are listed at its top). It also tests the server and the choice of the screen. The server test
+needs port 27615 to be free. An update installs only if it is signed with the same key as the app on the phone.
 
-Status: test version. Not tried on a real phone yet: whether Android wakes it for an Edge that belongs to Garmin Connect, and whether
-Garmin Connect passes the request on.
+`python3 android/make_icon.py` (needs fonttools) rebuilds the icon: `res/drawable/icon_99.xml` and `app/icons/battery.svg`.
+The fonts and their licence (OFL) are copied from `app/fonts-src/` into the APK.
+
+Status: version 0.1 works on a real phone and Edge 1050 since 2026-12-22. Version 0.2 (this design) has not been tried on a phone yet.

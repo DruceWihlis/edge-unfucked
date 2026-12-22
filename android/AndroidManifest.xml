@@ -2,7 +2,7 @@
 <!-- android:maxRecents on the service stands for android:foregroundServiceType="connectedDevice" (0x10), which the old aapt does not know:
      tools/build_apk.sh puts the real attribute id in. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.drucewihlis.edgephone"
-    android:versionCode="1" android:versionName="0.1">
+    android:versionCode="2" android:versionName="0.2">
     <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35" />
     <uses-feature android:name="android.software.companion_device_setup" android:required="true" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -14,9 +14,14 @@
     <uses-permission android:name="android.permission.REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND" />
     <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- so "Open Garmin Connect" can find it -->
+    <queries>
+        <package android:name="com.garmin.android.apps.connectmobile" />
+    </queries>
     <application android:label="@string/app_name" android:icon="@drawable/icon" android:allowBackup="false"
-        android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
+        android:theme="@style/App">
+        <activity android:name=".MainActivity" android:label="@string/launcher_name" android:exported="true" android:launchMode="singleTop"
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

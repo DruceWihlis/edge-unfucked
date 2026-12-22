@@ -12,14 +12,16 @@ import Toybox.System;
 // "minmax-big": the ride of route:0.47 with the highest / lowest point 4808 / 1035 m and a time left of about 12 h 45 m.
 // "loading": course selected, the Edge is not ready (0 m to go, off 0, name "--") -> the checklist ("Edge is loading the course").
 // "toroute": rider 1.1 km from the course start, route matched provisionally by name -> "1.1 km to route".
-// "steps-phone" | "steps-code" | "steps-done" | "steps-upload" | "steps-error" | "steps-gps" | "steps-course" | "steps-away" | "steps-upload-new" (paired, the server has answered: "Elevation: tap for QR") | "steps-waiting-new" (the same after Done on the QR: "Elevation: waiting for GPX") | "steps-match" (paired, Edge ready, server not asked yet: "Elevation: loading"): one state of the checklist each (the view sets pairing and course details).
+// "steps-phone" | "steps-code" | "steps-done" | "steps-upload" | "steps-error" | "steps-gps" | "steps-course" | "steps-away" | "steps-upload-new" (paired, the server has answered: "Elevation: tap for QR") | "steps-waiting-new" (the same after Done on the QR: "Elevation: waiting for GPX…") | "steps-match" (paired, Edge ready, server not asked yet: "Elevation: loading…"): one state of the checklist each (the view sets pairing and course details).
 // "setup" | "setup-wait" | "setup-error" | "setup-phone": the pairing screen (fake code, example.org); "setup-paired": the same screen opened by a paired rider (QR for the next GPX); "skipped-paired": a paired rider skipped adding a route for the course ("Tap to add elevation & surface"); "skipped" | "waiting" | "waiting-phone": the profile area without a course; "noprofile": paired, course without a route.
 // "batt:ok" | "batt:tight" | "batt:empty" | "batt:empty-long" | "batt:charge" | "batt:charge-full" | "batt:measure" | "batt:noroute" | "batt:off": the Daylight
 // battery block in one state each (the ride of route:0.47, "noroute" without a course); the battery input is faked by replaying a
 // synthetic history through the real Battery model. "batt:end" = the last ~12 min of the ride (now and finish ticks close together),
 // "batt:last" = the same with a battery that dies in 5 min (three ticks close). "batt:off" = the "Show battery" setting off.
 // ":phone-ok", ":phone-tight", ":phone-empty" (before the Edge), ":phone-same" (close to it), ":phone-last" (in 8 min), ":phone-charge",
-// ":phone-none" (no data) after any scenario: the PHONE row (Daylight), without it one battery row as for everybody without the app.
+// ":phone-measure" (no forecast yet), and without a fresh reading ":phone-connecting", ":phone-lost" (old level, not connected),
+// ":phone-silent" (old level, open the app), ":phone-away" (never, not connected), ":phone-asleep" (never, open the app) after any
+// scenario: the PHONE row (Daylight), without it one battery row as for everybody without the app.
 // ":nospeed", ":noride", ":nobattery" (Daylight, combinable) after any scenario switch "Show speed" / "Show riding time" / "Show battery" off.
 // "surface-none" (the ride of route:0.47 without surface data: no band, no NEXT 20 KM) | "surface-end" (the last 8 km of the route: the
 // window is cut at the route end) | "surface-off" (the ride of "off": off route, the strip stays at the last on-course position).
@@ -294,6 +296,22 @@ class DemoRide {
         return b;
     }
 
+    // What the PHONE row says (PhoneLink.state).
+    function phoneState() as Number {
+        if (phoneMode.equals("connecting")) {
+            return PhoneLink.CONNECTING;
+        } else if (phoneMode.equals("lost")) {
+            return PhoneLink.LOST;
+        } else if (phoneMode.equals("silent")) {
+            return PhoneLink.SILENT;
+        } else if (phoneMode.equals("away")) {
+            return PhoneLink.AWAY;
+        } else if (phoneMode.equals("asleep")) {
+            return PhoneLink.ASLEEP;
+        }
+        return PhoneLink.FRESH;
+    }
+
     // The phone's battery, the same way.
     function phone(hoursLeft as Float or Null) as Battery {
         var hl = (hoursLeft == null || hoursLeft < 0.3) ? 1.45 : hoursLeft;
@@ -317,9 +335,10 @@ class DemoRide {
             rate = -40.0;
             plugged = true;
         }
+        var minutes = phoneMode.equals("measure") ? 10 : 30;   // history length
         var b = new Battery();
-        for (var i = 0; i <= 30; i++) {
-            b.update(1000000 + i * 60, level + rate * (30 - i) / 60.0, plugged, hoursLeft);
+        for (var i = 0; i <= minutes; i++) {
+            b.update(1000000 + i * 60, level + rate * (minutes - i) / 60.0, plugged, hoursLeft);
         }
         return b;
     }

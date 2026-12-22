@@ -24,24 +24,44 @@ class DaylightView extends EpField {
     private var _phone as Battery = new Battery();       // the phone's battery, fed with the answers of the companion app
     private var _link as PhoneLink = new PhoneLink();    // when to ask it, and whether its row exists
     (:nodemo) private var _client as PhoneClient or Null = null;
-    (:nodemo) private var _linkRestored as Boolean = false;
     private var _ticks as DayTicks = new DayTicks();   // the day strip's ticks (remembers which ones are split)
     private var _blockFonts as Boolean = false;  // _fTime, _fSun, _fLbl17 are loaded
     private var _full as DaylightFull or Null = null;   // the full-screen layout with its fonts, only while it shows
 
     function initialize() {
         EpField.initialize();
+        _link.opened(System.getTimer());
+        restoreLink();     // the first frame is drawn before the first compute(): the PHONE row must be there already
         settingsChanged();
     }
 
     // Settings "Show speed" / "Show riding time" / "Show battery" (default on; anything that is not a Boolean counts as on).
-    // Called at start and by DaylightApp.onSettingsChanged; the next onUpdate draws the new screen.
+    // Called at start and by DaylightApp.onSettingsChanged; the next onUpdate draws the new screen, so the battery is read here
+    // too (that frame can come before compute()).
     function settingsChanged() as Void {
         _showSpeed = DaylightSettingsMenu.flag("showSpeed") && demoHide().find("speed") == null;
         _showRide = DaylightSettingsMenu.flag("showRidingTime") && demoHide().find("ride") == null;
         _showBat = DaylightSettingsMenu.flag("showBattery") && demoHide().find("battery") == null;
         _showPhone = DaylightSettingsMenu.flag("showPhone");
+        if (_showBat) {
+            updateBattery();
+        }
     }
+
+    // Does the app answer on this phone (stored memory)? Demo builds have their own row.
+    (:nodemo)
+    private function restoreLink() as Void {
+        var d = null;
+        try {
+            d = Application.Storage.getValue("phone");
+        } catch (e) {
+            d = null;
+        }
+        _link.restore(d);
+    }
+
+    (:demo)
+    private function restoreLink() as Void {}
 
     (:demo)
     private function demoHide() as String {
@@ -92,22 +112,14 @@ class DaylightView extends EpField {
     // The phone: ask the companion app when it is due, keep the forecast up to date. Demo builds never ask.
     (:nodemo)
     private function updatePhone(info as Activity.Info) as Void {
-        if (!_linkRestored) {
-            _linkRestored = true;
-            var d = null;
-            try {
-                d = Application.Storage.getValue("phone");
-            } catch (e) {
-                d = null;
-            }
-            _link.restore(d);
-        }
         var st = info.timerState;
         if (_link.tick(_showPhone, st != null && st != Activity.TIMER_STATE_OFF)) {
             storeLink();
         }
         var now = System.getTimer();
-        if (_link.due(_showPhone, System.getDeviceSettings().phoneConnected, now)) {
+        var connected = System.getDeviceSettings().phoneConnected;
+        _link.watch(connected, now);
+        if (_link.due(_showPhone, connected, now)) {
             var c = _client;
             if (c == null) {
                 c = new PhoneClient(method(:onPhone));
@@ -153,8 +165,8 @@ class DaylightView extends EpField {
     }
 
     (:nodemo)
-    private function phoneFresh() as Boolean {
-        return _link.fresh(System.getTimer());
+    private function phoneState() as Number {
+        return _link.state(System.getTimer());
     }
 
     (:demo)
@@ -164,9 +176,9 @@ class DaylightView extends EpField {
     }
 
     (:demo)
-    private function phoneFresh() as Boolean {
+    private function phoneState() as Number {
         var d = _demo;
-        return d != null && !d.phoneMode.equals("none");
+        return (d != null) ? d.phoneState() : PhoneLink.FRESH;
     }
 
     // Demo builds replay a synthetic battery history of the scenario (nothing is stored); false = real data.
@@ -238,11 +250,12 @@ class DaylightView extends EpField {
         }
         drawStrip(dc, t[2], eta);
         if (_showBat) {
+            var known = _bat.samples() > 0;   // never a made-up 0 %
             if (phoneRow()) {   // one block of two identical rows, the Edge always on top
-                drawBattery(dc, t[3], _bat, "EDGE", true, Gfx.HEADWIND, 0x5a1410);
-                drawBattery(dc, t[3] + RouteLayout.DAY_BAT_ROW, _phone, "PHONE", phoneFresh(), Gfx.GRADE[5], 0x5a1036);
+                drawBattery(dc, t[3], _bat, "EDGE", known, Gfx.HEADWIND, 0x5a1410);
+                drawPhone(dc, t[3] + RouteLayout.DAY_BAT_ROW, phoneState());
             } else {
-                drawBattery(dc, t[3], _bat, "BATTERY", true, Gfx.HEADWIND, 0x5a1410);
+                drawBattery(dc, t[3], _bat, "BATTERY", known, Gfx.HEADWIND, 0x5a1410);
             }
         }
     }
@@ -409,7 +422,7 @@ class DaylightView extends EpField {
             dc.setColor(0x222222, Gfx.BG);
             dc.fillRectangle(24, by, 432, bh);
         }
-        _ticks.place([hx(_m.nowHours), _showBat ? emptyX(_bat) : -1, (phoneRow() && phoneFresh()) ? emptyX(_phone) : -1,
+        _ticks.place([hx(_m.nowHours), _showBat ? emptyX(_bat) : -1, (phoneRow() && phoneState() == PhoneLink.FRESH) ? emptyX(_phone) : -1,
                       (eta != null) ? hx(Fmt.dayHour(eta)) : -1] as Array<Number>, Gfx.SAFE_R);
         drawTicks(dc, by - 8);
 
@@ -468,8 +481,34 @@ class DaylightView extends EpField {
         }
     }
 
+    // The PHONE row: a fresh reading looks like the Edge row; otherwise a grey note instead of the forecast, and either the last
+    // level (grey label and bar) or "PHONE --" with an empty bar.
+    private function drawPhone(dc as Dc, t as Number, st as Number) as Void {
+        if (st == PhoneLink.FRESH) {
+            drawBattery(dc, t, _phone, "PHONE", true, Gfx.GRADE[5], 0x5a1036);
+            return;
+        }
+        var old = st == PhoneLink.LOST || st == PhoneLink.SILENT;
+        var note = "connecting…";
+        if (st == PhoneLink.LOST || st == PhoneLink.AWAY) {
+            note = "not connected";
+        } else if (st == PhoneLink.SILENT || st == PhoneLink.ASLEEP) {
+            note = "open the phone app";
+        }
+        var base = t + 17;
+        Gfx.text(dc, 24, base, _fLbl, old ? _phone.label("PHONE") : "PHONE --", old ? Gfx.SUBTLE : Gfx.LABEL,
+                 Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 456, base, _fSub, note, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.setColor(0x2a2a2a, Gfx.BG);
+        dc.fillRectangle(24, t + 29, 432, 18);
+        if (old) {
+            dc.setColor(Gfx.PAST, Gfx.BG);
+            dc.fillRectangle(24, t + 29, (432 * _phone.pct / 100.0).toNumber(), 18);
+        }
+    }
+
     // ---- 4. BATTERY: label with the level now, the forecast on the right, one bar (hatched = used on the way). t = first ink row.
-    // known = false: no reading ("PHONE --", empty bar). dead / deadBg = the colours of "dies before the finish", dead is also its tick.
+    // known = false: no reading yet ("BATTERY --", empty bar). dead / deadBg = the colours of "dies before the finish", dead is also its tick.
     private function drawBattery(dc as Dc, t as Number, b as Battery, name as String, known as Boolean, dead as Number,
                                  deadBg as Number) as Void {
         var st = b.state;

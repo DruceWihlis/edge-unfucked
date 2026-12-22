@@ -4,6 +4,8 @@
 - The MEASURING note "now · forecast ~20 min" is 218 px wide in s22 and ran 20 px into the right safe margin; it is "now · ~20m to forecast" now.
 - `Application.Storage.setValue` needs a cast (`as Application.Storage.ValueType`) for a Dictionary built in Monkey C, else a type-check warning.
 - The simulator screenshots of `batt:off` and the default build are byte-identical to `docs/images/daylight.png`.
+- A data field's first `onUpdate` can come before the first `compute()` (seen on the Edge 1050 at every opening). Whatever the
+  layout or a shown value depends on must be read in `initialize()` (phone memory, battery level, clock).
 
 ## Road surface (server)
 - Probe `server/tools/surface_probe.py tools/testdata/demo.gpx` against the public Valhalla (synthetic route, 2182 points ->

@@ -133,3 +133,16 @@ function daylightTopsAllCombinations(logger as Test.Logger) as Boolean {
     }
     return true;
 }
+
+// The two modes of the battery block: one row (phone not in use) or EDGE + PHONE, each with equal gaps.
+(:test)
+function daylightTopsTwoModes(logger as Test.Logger) as Boolean {
+    var a = RouteLayout.daylightTops(true, true, true, true) as Array<Number>;
+    Test.assertMessage(a[0] == 46 && a[1] == 225 && a[2] == 409 && a[3] == 582, "two rows");
+    var b = RouteLayout.daylightTops(true, true, true, false) as Array<Number>;
+    Test.assertMessage(b[0] == 58 && b[1] == 249 && b[2] == 445 && b[3] == 630, "one row");
+    var c = RouteLayout.daylightTops(true, true, false, true) as Array<Number>;
+    var d = RouteLayout.daylightTops(true, true, false, false) as Array<Number>;
+    Test.assertMessage(c[0] == d[0] && c[1] == d[1] && c[2] == d[2], "no battery block: the phone changes nothing");
+    return true;
+}

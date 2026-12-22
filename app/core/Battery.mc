@@ -21,7 +21,7 @@ class Battery {
     static const TIGHT_PCT = 20.0;
     static const FULL_PCT = 99.5;
     static const TAPER_PCT = 80.0;       // above this level charging runs at half the rate
-    static const RESTORE_S = 600;        // a stored window older than 10 min is dropped
+    static const RESTORE_S = 600;        // a stored window older than 10 min is dropped, and so is one before a hole this long
     static const RISE_RESET = 1.0;       // a rise of more than this while not charging = new window
 
     var state as Number = NOROUTE;
@@ -41,7 +41,7 @@ class Battery {
     // added to the window (the caller stores it then).
     function update(now as Number, level as Float, plugged as Boolean, hoursLeft as Float or Null) as Boolean {
         var n = _t.size();
-        if (n > 0 && (plugged != _chg || now < _t[n - 1] || (!plugged && level > _p[n - 1] + RISE_RESET))) {
+        if (n > 0 && (plugged != _chg || now < _t[n - 1] || now - _t[n - 1] >= RESTORE_S || (!plugged && level > _p[n - 1] + RISE_RESET))) {
             _t = [] as Array<Number>;
             _p = [] as Array<Float>;
             n = 0;
@@ -178,7 +178,7 @@ class Battery {
         } else if (state == EMPTY && e != null) {
             return "~" + durText(Fmt.minutes(e)) + " left";
         } else if (state == CHARGING) {
-            return full ? "full" : ((m != null) ? "~" + durText(m) + " to full" : "charging");
+            return full ? "full" : ((m != null) ? "~" + durText(m) + " to full" : "charging…");
         } else if (state == MEASURING) {
             return "~" + measureMin.format("%d") + " min to forecast";
         }

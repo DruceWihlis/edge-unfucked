@@ -7,7 +7,7 @@ import Toybox.Time;
 // Full-screen setup / pairing screen of the Route field (480x800, everything inside the safe area):
 // title, QR (black on a white card with round corners, quiet zone 4 modules, integer module size, as large as fits), the pairing
 // code in big digits, the site address and Skip (grey) and Done (accent) buttons; without a code only a full-width Skip. Before the first server reply it shows a spinner
-// and "Getting your code"; without a phone link "Connect your phone", after a failed fetch "Couldn't reach the server"
+// and "Getting your code…"; without a phone link "Connect your phone", after a failed fetch "Couldn't reach the server"
 // with a live countdown and the error code. Logic: SetupLogic / SetupModel.
 module SetupScreen {
     // Tap areas [x, y, w, h] in screen pixels: the Skip button with the hint under it, and the profile area (checklist /
@@ -109,7 +109,7 @@ module SetupScreen {
     }
 
     // Before a code exists. 0 waiting: spinner (ring of 8 dots, the bright one advances once per second) + "Getting your
-    // code"; 1 server not reached, 3 phone not connected: a still ring and the reason. Rows at 414 / 448 / 482.
+    // code…"; 1 server not reached, 3 phone not connected: a still ring and the reason. Rows at 414 / 448 / 482.
     function drawWait(dc as Dc, fLbl as Graphics.FontType, m as SetupModel) as Void {
         var st = m.state();
         var cx = 240;
@@ -122,7 +122,7 @@ module SetupScreen {
             dc.setColor((st != 0) ? 0x333333 : ((back < 4) ? tail[back] : 0x333333), Gfx.BG);
             dc.fillCircle(cx + (44 * Math.cos(a)).toNumber(), cy + (44 * Math.sin(a)).toNumber(), 9);
         }
-        var l1 = "Getting your code";
+        var l1 = "Getting your code…";
         var l2 = null;
         if (st == 3) {
             l1 = "Connect your phone";

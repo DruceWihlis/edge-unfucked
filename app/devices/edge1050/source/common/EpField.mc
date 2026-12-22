@@ -33,6 +33,7 @@ class EpField extends WatchUi.DataField {
 
     function initialize() {
         DataField.initialize();
+        _m.nowHours = clockHours();   // a frame before the first compute() shows the real clock, not the model's 12:00
         demoInit();
         if (_m.wTemp == null) {
             Wx.restore(_m);   // demo builds already have their demo weather

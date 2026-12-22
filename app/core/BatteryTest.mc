@@ -100,10 +100,10 @@ function testBatteryCharging(logger as Test.Logger) as Boolean {
     var b = new Battery();
     b.update(0, 50.0, true, null);
     Test.assertEqualMessage(b.state, Battery.CHARGING, "charging");
-    Test.assertEqualMessage(b.forecastText(), "charging", "rate unknown");
+    Test.assertEqualMessage(b.forecastText(), "charging…", "rate unknown");
     Test.assertEqualMessage(b.label("BATTERY"), "BATTERY 50%", "label while charging");
     feed(b, 0, 4, 50.0, 60.0, true, null);   // 4 min, 4 % up: span too short
-    Test.assertEqualMessage(b.forecastText(), "charging", "4 min is not enough");
+    Test.assertEqualMessage(b.forecastText(), "charging…", "4 min is not enough");
     feed(b, 0, 5, 50.0, 60.0, true, null);   // 5 min, 5 % up
     Test.assertMessage(b.rate != null && near(b.rate as Float, 60.0, 0.5), "rate 60 %/h");
     // 55 %: 25 % at 60 %/h + 20 % at 30 %/h = 25 + 40 min = 65 min
@@ -184,5 +184,35 @@ function testBatteryRestore(logger as Test.Logger) as Boolean {
     Test.assertMessage(!c.restore({"c" => false, "t" => ["x"], "p" => [50.0]}, 100, false), "bad types");
     Test.assertMessage(!c.restore(d, end - 600, false), "stored in the future: dropped");
     Test.assertEqualMessage(c.samples(), 0, "nothing taken over");
+    return true;
+}
+
+// Before the first reading there is no level (the view shows "--", never 0 %); the first one, without a finish estimate yet,
+// is already the real level.
+(:test)
+function batteryBeforeTheFirstSample(logger as Test.Logger) as Boolean {
+    var b = new Battery();
+    Test.assertEqualMessage(b.samples(), 0, "no level yet");
+    Test.assertEqualMessage(b.forecastText(), "", "no forecast text");
+    Test.assertMessage(b.hoursToEmpty == null && b.forecast == null, "no tick, no hatch");
+    b.update(1000, 71.0, false, null);
+    Test.assertMessage(b.samples() == 1 && b.label("BATTERY").equals("BATTERY 71%") && b.forecastText().equals(""), "real level");
+    return true;
+}
+
+// A hole of 10 min or more in the readings (phone out of reach) starts a new window: no forecast across it.
+(:test)
+function batteryNoForecastAcrossGap(logger as Test.Logger) as Boolean {
+    var b = new Battery();
+    for (var i = 0; i <= 30; i++) {
+        b.update(1000 + i * 60, 80.0 - i * 0.3, false, 2.0);
+    }
+    Test.assertMessage(b.forecast != null, "30 min of history: forecast");
+    var last = 1000 + 1800;
+    b.update(last + 599, 70.0, false, 2.0);
+    Test.assertMessage(b.forecast != null && b.samples() > 1, "a shorter hole changes nothing");
+    b.update(last + 599 + 600, 60.0, false, 2.0);
+    Test.assertMessage(b.samples() == 1 && b.state == Battery.MEASURING && b.forecast == null && b.hoursToEmpty == null,
+                       "10 min hole: measuring again");
     return true;
 }
