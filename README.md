@@ -87,7 +87,9 @@ Off the route every screen gets yellow warning stripes. No beeping, nothing cove
 What every number, colour and arrow means: [field guide](docs/features.md).
 
 **Phone dying too?** With our small Android app, Daylight shows the phone's battery next to the Edge's and tells you if it will
-last to the finish. A test version for now: [how it works](docs/features.md#the-phone-app).
+last to the finish. A test version,
+only as an APK for now: [how it works and how to get it](docs/features.md#the-phone-app). Google Play costs money, so the app goes
+there once enough of you want it: star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
 
 ## Install
 

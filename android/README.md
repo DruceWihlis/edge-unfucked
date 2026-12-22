@@ -35,3 +35,4 @@ needs port 27615 to be free. An update installs only if it is signed with the sa
 The fonts and their licence (OFL) are copied from `app/fonts-src/` into the APK.
 
 Status: test version, works on a real phone with an Edge 1050 (December 2026). Its version number is the one of the release.
+Only the APK for now, not in Google Play: [why, and how to ask for it](../docs/features.md#the-phone-app).

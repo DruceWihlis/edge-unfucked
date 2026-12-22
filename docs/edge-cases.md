@@ -24,6 +24,32 @@ for testing a new version.
 - **What counts as a climb:** at least 80 m of gain, 500 m long, 3 % on average. The smallest one fills its screen like a
   big one does; the light green and the numbers say that it is easy.
 
+## Both batteries die before the finish
+
+<table>
+<tr><th width="50%">Four ticks, room for all</th><th width="50%">Four ticks, minutes apart</th></tr>
+<tr>
+<td align="center" valign="top"><img src="images/daylight-four-ticks.png" width="240" alt="Daylight with four full-height ticks: white, pink, red, cyan"></td>
+<td align="center" valign="top"><img src="images/daylight-four-ticks-close.png" width="240" alt="Daylight with four half-height ticks: white and red on top, pink and cyan below"></td>
+</tr>
+<tr>
+<td align="center" valign="top">The phone dies in 38 min,<br>the Edge in 56, the finish<br>is later than both</td>
+<td align="center" valign="top">Edge 5 min, phone 8 min,<br>finish 13 min</td>
+</tr>
+</table>
+
+All four ticks of the day strip at once, each in its own colour:
+
+| Tick | Means | When they get too close |
+|---|---|---|
+| White | Now | upper half |
+| Red | The Edge's battery is empty | upper half |
+| Pink | The phone's battery is empty | lower half |
+| Cyan | Your finish | lower half |
+
+- **A red or pink tick before the cyan one = that battery dies before the finish.** A battery that lasts has no tick.
+- **No tick ever hides another.** Closer than about 20 minutes they share the height. Two in the same half stand side by side.
+
 ## All cases
 
 Build one with `make demo-<screen> DEMO=<scenario>`; screenshots and the full list of scenarios: [development.md](development.md).
@@ -50,4 +76,5 @@ Build one with `make demo-<screen> DEMO=<scenario>`; screenshots and the full li
 | Phone in use, no answer yet | EDGE + "PHONE --, connecting…" from the first frame; no layout switch during a ride | daylight | `batt:ok:phone-connecting` |
 | Phone out of reach / app silent for 10 min | Last level in grey, "not connected" / "open the phone app" | daylight | `batt:ok:phone-lost` / `batt:ok:phone-silent` |
 | No reading since the field opened | "PHONE --", "not connected" / "open the phone app" | daylight | `batt:ok:phone-away` / `batt:ok:phone-asleep` |
-| Both batteries die, everything close together | Red and pink rows, four ticks, each in its own half | daylight | `batt:last:phone-last` |
+| Both batteries die before the finish | Red and pink rows, four ticks ([picture](#both-batteries-die-before-the-finish)) | daylight | `batt:empty:phone-empty` |
+| The same, everything minutes apart | Four ticks, each in its own half | daylight | `batt:last:phone-last` |

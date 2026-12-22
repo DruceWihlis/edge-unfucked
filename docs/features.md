@@ -260,8 +260,11 @@ with the same bar and the same forecast. If the phone dies before the finish, it
 - **Hidden diary.** Long press the headline: when the Edge connected, when it asked, and **Choose another Edge**.
 - After a **Force stop** in Android's settings, open it once.
 
-It is a test version for Android 12 and newer, not in Google Play: download `Unfucked-Battery.apk` from the
-[latest release](https://github.com/DruceWihlis/edge-unfucked/releases) and open it on the phone.
+**Get it:** a test version for Android 12 and newer. Download `Unfucked-Battery.apk` from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases)
+and open it on the phone.
+
+**Why not Google Play?** For now there is only the APK. Google Play costs money and takes a round of testers first, so I will put the
+app there once enough people want it. Want it? [Star the repo](https://github.com/DruceWihlis/edge-unfucked) or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
 
 ### Switching blocks off
 
