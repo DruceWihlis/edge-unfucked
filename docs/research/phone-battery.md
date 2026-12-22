@@ -52,23 +52,33 @@ with one row it stays `BATTERY 71%`.
 **Tick on the day strip.** Same rule as for the Edge: only when the phone dies before the finish, so a normal ride has no new tick.
 Colour `GRADE[5]` 0xff2d95 (pink), and the phone's bar and text turn the same pink, so the tick explains itself.
 Yellow (`OFF`) disappears on the cream day colour and already means "tight"; violet is cobbles on Route.
-If the two empty ticks are closer than 6 px (about 20 min), they share the height in the order of the rows: Edge upper half, phone lower half:
+If the two empty ticks are closer than 6 px (20 min), they share the height in the order of the rows: Edge upper half, phone lower half:
 
 ![both](../mockups/0.8.0/img/strip-both-empty.png)
 
-**All four ticks close together** ([`close_ticks.py`](../mockups/0.8.0/close_ticks.py), proposal). Today the finish covers the "now" tick at the end of every ride. One rule for all ticks,
-"close" = less than 6 px apart (20 min on this strip):
-1. Alone: full height, exact place.
-2. Two close: halves, exact place. From the top: now, finish, Edge, phone.
-3. Three or four close: now and finish in the upper half, batteries in the lower half. Two ticks in one half keep 6 px, so the later one may stand up to 20 min
-   too far right; the exact times are in EST. FINISH and in the battery rows.
+**Ticks close together** ([`close_ticks.py`](../mockups/0.8.0/close_ticks.py), proposal). Today the finish covers the "now" tick at the end of every ride.
+Every tick owns one half for good, in all cases:
+
+| | Ride | Batteries |
+|---|---|---|
+| Upper half | now (white) | Edge (red) |
+| Lower half | finish (cyan) | phone (pink) |
+
+1. Nothing closer than 6 px (20 min on this strip): full height, exact place.
+2. Closer: every tick of the group shrinks to its own half. If nobody in the group owns the other half (phone + finish, now + Edge), they stay full height.
+3. Two ticks in the same half keep 6 px: the later one moves right, so it may stand up to 20 min late. The exact times are in EST. FINISH and in the battery rows.
+
+**Every tick gets 2 px of black around it**, neighbours share it. Same as the avg / max marks on the speed bar. Without it half a white tick is lost on the cream day colour.
+Also tried: dimming the ridden part of the day; the tick stays weak on its right side and past daylight loses its colour.
 
 To avoid flicker when a forecast moves: split below 6 px, join again only from 8 px. Near 24:00 shift left instead of right.
-The lower part of a white half tick is hard to see on the cream day colour; check on the device.
 
 | Today | New |
 |---|---|
 | ![old](../mockups/0.8.0/img/ticks-2-end-old.png) | ![new](../mockups/0.8.0/img/ticks-2-end-new.png) |
+| ![old](../mockups/0.8.0/img/ticks-3-battery-finish-old.png) | ![new](../mockups/0.8.0/img/ticks-3-battery-finish-new.png) |
+| ![old](../mockups/0.8.0/img/ticks-4-both-batteries-old.png) | ![new](../mockups/0.8.0/img/ticks-4-both-batteries-new.png) |
+| ![old](../mockups/0.8.0/img/ticks-5-phone-finish-old.png) | ![new](../mockups/0.8.0/img/ticks-5-phone-finish-new.png) |
 | ![old](../mockups/0.8.0/img/ticks-6-all-old.png) | ![new](../mockups/0.8.0/img/ticks-6-all-new.png) |
 
 Whether the row exists: see "When the row shows" below.

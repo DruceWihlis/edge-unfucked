@@ -82,10 +82,57 @@ def color_of(now, fin, dead):
     return SUBTLE if now is None else (dead if fin is None else (YELLOW if fin < 20 else LABEL))
 
 
-def tick(d, t, top, col, part="full"):
-    y1, y2 = {"full": (top, top + 32), "upper": (top, top + 15), "lower": (top + 17, top + 32)}[part]
-    x = hx(t)
-    d.rectangle((x - 2, y1, x + 1, y2 - 1), fill=col)
+DAWN, RISE, SET, DUSK = 7 + 31 / 60, 8 + 2 / 60, 17 + 18 / 60, 17 + 49 / 60
+NEAR = 6      # px between two tick centres: 4 px tick + 2 px black gap, 20 min
+# every tick owns one half for good: ride = now over finish, batteries = Edge over phone (the order of the battery rows)
+HALF = {"now": "upper", "finish": "lower", "edge": "upper", "phone": "lower"}
+
+
+def layout(marks):
+    """{name: hour} -> {name: (x, part)}. Closer than NEAR = one group. In a group every tick keeps to its own half; if the other
+    half is not claimed by anyone in the group, full height. Neighbours in the same half keep NEAR px: the later one moves right."""
+    x = {k: hx(marks[k]) for k in HALF if marks.get(k) is not None}
+    groups = []
+    for k in sorted(x, key=lambda k: x[k]):
+        if groups and x[k] - x[groups[-1][-1]] < NEAR:
+            groups[-1].append(k)
+        else:
+            groups.append([k])
+    out = {}
+    for g in groups:
+        both = len({HALF[k] for k in g}) == 2
+        for half in ("upper", "lower"):
+            last = None
+            for k in [k for k in ("now", "edge", "phone", "finish") if k in g and HALF[k] == half]:
+                last = x[k] if last is None else max(x[k], last + NEAR)
+                out[k] = (last, half if both else "full")
+    return out
+
+
+def strip(im, st, marks, pcol=PINK, style="outline"):
+    """style: outline = 2 px of black around every tick (as the marks of the speed bar), plain = none, past = plain + the ridden
+    part of the day dimmed, today = full height without the layout rule."""
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, st, 479, st + 31), fill="#000000")
+    ts = (0, DAWN, RISE, RISE + 1, SET - 1, SET, DUSK, 24)
+    cols = ("#2c4fb8", "#4d94ff", "#ff8f1f", "#fff3b0", "#ff8f1f", "#4d94ff", "#2c4fb8")
+    for a, b, c in zip(ts, ts[1:], cols):
+        d.rectangle((hx(a), st + 8, hx(b) - 1, st + 23), fill=c)
+    if style == "past":
+        box = (24, st + 8, hx(marks["now"]), st + 24)
+        im.paste(im.crop(box).point(lambda v: v * 2 // 5), box)
+    if style == "today":
+        lay = {k: (hx(marks[k]), "full") for k in ("now", "edge", "phone", "finish") if marks.get(k) is not None}
+    else:
+        lay = layout(marks)
+    if style == "outline":   # all black first: neighbours share one 2 px gap
+        for x, part in lay.values():
+            y1, y2 = {"full": (0, 31), "upper": (0, 16), "lower": (15, 31)}[part]
+            d.rectangle((x - 4, st + y1, x + 3, st + y2), fill="#000000")
+    col = {"now": FG, "finish": CYAN, "edge": RED, "phone": pcol}
+    for k, (x, part) in lay.items():
+        y1, y2 = {"full": (0, 31), "upper": (0, 14), "lower": (17, 31)}[part]
+        d.rectangle((x - 2, st + y1, x + 1, st + y2), fill=col[k])
 
 
 def row(im, top, name, dev, dead):
@@ -107,16 +154,9 @@ def screen(edge, phone, layout="rows", pcol=PINK):
     for (y, h), t in zip((SPEED, RIDE, SUN), tops):
         im.paste(SRC.crop((0, y - 1, 480, y + h + 1)), (0, t - 1))
     im.paste(SRC.crop((0, 730, 480, 800)), (0, 730))
-    d = ImageDraw.Draw(im)
-    st = tops[2] + 28 + (446 - 446)
-    te = edge[3] if edge[1] is None else None
-    tp = phone[3] if phone and phone[0] is not None and phone[1] is None else None
-    close = te is not None and tp is not None and abs(hx(te) - hx(tp)) < 6
-    if te is not None:
-        tick(d, te, st, RED, "upper" if close else "full")
-    if tp is not None:
-        tick(d, tp, st, pcol, "lower" if close else "full")
-    tick(d, FINISH, st, CYAN)
+    strip(im, tops[2] + 28, {
+        "now": NOW, "finish": FINISH, "edge": edge[3] if edge[1] is None else None,
+        "phone": phone[3] if phone and phone[0] is not None and phone[1] is None else None}, pcol)
     b = tops[3]
     if layout == "today":
         row(im, b, "BATTERY", edge, RED)
