@@ -46,7 +46,7 @@ Pixel mockups from the real screenshot and the real fonts: [`phone_battery.py`](
 | Block 106 px, gaps 58 -> 46. The first label lands on y 46 = `FIELD_TOP`, the limit. | Block 74 px, gaps 52. Bars half as long. | Block 46 px, gaps stay 58. Two 8 px bars, only one forecast. |
 
 A is one block of two identical rows (same fonts, bar, inner gaps and text edges; the second is the first moved down by 60 px).
-13 px between the rows, 46 px to the neighbours, so the pair reads as one block. With two rows the labels are `EDGE 71%` / `PHONE 64%`;
+11 px from a label to its bar, 15 px between the rows, 46 px to the neighbours (ink), so the pair reads as one block. With two rows the labels are `EDGE 71%` / `PHONE 64%`;
 with one row it stays `BATTERY 71%`.
 
 **Tick on the day strip.** Same rule as for the Edge: only when the phone dies before the finish, so a normal ride has no new tick.
