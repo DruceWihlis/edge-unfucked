@@ -16,7 +16,8 @@ import Toybox.System;
 // "setup" | "setup-wait" | "setup-error" | "setup-phone": the pairing screen (fake code, example.org); "setup-paired": the same screen opened by a paired rider (QR for the next GPX); "skipped-paired": a paired rider skipped adding a route for the course ("Tap to add elevation & surface"); "skipped" | "waiting" | "waiting-phone": the profile area without a course; "noprofile": paired, course without a route.
 // "batt:ok" | "batt:tight" | "batt:empty" | "batt:empty-long" | "batt:charge" | "batt:charge-full" | "batt:measure" | "batt:noroute" | "batt:off": the Daylight
 // battery block in one state each (the ride of route:0.47, "noroute" without a course); the battery input is faked by replaying a
-// synthetic history through the real Battery model. "batt:off" = the "Show battery" setting off.
+// synthetic history through the real Battery model. "batt:end" = the last ~12 min of the ride (now and finish ticks close together),
+// "batt:last" = the same with a battery that dies in 5 min (three ticks close). "batt:off" = the "Show battery" setting off.
 // ":nospeed", ":noride", ":nobattery" (Daylight, combinable) after any scenario switch "Show speed" / "Show riding time" / "Show battery" off.
 // "surface-none" (the ride of route:0.47 without surface data: no band, no NEXT 20 KM) | "surface-end" (the last 8 km of the route: the
 // window is cut at the route end) | "surface-off" (the ride of "off": off route, the strip stays at the last on-course position).
@@ -118,7 +119,7 @@ class DemoRide {
         } else if (scenario.equals("batt")) {
             battMode = (parts.size() > 1) ? parts[1] : "ok";
             scenario = battMode.equals("noroute") ? "noroute" : "route";
-            fixed = battMode.equals("noroute") ? 0.45 : 0.47;
+            fixed = battMode.equals("noroute") ? 0.45 : ((battMode.equals("end") || battMode.equals("last")) ? 0.93 : 0.47);
             if (battMode.equals("off")) {
                 hide += "nobattery";
                 battMode = "ok";
@@ -257,6 +258,11 @@ class DemoRide {
         } else if (battMode.equals("empty")) {
             level = 38.0;
             rate = 40.7;
+        } else if (battMode.equals("last")) {   // empty in 5 min, the finish a few minutes later
+            level = 2.0;
+            rate = 24.0;
+        } else if (battMode.equals("end")) {
+            rate = 12.0;
         } else if (battMode.equals("empty-long")) {   // empty in about 8 h 10 min, a 12 h ride left
             level = 38.0;
             rate = 4.65;

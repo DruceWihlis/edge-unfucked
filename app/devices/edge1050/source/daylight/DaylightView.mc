@@ -20,6 +20,7 @@ class DaylightView extends EpField {
     private var _showRide as Boolean = true;     // setting "Show riding time"
     private var _showBat as Boolean = true;      // setting "Show battery"
     private var _batRestored as Boolean = false;
+    private var _ticks as DayTicks = new DayTicks();   // the day strip's ticks (remembers which ones are split)
     private var _blockFonts as Boolean = false;  // _fTime, _fSun, _fLbl17 are loaded
     private var _full as DaylightFull or Null = null;   // the full-screen layout with its fonts, only while it shows
 
@@ -316,17 +317,11 @@ class DaylightView extends EpField {
             dc.setColor(0x222222, Gfx.BG);
             dc.fillRectangle(24, by, 432, bh);
         }
-        dc.setColor(Gfx.FG, Gfx.BG);
-        dc.fillRectangle(hx(_m.nowHours) - 2, by - 8, 4, bh + 16);
         var e = _bat.hoursToEmpty;
-        if (_showBat && _bat.state == Battery.EMPTY && e != null) {   // the battery dies before the finish
-            dc.setColor(Gfx.HEADWIND, Gfx.BG);
-            dc.fillRectangle(hx(Fmt.dayHour(_m.nowHours + e)) - 2, by - 8, 4, bh + 16);
-        }
-        if (eta != null) {
-            dc.setColor(Gfx.DIST, Gfx.BG);   // plain cursor, same size as the white "now" one; the finish is always cyan
-            dc.fillRectangle(hx(Fmt.dayHour(eta)) - 2, by - 8, 4, bh + 16);
-        }
+        var dies = _showBat && _bat.state == Battery.EMPTY && e != null;   // the battery dies before the finish
+        _ticks.place([hx(_m.nowHours), (dies && e != null) ? hx(Fmt.dayHour(_m.nowHours + e)) : -1, -1,
+                      (eta != null) ? hx(Fmt.dayHour(eta)) : -1] as Array<Number>, Gfx.SAFE_R);
+        drawTicks(dc, by - 8);
 
         // four columns in time order: colour chip, label, time; past ones grey. Column widths are fixed (label or "00:00"),
         // the free width is shared equally between the columns, so nothing jumps and nothing leaves x 24..456.
@@ -351,6 +346,29 @@ class DaylightView extends EpField {
             Gfx.text(dc, x + 14, y + 56, _fSun, sun.valid ? Fmt.hm(ev[i]) : "--", past ? Gfx.SUBTLE : Gfx.FG,
                      Graphics.TEXT_JUSTIFY_LEFT);
             x += w[i] + (432 - sum) / 3;
+        }
+    }
+
+    // The ticks of the day strip (rule 26b), y = top. All black outlines first (2 px, as the marks of the speed bar), so close ticks
+    // share one gap and none covers another. Full 32 px; halves 15 px with the 2 px gap between them.
+    private function drawTicks(dc as Dc, y as Number) as Void {
+        var top = [0, 0, 17] as Array<Number>;   // by DayTicks.FULL / UPPER / LOWER
+        var h = [32, 15, 15] as Array<Number>;
+        var col = [Gfx.FG, Gfx.HEADWIND, Gfx.GRADE[5], Gfx.DIST] as Array<Number>;   // now, Edge empty, phone empty, finish
+        dc.setColor(Gfx.BG, Gfx.BG);
+        for (var i = 0; i < 4; i++) {
+            if (_ticks.x[i] >= 0) {
+                var p = _ticks.part[i];
+                var over = (p == DayTicks.FULL) ? 0 : 2;
+                dc.fillRectangle(_ticks.x[i] - 4, y + top[p] - ((p == DayTicks.LOWER) ? 2 : 0), 8, h[p] + over);
+            }
+        }
+        for (var i = 0; i < 4; i++) {
+            if (_ticks.x[i] >= 0) {
+                var p = _ticks.part[i];
+                dc.setColor(col[i], Gfx.BG);
+                dc.fillRectangle(_ticks.x[i] - 2, y + top[p], 4, h[p]);
+            }
         }
     }
 

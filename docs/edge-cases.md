@@ -45,3 +45,4 @@ Build one with `make demo-<screen> DEMO=<scenario>`; screenshots and the full li
 | Long weather row | -12°, 45 km/h, 100%: nothing overlaps | all | `wind-long` |
 | No wind data / no heading yet | No arrow / a ring | all | `wind-none` / `wind-nohead` |
 | Battery dies before the finish | Red "~… left", red hatched bar, red mark on the day strip ([picture](features.md#battery-at-the-finish)) | daylight | `batt:empty-long` |
+| Last minutes of a ride, now and finish close together | The ticks on the day strip share the height, none is hidden ([picture](features.md#daylight)) | daylight | `batt:end`, `batt:last` |

@@ -231,6 +231,11 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     (with all four the first label starts at y ~58, not FIELD_TOP; `RouteLayout.spreadAround`). DAYLIGHT alone takes the whole screen (`DaylightFull`): half-circle day arc with
     now / finish ticks and the big "SUN LEFT", the four sun times as rows (past grey, next highlighted). No ESTIMATED
     FINISH block: the finish time belongs to RIDING TIME; only the cyan tick stays on the arc, like on the strip.
+26b. **Ticks on the day strip never cover each other.** Every tick owns one half for good: upper = now (white) and Edge battery empty (red),
+    lower = finish (cyan) (and the phone battery, pink, if it is ever shown). Alone it is full height. Closer than 6 px (20 min) ticks
+    form a group: each keeps to its own half; if nobody in the group owns the other half, they stay full height. Two in the same half keep
+    6 px, the later one moves. A group splits again only from 8 px (no flicker while the forecast moves). Every tick has 2 px of black around
+    it, as the marks of the speed bar. The arc of `DaylightFull` splits the same way: now outside, finish inside. (`DayTicks`)
 27. **Finish sun line only looks ahead:** "Xh Ym before sunset" when the finish is in daylight, otherwise "Xh Ym before
     sunrise" (time left to eat, dry, sleep). Never "after ...". It stands right of the DAYLIGHT label, in cyan (the finish colour)
     (`SunTimes.beforeText`).

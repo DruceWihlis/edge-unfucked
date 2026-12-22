@@ -13,6 +13,7 @@ class DaylightFull {
     private const R = 186;
     private var _fBig as Graphics.FontType;   // Barlow Condensed Bold 120
     private var _fRow as Graphics.FontType;   // 52
+    private var _ticks as DayTicks = new DayTicks();
 
     function initialize() {
         _fBig = WatchUi.loadResource(Rez.Fonts.n120) as Graphics.FontType;
@@ -23,6 +24,11 @@ class DaylightFull {
     private function ang(t as Float) as Float {
         var c = (t < 0.0) ? 0.0 : ((t > 24.0) ? 24.0 : t);
         return (3.14159265 * (1.0 - c / 24.0)).toFloat();
+    }
+
+    // Clock time t as pixels along the arc.
+    private function along(t as Float) as Number {
+        return (3.14159265 * R * t / 24.0).toNumber();
     }
 
     private function px(t as Float, r as Number) as Number {
@@ -45,10 +51,10 @@ class DaylightFull {
         }
     }
 
-    // A radial mark across the arc with a background outline.
-    private function tick(dc as Dc, t as Float, color as Number) as Void {
-        var r1 = R - 20;
-        var r2 = R + 20;
+    // A radial mark across the arc with a background outline; part = DayTicks.UPPER: its outer half, LOWER: the inner half.
+    private function tick(dc as Dc, t as Float, color as Number, part as Number) as Void {
+        var r1 = (part == DayTicks.UPPER) ? R + 4 : R - 20;
+        var r2 = (part == DayTicks.LOWER) ? R - 4 : R + 20;
         dc.setColor(Gfx.BG, Gfx.BG);
         dc.setPenWidth(9);
         dc.drawLine(px(t, r1), py(t, r1), px(t, r2), py(t, r2));
@@ -78,9 +84,12 @@ class DaylightFull {
             arc(dc, 0.0, 24.0, 0x222222);
         }
         dc.setPenWidth(1);
-        tick(dc, nowH, Gfx.FG);
+        // close together they split like on the strip (rule 26b): now = outer half, finish = inner half
+        var fin = (eta != null) ? Fmt.dayHour(eta) : -1.0;
+        _ticks.place([along(nowH), -1, -1, (eta != null) ? along(fin) : -1] as Array<Number>, along(24.0));
+        tick(dc, nowH, Gfx.FG, _ticks.part[DayTicks.NOW]);
         if (eta != null) {   // finish cursor: the same tick in the finish colour, no label
-            tick(dc, Fmt.dayHour(eta), fc);
+            tick(dc, fin, fc, _ticks.part[DayTicks.FINISH]);
         }
         dc.setAntiAlias(false);
 

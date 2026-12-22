@@ -198,6 +198,11 @@ Four blocks, top to bottom (all but DAYLIGHT [can be switched off](#switching-bl
 | <img src="images/swatches/day-night.png" width="48" height="20" alt=""><br>Night | <img src="images/swatches/day-twilight.png" width="48" height="20" alt=""><br>Twilight | <img src="images/swatches/day-golden.png" width="48" height="20" alt=""><br>First / last hour of sun | <img src="images/swatches/day-day.png" width="48" height="20" alt=""><br>Day | <img src="images/swatches/white.png" width="48" height="20" alt=""><br>Tick: now | <img src="images/swatches/cyan.png" width="48" height="20" alt=""><br>Tick: [finish](#estimated-finish) | <img src="images/swatches/red.png" width="48" height="20" alt=""><br>Tick: battery runs out |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 
+When two ticks come closer than about 20 minutes they share the height, so none hides another: **now** and the **battery** tick keep the upper
+half, the **finish** the lower one. You see it at the end of every ride.
+
+<img src="images/daylight-end.png" height="400" alt="Daylight 12 minutes before the finish: the now tick above the finish tick">
+
 ### Battery at the finish
 
 The label always says the charge now: **BATTERY 71%**. The bar shows it: the hatched part is the charge you will use up on the way to the finish (grey, red if it is not enough), the solid part is what is left at the finish. The text on the right is the forecast; the drain rate is measured over the last hour (ready after 20 min and a 2 % drop).
