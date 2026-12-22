@@ -56,6 +56,21 @@ If the two empty ticks are closer than 6 px (about 20 min), they share the heigh
 
 ![both](../mockups/0.8.0/img/strip-both-empty.png)
 
+**All four ticks close together** ([`close_ticks.py`](../mockups/0.8.0/close_ticks.py), proposal). Today the finish covers the "now" tick at the end of every ride. One rule for all ticks,
+"close" = less than 6 px apart (20 min on this strip):
+1. Alone: full height, exact place.
+2. Two close: halves, exact place. From the top: now, finish, Edge, phone.
+3. Three or four close: now and finish in the upper half, batteries in the lower half. Two ticks in one half keep 6 px, so the later one may stand up to 20 min
+   too far right; the exact times are in EST. FINISH and in the battery rows.
+
+To avoid flicker when a forecast moves: split below 6 px, join again only from 8 px. Near 24:00 shift left instead of right.
+The lower part of a white half tick is hard to see on the cream day colour; check on the device.
+
+| Today | New |
+|---|---|
+| ![old](../mockups/0.8.0/img/ticks-2-end-old.png) | ![new](../mockups/0.8.0/img/ticks-2-end-new.png) |
+| ![old](../mockups/0.8.0/img/ticks-6-all-old.png) | ![new](../mockups/0.8.0/img/ticks-6-all-new.png) |
+
 Whether the row exists: see "When the row shows" below.
 
 Other states: [both last](../mockups/0.8.0/img/a-ok.png), [both die](../mockups/0.8.0/img/a-both-empty.png), [no phone](../mockups/0.8.0/img/a-no-phone.png).
