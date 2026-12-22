@@ -1,6 +1,6 @@
 # Research: phone battery on Daylight
 
-Date: 2026-12-22. Status: built (`feature/phone-battery`), works in the simulator, not tried on a real Edge and phone yet. (unverified) = from memory or not confirmed
+Date: 2026-12-22. Status: built, works on a real Edge 1050 with an Android phone. (unverified) = from memory or not confirmed
 by an official source. Nothing here has been tried on a real Edge.
 
 Question: can the BATTERY area of Daylight also show the phone's charge, a forecast and the time it runs out?

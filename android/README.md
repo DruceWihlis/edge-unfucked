@@ -7,7 +7,8 @@ How it works: the Edge asks `http://127.0.0.1:27615/battery` through Garmin Conn
 apps on the phone itself can reach it. No internet, no account, nothing is sent anywhere.
 
 ## Set up (once)
-1. Install the APK (Android asks to allow installing from this source).
+1. Download `Unfucked-Battery.apk` from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases) and open it on the phone
+   (Android asks to allow installing from this source).
 2. Open it, tap **Connect Edge** and say yes to Android's questions: Nearby devices, notifications, the Edge, running in the background.
 
 The only paired device whose name starts with "Edge" is taken by itself, otherwise you tap yours in the list. The Edge must be paired
@@ -17,6 +18,8 @@ After that you never open it. Android starts it when the Edge connects and it st
 there is a silent notification. If you "Force stop" it in the settings, open it once.
 
 ## Screens
+Pictures: [field guide](../docs/features.md#the-phone-app).
+
 Every screen is a headline, at most one small line and at most one button. Set up and nothing wrong: whether the Edge is connected.
 Otherwise one problem at a time with the button that fixes it (permission, Bluetooth off, no paired Edge, background not allowed).
 All texts are in `src/.../Screens.java`.
@@ -31,4 +34,4 @@ needs port 27615 to be free. An update installs only if it is signed with the sa
 `python3 android/make_icon.py` (needs fonttools) rebuilds the icon: `res/drawable/icon_99.xml` and `app/icons/battery.svg`.
 The fonts and their licence (OFL) are copied from `app/fonts-src/` into the APK.
 
-Status: version 0.1 works on a real phone and Edge 1050 since 2026-12-22. Version 0.2 (this design) has not been tried on a phone yet.
+Status: test version, works on a real phone with an Edge 1050 (December 2026). Its version number is the one of the release.

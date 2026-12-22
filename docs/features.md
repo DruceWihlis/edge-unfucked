@@ -225,7 +225,7 @@ The measurement survives a restart of the field (course selected, Resume).
 
 ### Phone battery
 
-With the small Android app [Edge phone battery](../android/README.md) on your phone, the block shows two batteries: **EDGE** and, under it, **PHONE**,
+With our small Android app **Unf\*cked: Battery** ([below](#the-phone-app)) on your phone, the block shows two batteries: **EDGE** and, under it, **PHONE**,
 with the same bar and the same forecast. If the phone dies before the finish, its row turns pink and a pink tick on the day strip shows when.
 
 <img src="images/daylight-phone.png" height="400" alt="Daylight with the phone battery: the phone will not last to the finish">
@@ -246,6 +246,22 @@ with the same bar and the same forecast. If the phone dies before the finish, it
 - Five rides in a row without an answer (app removed): the row is gone once the fifth is saved or discarded, or at the next
   opening of the field, and the other blocks share the space again.
 - The phone needs no internet for it. Android only.
+
+#### The phone app
+
+<img src="images/phone-app.png" height="400" alt="Three screens of the app: the first start with one button, the everyday screen without buttons, a problem with the button that fixes it">
+
+**Unf\*cked: Battery** tells the Edge how full the phone is. That is all it does, so there is next to nothing in it:
+
+- **Setup is one button.** Tap **Connect Edge** and say yes to Android's questions. The Edge must be paired in Garmin Connect already.
+- **After that you never open it.** Android starts it when the Edge connects. About 6 minutes after the Edge is gone it stops by itself.
+- **If something is wrong** it says what, with one button that fixes it: Bluetooth is off, Android may stop it mid ride, no paired Edge.
+- **Private.** No internet, no account. The Edge asks through Garmin Connect, the answer never leaves your phone and your Edge.
+- **Hidden diary.** Long press the headline: when the Edge connected, when it asked, and **Choose another Edge**.
+- After a **Force stop** in Android's settings, open it once.
+
+It is a test version for Android 12 and newer, not in Google Play: download `Unfucked-Battery.apk` from the
+[latest release](https://github.com/DruceWihlis/edge-unfucked/releases) and open it on the phone.
 
 ### Switching blocks off
 

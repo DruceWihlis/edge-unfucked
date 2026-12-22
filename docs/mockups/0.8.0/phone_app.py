@@ -124,6 +124,11 @@ if __name__ == "__main__":
         b = f'<div class="in btn" style="bottom:36px">{button}</div>' if button else ""
         return (f'<div class="ph"><div class="in" style="top:120px"><div style="font:{size}px/1.02 BC">{title}</div>'
                 f'<div class="sub" style="margin-top:18px">{line}</div></div>{b}</div>')
+    # the pictures of the field guide (docs/images)
+    guide = [("Unf*cked: Battery", "Your phone's charge, on your Edge.", "Connect Edge", 60), ("Nothing to do here.<br>Go ride.", "Edge 1050 is connected", "", 35),
+             ("Android may stop me mid ride.", "", "Let me run", 60)]
+    shot("<style>body{background:#000;padding:0}.ph{border:0;border-radius:0}.row{gap:0}.ph+.ph{border-left:2px solid #333}</style><div class=row>"
+         + "".join(plain(*g) for g in guide) + "</div>", "../../../images/phone-app.png", 900, 640)
     shot("<section><h2>First start</h2><div class=row>"
          + cap(plain("Unf*cked: Battery", "", "Connect Edge"), "1. Only the name")
          + cap(plain("Unf*cked: Battery", "Your phone's charge, on your Edge.", "Connect Edge"), "2. The name and one small line")

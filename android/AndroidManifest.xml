@@ -2,7 +2,7 @@
 <!-- android:maxRecents on the service stands for android:foregroundServiceType="connectedDevice" (0x10), which the old aapt does not know:
      tools/build_apk.sh puts the real attribute id in. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.drucewihlis.edgephone"
-    android:versionCode="2" android:versionName="0.2">
+    android:versionCode="3" android:versionName="0.8.0">
     <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35" />
     <uses-feature android:name="android.software.companion_device_setup" android:required="true" />
     <uses-permission android:name="android.permission.INTERNET" />

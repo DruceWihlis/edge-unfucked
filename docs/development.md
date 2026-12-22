@@ -94,9 +94,11 @@ version goes to `docs/mockups/<version>/`; release notes to `docs/release-notes/
 
 ## Release
 The store only gets a version that already has a GitHub release; version numbers match.
-1. Bump `VERSION` in `server/web.py` (shown on the Privacy page).
-2. `make store` and `make test`.
-3. Commit. Create the branch `release-vX.Y.Z` holding only the `.prg` files, `SHA256SUMS` and `NOTES.md`
+1. Bump `VERSION` in `server/web.py` (shown on the Privacy page) and `server/surface.py`, and `versionCode` + `versionName` in
+   `android/AndroidManifest.xml`.
+2. `make store`, `make test`, `make server-test` and `tools/build_apk.sh`. The APK must always be signed with the same key
+   (`~/.android/debug.keystore` on the developer's machine), else nobody can update.
+3. Commit. Create the branch `release-vX.Y.Z` holding only the `.prg` files, `Unfucked-Battery.apk`, `SHA256SUMS` and `NOTES.md`
    (`.github/workflows/release.yml` checks out that branch) and push it. Tag `vX.Y.Z` on main and push the tag: the
    workflow creates the GitHub release.
 4. Check that the release exists on GitHub.

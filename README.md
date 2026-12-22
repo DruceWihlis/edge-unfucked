@@ -86,6 +86,9 @@ Off the route every screen gets yellow warning stripes. No beeping, nothing cove
 
 What every number, colour and arrow means: [field guide](docs/features.md).
 
+**Phone dying too?** With our small Android app, Daylight shows the phone's battery next to the Edge's and tells you if it will
+last to the finish. A test version for now: [how it works](docs/features.md#the-phone-app).
+
 ## Install
 
 **From the Connect IQ Store** (easiest). In Garmin Connect on your phone, or on the store page, install:

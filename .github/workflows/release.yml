@@ -1,4 +1,4 @@
-# Publishes locally built and signed files: branch release-<tag> holds the .prg files and NOTES.md.
+# Publishes locally built and signed files: branch release-<tag> holds the .prg files, the .apk (if any) and NOTES.md.
 name: release
 on:
   push:
@@ -18,4 +18,5 @@ jobs:
         run: |
           pre=""
           case "$TAG" in *-*) pre="--prerelease" ;; esac
-          gh release create "$TAG" ./*.prg SHA256SUMS --title "Edge Unfucked ${TAG#v}" --notes-file NOTES.md --verify-tag $pre
+          shopt -s nullglob
+          gh release create "$TAG" ./*.prg ./*.apk SHA256SUMS --title "Edge Unfucked ${TAG#v}" --notes-file NOTES.md --verify-tag $pre
