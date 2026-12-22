@@ -9,5 +9,8 @@
         <setting propertyKey="@Properties.showBattery" title="@Strings.ShowBatteryTitle">
             <settingConfig type="boolean"/>
         </setting>
+        <setting propertyKey="@Properties.showPhone" title="@Strings.ShowPhoneTitle">
+            <settingConfig type="boolean"/>
+        </setting>
     </settings>
 </resources>

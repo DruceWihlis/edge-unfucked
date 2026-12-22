@@ -223,6 +223,18 @@ When the battery will not last to the finish, the text on the right of the batte
 
 The measurement survives a restart of the field (course selected, Resume).
 
+### Phone battery
+
+With the small Android app [Edge phone battery](../android/README.md) on your phone, the block shows two batteries: **EDGE** and, under it, **PHONE**,
+with the same bar and the same forecast. If the phone dies before the finish, its row turns pink and a pink tick on the day strip shows when.
+
+<img src="images/daylight-phone.png" height="400" alt="Daylight with the phone battery: the phone will not last to the finish">
+
+- Without the app you see one BATTERY row, as before. There is nothing to set up or switch off.
+- The PHONE row appears by itself once the app has answered. It never comes or goes during a ride: no answer = **PHONE --**, "no data".
+- Five rides in a row without an answer (app removed): the row is gone from the next ride on.
+- The phone needs no internet for it. Android only.
+
 ### Switching blocks off
 
 **Speed**, **riding time** and **battery** can each be switched off in the [settings](settings.md#unfcked-daylight). The

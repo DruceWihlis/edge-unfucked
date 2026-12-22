@@ -26,17 +26,18 @@ class RouteLayout {
     static const DAY_RIDE_H = 137;
     static const DAY_SUN_H = 127;
     static const DAY_BAT_H = 46;
+    static const DAY_BAT_ROW = 60;   // from one battery row to the next (Edge, phone): two rows = one block
     static const FLAG_UP = 4;   // the flag of EST. FINISH reaches this far above the label cap top
 
     // Daylight screen (rule 26a: N blocks, N+1 equal gaps from the screen top to the status row): the first ink rows of [speed, riding time, daylight, battery], -1 for a switched-off block; the order is
     // fixed and the blocks that are on share the space. The riding block always keeps the room of the EST. FINISH flag,
     // course or not, so the layout never depends on the ride state. null = daylight is the only block: it takes the whole screen.
-    static function daylightTops(speed as Boolean, ride as Boolean, bat as Boolean) as Array<Number> or Null {
+    static function daylightTops(speed as Boolean, ride as Boolean, bat as Boolean, phone as Boolean) as Array<Number> or Null {
         if (!speed && !ride && !bat) {
             return null;
         }
         var on = [speed, ride, true, bat] as Array<Boolean>;
-        var all = [DAY_SPEED_H, DAY_RIDE_H, DAY_SUN_H, DAY_BAT_H] as Array<Number>;   // always with room for the flag: nothing moves
+        var all = [DAY_SPEED_H, DAY_RIDE_H, DAY_SUN_H, phone ? DAY_BAT_H + DAY_BAT_ROW : DAY_BAT_H] as Array<Number>;   // always with room for the flag: nothing moves
         var h = [] as Array<Number>;
         for (var i = 0; i < 4; i++) {
             if (on[i]) {

@@ -16,6 +16,8 @@
 | [mockups/](mockups/) | Design explorations, one folder per version they went into (`mockups/0.7.0/`) |
 | [images/](images/) | Pictures used by the README and the field guide only |
 
+Phone app: [../android/README.md](../android/README.md) (phone battery for Daylight).
+
 Server: [../server/README.md](../server/README.md) (API, climbs format, surface, pairing, deploy).
 
 Not in git: `docs/next-steps.md` (open work between sessions), `docs/specs/` (specs of work in progress; delete when done).

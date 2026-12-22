@@ -2,13 +2,14 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// On-device settings of the Daylight field: a native Menu2 with the three on/off settings, in screen order.
+// On-device settings of the Daylight field: a native Menu2 with the four on/off settings, in screen order.
 class DaylightSettingsMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Settings"});
         toggle(Rez.Strings.ShowSpeedTitle, "showSpeed");
         toggle(Rez.Strings.ShowRidingTimeTitle, "showRidingTime");
         toggle(Rez.Strings.ShowBatteryTitle, "showBattery");
+        toggle(Rez.Strings.ShowPhoneTitle, "showPhone");
     }
 
     private function toggle(title as ResourceId, key as String) as Void {

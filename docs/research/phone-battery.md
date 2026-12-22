@@ -1,6 +1,6 @@
 # Research: phone battery on Daylight
 
-Date: 2026-12-22. Status: research and mockups only, no app code changed. (unverified) = from memory or not confirmed
+Date: 2026-12-22. Status: built (`feature/phone-battery`), works in the simulator, not tried on a real Edge and phone yet. (unverified) = from memory or not confirmed
 by an official source. Nothing here has been tried on a real Edge.
 
 Question: can the BATTERY area of Daylight also show the phone's charge, a forecast and the time it runs out?
@@ -34,7 +34,7 @@ Notes
 
 ## Forecast
 `Battery` is pure logic and can be reused with a second instance fed with the phone's samples: same slope over the last hour, same states.
-To change: samples come irregularly (use the time of the reading, not of the arrival), and no reading for ~15 min = `PHONE --`, never an old number (rule 13).
+To change: samples come irregularly (use the time of the reading, not of the arrival), and no reading for 10 min = `PHONE --`, never an old number (rule 13).
 With 5 % steps that limit must be longer, or the phone must also report on a timer. To decide with the way of delivery.
 
 ## Design

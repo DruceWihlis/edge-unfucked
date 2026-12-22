@@ -18,7 +18,7 @@ function testBatteryMeasuring(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(b.state, Battery.MEASURING, "first sample");
     Test.assertEqualMessage(b.measureMin, 20, "20 min to go");
     Test.assertEqualMessage(b.forecastText(), "~20 min to forecast", "right text");
-    Test.assertEqualMessage(b.label(), "BATTERY 71%", "level now");
+    Test.assertEqualMessage(b.label("BATTERY"), "BATTERY 71%", "level now");
     feed(b, 1000, 6, 71.0, -10.0, false, 1.45);   // 6 min: 14 min to go -> rounded up to 15
     Test.assertEqualMessage(b.measureMin, 15, "rounded up to 5");
     feed(b, 1000, 18, 71.0, -10.0, false, 1.45);  // 18 min: 2 min to go -> at least 5
@@ -48,7 +48,7 @@ function testBatteryForecastStates(logger as Test.Logger) as Boolean {
     feed(b, 0, 30, 71.0, -25.0, false, 1.5);   // 71 - 12.5 = 58.5 now; 25 %/h * 1.5 h = 37.5 -> 21 % at the finish
     Test.assertEqualMessage(b.state, Battery.OK, "21 % at the finish");
     Test.assertEqualMessage(b.forecastText(), "~21% at finish", "forecast");
-    Test.assertEqualMessage(b.label(), "BATTERY 59%", "label with the charge now");
+    Test.assertEqualMessage(b.label("BATTERY"), "BATTERY 59%", "label with the charge now");
     b.update(30 * 60 + 60, 58.1, false, 1.6);   // 1.6 h -> 58.1 - 40 = 18 %
     Test.assertEqualMessage(b.state, Battery.TIGHT, "under 20 %");
     Test.assertEqualMessage(b.forecastText(), "~18% at finish", "tight text");
@@ -56,7 +56,7 @@ function testBatteryForecastStates(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(b.state, Battery.TIGHT, "forecast >= 0");
     b.update(30 * 60 + 180, 57.3, false, 2.4);   // 57.3 - 60 < 0
     Test.assertEqualMessage(b.state, Battery.EMPTY, "dies before the finish");
-    Test.assertEqualMessage(b.label(), "BATTERY 57%", "label");
+    Test.assertEqualMessage(b.label("BATTERY"), "BATTERY 57%", "label");
     Test.assertEqualMessage(b.forecastText(), "~2h 18m left", "time left");
     var e = b.hoursToEmpty;
     Test.assertMessage(e != null && near(e, 57.3 / 25.0, 0.1), "hours to empty");
@@ -91,7 +91,7 @@ function testBatteryNoRoute(logger as Test.Logger) as Boolean {
     feed(b, 0, 30, 71.0, -25.0, false, null);
     Test.assertEqualMessage(b.state, Battery.NOROUTE, "no finish");
     Test.assertEqualMessage(b.forecastText(), "", "nothing on the right without a route");
-    Test.assertEqualMessage(b.label(), "BATTERY 59%", "level now");
+    Test.assertEqualMessage(b.label("BATTERY"), "BATTERY 59%", "level now");
     return true;
 }
 
@@ -101,7 +101,7 @@ function testBatteryCharging(logger as Test.Logger) as Boolean {
     b.update(0, 50.0, true, null);
     Test.assertEqualMessage(b.state, Battery.CHARGING, "charging");
     Test.assertEqualMessage(b.forecastText(), "charging", "rate unknown");
-    Test.assertEqualMessage(b.label(), "BATTERY 50%", "label while charging");
+    Test.assertEqualMessage(b.label("BATTERY"), "BATTERY 50%", "label while charging");
     feed(b, 0, 4, 50.0, 60.0, true, null);   // 4 min, 4 % up: span too short
     Test.assertEqualMessage(b.forecastText(), "charging", "4 min is not enough");
     feed(b, 0, 5, 50.0, 60.0, true, null);   // 5 min, 5 % up
@@ -109,7 +109,7 @@ function testBatteryCharging(logger as Test.Logger) as Boolean {
     // 55 %: 25 % at 60 %/h + 20 % at 30 %/h = 25 + 40 min = 65 min
     Test.assertEqualMessage(b.minToFull as Number, 65, "taper counts half");
     Test.assertEqualMessage(b.forecastText(), "~1h 5m to full", "text");
-    Test.assertEqualMessage(b.label(), "BATTERY 55%", "level now");
+    Test.assertEqualMessage(b.label("BATTERY"), "BATTERY 55%", "level now");
     var c = new Battery();
     feed(c, 0, 10, 80.0, 60.0, true, null);   // 90 % now, 10 % left at 30 %/h = 20 min
     Test.assertEqualMessage(c.minToFull as Number, 20, "above 80 % at half rate");

@@ -3,4 +3,5 @@
     <string id="ShowSpeedTitle">Show speed</string>
     <string id="ShowRidingTimeTitle">Show riding time</string>
     <string id="ShowBatteryTitle">Show battery</string>
+    <string id="ShowPhoneTitle">Show phone battery</string>
 </resources>

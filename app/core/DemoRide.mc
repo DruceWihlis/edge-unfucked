@@ -18,6 +18,8 @@ import Toybox.System;
 // battery block in one state each (the ride of route:0.47, "noroute" without a course); the battery input is faked by replaying a
 // synthetic history through the real Battery model. "batt:end" = the last ~12 min of the ride (now and finish ticks close together),
 // "batt:last" = the same with a battery that dies in 5 min (three ticks close). "batt:off" = the "Show battery" setting off.
+// ":phone-ok", ":phone-tight", ":phone-empty" (before the Edge), ":phone-same" (close to it), ":phone-last" (in 8 min), ":phone-charge",
+// ":phone-none" (no data) after any scenario: the PHONE row (Daylight), without it one battery row as for everybody without the app.
 // ":nospeed", ":noride", ":nobattery" (Daylight, combinable) after any scenario switch "Show speed" / "Show riding time" / "Show battery" off.
 // "surface-none" (the ride of route:0.47 without surface data: no band, no NEXT 20 KM) | "surface-end" (the last 8 km of the route: the
 // window is cut at the route end) | "surface-off" (the ride of "off": off route, the strip stays at the last on-course position).
@@ -60,6 +62,7 @@ class DemoRide {
     var offStart as Boolean = false;    // "offstart": a course is loaded, the rider is off it and never was on it
     var shortMode as Boolean = false;   // "surface-short"
     var speedMs as Float = 6.75;        // current speed of the replayed ride (24.3 km/h; "slow", "stopped")
+    var phoneMode as String = "";   // ":phone-<mode>" after a scenario (Daylight: the PHONE row), "" = no row
     var battMode as String = "ok";  // "batt:<mode>" (Daylight battery block)
     var climbAt as Number = -1;         // "climbs-*": the rider's place on the route, m (before the detour)
     var bigMinMax as Boolean = false;   // "minmax-big"
@@ -129,6 +132,9 @@ class DemoRide {
             fixed = 0.3;
         }
         for (var i = 1; i < parts.size(); i++) {
+            if (parts[i].find("phone-") == 0) {
+                phoneMode = parts[i].substring(6, parts[i].length()) as String;
+            }
             if (parts[i].equals("nospeed") || parts[i].equals("noride") || parts[i].equals("nobattery")) {
                 hide += parts[i];
             }
@@ -284,6 +290,36 @@ class DemoRide {
         var b = new Battery();
         for (var i = 0; i <= minutes; i++) {
             b.update(1000000 + i * 60, level + rate * (minutes - i) / 60.0, plugged, left);
+        }
+        return b;
+    }
+
+    // The phone's battery, the same way.
+    function phone(hoursLeft as Float or Null) as Battery {
+        var hl = (hoursLeft == null || hoursLeft < 0.3) ? 1.45 : hoursLeft;
+        var level = 64.0;
+        var rate = (64.0 - 41.0) / hl;
+        var plugged = false;
+        if (phoneMode.equals("tight")) {
+            level = 40.0;
+            rate = (40.0 - 12.0) / hl;
+        } else if (phoneMode.equals("empty")) {
+            level = 22.0;
+            rate = 22.0 * 60 / 38;
+        } else if (phoneMode.equals("same")) {
+            level = 24.0;
+            rate = 24.0 * 60 / 50;
+        } else if (phoneMode.equals("last")) {
+            level = 3.0;
+            rate = 3.0 * 60 / 8;
+        } else if (phoneMode.equals("charge")) {
+            level = 71.0;
+            rate = -40.0;
+            plugged = true;
+        }
+        var b = new Battery();
+        for (var i = 0; i <= 30; i++) {
+            b.update(1000000 + i * 60, level + rate * (30 - i) / 60.0, plugged, hoursLeft);
         }
         return b;
     }

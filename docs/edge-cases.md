@@ -46,3 +46,5 @@ Build one with `make demo-<screen> DEMO=<scenario>`; screenshots and the full li
 | No wind data / no heading yet | No arrow / a ring | all | `wind-none` / `wind-nohead` |
 | Battery dies before the finish | Red "~… left", red hatched bar, red mark on the day strip ([picture](features.md#battery-at-the-finish)) | daylight | `batt:empty-long` |
 | Last minutes of a ride, now and finish close together | The ticks on the day strip share the height, none is hidden ([picture](features.md#daylight)) | daylight | `batt:end`, `batt:last` |
+| Phone battery: no app / the app is silent | One BATTERY row / "PHONE --", the row stays for the whole ride | daylight | (default) / `batt:ok:phone-none` |
+| Both batteries die, everything close together | Red and pink rows, four ticks, each in its own half | daylight | `batt:last:phone-last` |

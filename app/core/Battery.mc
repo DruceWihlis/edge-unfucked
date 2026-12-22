@@ -63,6 +63,11 @@ class Battery {
         return sampled;
     }
 
+    // New forecast between two readings (the phone is asked every 2 min, the finish moves every second).
+    function refresh(hoursLeft as Float or Null) as Void {
+        derive(hoursLeft);
+    }
+
     private function span() as Number {
         var n = _t.size();
         return (n > 1) ? _t[n - 1] - _t[0] : 0;
@@ -157,9 +162,9 @@ class Battery {
         return n.format("%d") + "%";
     }
 
-    // Label of the battery row: always the charge now, also while charging.
-    function label() as String {
-        return "BATTERY " + whole(pct);
+    // Label of a battery row ("BATTERY", or "EDGE" / "PHONE" with two rows): always the charge now, also while charging.
+    function label(name as String) as String {
+        return name + " " + whole(pct);
     }
 
     // Right side of the label row (lowercase, number first, rule 8b): "~34% at finish" / "~56 min left" / "~10 min to full" /

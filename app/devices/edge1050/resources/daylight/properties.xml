@@ -3,5 +3,6 @@
         <property id="showSpeed" type="boolean">true</property>
         <property id="showRidingTime" type="boolean">true</property>
         <property id="showBattery" type="boolean">true</property>
+        <property id="showPhone" type="boolean">true</property>
     </properties>
 </resources>
