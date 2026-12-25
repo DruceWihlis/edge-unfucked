@@ -9,7 +9,8 @@ import java.net.ServerSocket;
 import java.net.Socket;
 
 /**
- * Tiny HTTP server on 127.0.0.1 only: GET /battery -> {"v":1,"pct":64,"chg":0}. The Edge asks it through Garmin Connect.
+ * Tiny HTTP server on 127.0.0.1 only. The Edge asks it through Garmin Connect:
+ * GET /battery -> {"v":1,"pct":64,"chg":0}; GET /v1/routes?limit=8 -> the routes (RouteStore.reply), the same path as on the server.
  * Nothing outside the phone can reach it. Always sends Content-Length: Garmin Connect loses chunked replies. No Android classes here,
  * so it is tested on a plain JVM (android/test).
  */
@@ -20,6 +21,8 @@ final class BatteryServer implements Runnable {
         int percent();        // 0..100, -1 = unknown
         boolean charging();
         void asked(int percent);   // the Edge has just read the level
+        RouteStore.Reply routes(int limit);
+        void tookRoutes(RouteStore.Reply reply);   // the Edge has just read them
     }
 
     private final Source source;
@@ -72,18 +75,37 @@ final class BatteryServer implements Runnable {
         for (int i = 0; i < 64 && line != null && line.length() > 0; i++) {   // the headers are not used
             line = in.readLine();
         }
+        if (first != null && (first.startsWith("GET /v1/routes ") || first.startsWith("GET /v1/routes?"))) {
+            RouteStore.Reply r = source.routes(limit(first));
+            answer(s, "200 OK", r.body);
+            source.tookRoutes(r);
+            return;
+        }
         boolean ok = first != null && (first.startsWith("GET /battery ") || first.startsWith("GET /battery?"));
         int p = ok ? source.percent() : -1;
         String body = ok && p >= 0 ? "{\"v\":1,\"pct\":" + p + ",\"chg\":" + (source.charging() ? 1 : 0) + "}" : "{\"v\":1}";
         String status = !ok ? "404 Not Found" : p < 0 ? "503 Service Unavailable" : "200 OK";
-        byte[] b = body.getBytes("US-ASCII");
+        answer(s, status, body);
+        if (ok && p >= 0) {
+            source.asked(p);
+        }
+    }
+
+    /** "GET /v1/routes?limit=8 HTTP/1.1" -> 8. */
+    static int limit(String line) {
+        int at = line.indexOf("limit="), n = 0;
+        for (int i = at + 6; at >= 0 && i < line.length() && Character.isDigit(line.charAt(i)) && n < 100; i++) {
+            n = n * 10 + line.charAt(i) - '0';
+        }
+        return n > 0 ? n : RouteStore.LIMIT;
+    }
+
+    private static void answer(Socket s, String status, String body) throws IOException {
+        byte[] b = body.getBytes("UTF-8");
         OutputStream out = s.getOutputStream();
         out.write(("HTTP/1.1 " + status + "\r\nContent-Type: application/json\r\nContent-Length: " + b.length
                 + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
         out.write(b);
         out.flush();
-        if (ok && p >= 0) {
-            source.asked(p);
-        }
     }
 }

@@ -16,11 +16,14 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.PowerManager;
+import android.provider.OpenableColumns;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -29,25 +32,42 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
- * One tap on "Connect Edge" runs the whole setup (permissions, the Edge, Android's companion dialog, background). After that the app is
- * never needed: if something breaks, it shows that one problem and one button. A long press on the headline opens the diary.
+ * One tap on "Connect Edge" runs the whole setup (permissions, the Edge, Android's companion dialog, background). After that it is the list
+ * of routes: a GPX opened with, shared to or picked in the app goes to the Edge by itself. If something breaks, it shows that one problem
+ * and one button; a rider with routes sees the problem as the line on top of them. The line on top opens the Edge screen (battery, diary).
  */
 public final class MainActivity extends Activity {
     private static final String BT = "android.permission.BLUETOOTH_CONNECT";
     private static final String GARMIN = "com.garmin.android.apps.connectmobile";
-    private static final int PERMISSIONS = 1, PAIR = 2, ENABLE_BT = 3;
-    private static final int ORANGE = 0xffff8f1f, INK = 0xff07090c, GREY = 0xff9a9a9a, ROW = 0xff1c1e22;
+    private static final int PERMISSIONS = 1, PAIR = 2, ENABLE_BT = 3, FILE = 4;
+    private static final int MAX_GPX = 5 * 1024 * 1024;
+    private static final long UNDO_MS = 6000;
+    private static final int ORANGE = 0xffff8f1f, INK = 0xff07090c, GREY = 0xff9a9a9a, ROW = 0xff1c1e22,
+            LINE = 0xff262626, GREEN = 0xff22e06a, SIDE = 28;
 
     private boolean connecting;      // the setup chain is running
     private boolean picking;         // "Choose another Edge"
     private boolean diary;
     private boolean associating;     // waiting for Android's companion dialog
     private boolean allowTapped;
+    private String openId;           // the route on the screen
+    private boolean edgePage;        // battery, diary, another Edge
+    private boolean problemPage;     // the line on top of the routes was tapped
+    private boolean reading;         // a GPX is being read
+    private String trouble, troubleLine;     // what was wrong with that GPX
+    private RouteStore.Route deleted;        // for Undo
+    private long deletedAt;
+    private int homeScroll;
+    private ScrollView scroll;
+    private boolean home;            // the list is on the screen
     private String choosing;         // address of the Edge in the system dialog
     private String choosingName;
     private Screens.Screen shown;
@@ -80,6 +100,106 @@ public final class MainActivity extends Activity {
             associating = b.getBoolean("associating");
             choosing = b.getString("choosing");
             choosingName = b.getString("choosingName");
+            openId = b.getString("openId");
+            edgePage = b.getBoolean("edgePage");
+        } else {
+            receive(getIntent());
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        receive(i);
+    }
+
+    /** A GPX from another app: "Open with" or "Share". */
+    private void receive(Intent i) {
+        if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return;
+        }
+        if (Intent.ACTION_VIEW.equals(i.getAction())) {
+            read(i.getData());
+        } else if (Intent.ACTION_SEND.equals(i.getAction())) {
+            read((Uri) i.getParcelableExtra(Intent.EXTRA_STREAM));
+        }
+    }
+
+    private void read(final Uri uri) {
+        if (uri == null || reading) {
+            return;
+        }
+        reading = true;
+        trouble = null;
+        openId = null;
+        diary = edgePage = false;
+        new Thread("gpx") {
+            @Override
+            public void run() {
+                String id = null, bad = null, line = null;
+                try {
+                    Gpx.Track track = Gpx.parse(new ByteArrayInputStream(Routes.all(getContentResolver().openInputStream(uri), MAX_GPX)));
+                    String name = RouteStore.nameOf(track.name, fileName(uri));
+                    try {
+                        id = Routes.store(MainActivity.this).add(track.pts, name, Routes.now()).id;
+                    } catch (IOException e) {
+                        bad = Screens.NOT_SAVED;
+                        line = Screens.NOT_SAVED_LINE;
+                    }
+                } catch (Gpx.BadGpx e) {
+                    bad = e.noElevation ? Screens.NO_ELEVATION : Screens.NOT_A_ROUTE;
+                    line = e.noElevation ? Screens.NO_ELEVATION_LINE : Screens.NOT_A_ROUTE_LINE;
+                } catch (IOException e) {
+                    bad = Screens.NOT_A_ROUTE;
+                } catch (RuntimeException e) {     // no access to the file, or numbers that make no sense
+                    bad = Screens.NOT_A_ROUTE;
+                }
+                if (id != null) {
+                    Store.prefs(MainActivity.this).edit().putBoolean("routes", true).apply();
+                    Routes.surfaces(MainActivity.this);
+                }
+                final String newId = id, title = bad, small = line != null ? line : Screens.NOT_A_ROUTE_LINE;
+                h.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        reading = false;
+                        openId = newId;
+                        trouble = title;
+                        troubleLine = small;
+                        homeScroll = 0;
+                        if (!isDestroyed()) {
+                            refresh();
+                        }
+                    }
+                });
+            }
+        }.start();
+    }
+
+    private String fileName(Uri uri) {
+        try {
+            Cursor c = getContentResolver().query(uri, new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (c != null) {
+                try {
+                    if (c.moveToFirst()) {
+                        return c.getString(0);
+                    }
+                } finally {
+                    c.close();
+                }
+            }
+        } catch (RuntimeException e) {
+            // no name: the route is just called Route
+        }
+        return null;
+    }
+
+    private void pickFile() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");     // few apps know the type of a GPX
+        try {
+            startActivityForResult(i, FILE);
+        } catch (RuntimeException e) {
+            Store.log(this, "ERROR, no file picker: " + e.getClass().getSimpleName());
         }
     }
 
@@ -92,6 +212,8 @@ public final class MainActivity extends Activity {
         b.putBoolean("associating", associating);
         b.putString("choosing", choosing);
         b.putString("choosingName", choosingName);
+        b.putString("openId", openId);
+        b.putBoolean("edgePage", edgePage);
     }
 
     @Override
@@ -100,6 +222,7 @@ public final class MainActivity extends Activity {
         if (has(BT)) {
             EdgeService.start(this, "app opened", false);
         }
+        Routes.surfaces(this);
         registerReceiver(bluetooth, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
         h.post(tick);
     }
@@ -113,12 +236,20 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (diary) {
+        if (trouble != null) {
+            trouble = null;
+        } else if (openId != null) {
+            openId = null;
+        } else if (diary) {
             diary = false;
         } else if (picking) {
             picking = false;
         } else if (connecting) {
             connecting = false;
+        } else if (edgePage) {
+            edgePage = false;
+        } else if (problemPage) {
+            problemPage = false;
         } else {
             super.onBackPressed();
             return;
@@ -293,6 +424,11 @@ public final class MainActivity extends Activity {
             if (result == RESULT_OK && connecting) {
                 step();
             }
+        } else if (request == FILE) {
+            if (result == RESULT_OK && data != null) {
+                read(data.getData());
+                refresh();
+            }
         } else if (request == PAIR && choosing != null) {
             if (result != RESULT_OK) {
                 cancelled();
@@ -345,6 +481,8 @@ public final class MainActivity extends Activity {
         associating = false;
         connecting = false;
         picking = false;
+        edgePage = false;
+        problemPage = false;
         EdgeService.start(this, "app opened", false);
         if (!backgroundAllowed()) {
             askBackground();
@@ -357,8 +495,42 @@ public final class MainActivity extends Activity {
     /** Shows what fits the state now. Also goes on with the chain when the user has just fixed what stopped it. */
     private void refresh() {
         Screens.Screen screen = Screens.pick(state());
+        if (home && scroll != null) {
+            homeScroll = scroll.getScrollY();
+        }
+        if (reading) {
+            single(Screens.READING, null, null, null);
+            return;
+        }
+        if (trouble != null) {
+            single(trouble, troubleLine, Screens.PICK_ANOTHER, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    pickFile();
+                }
+            });
+            return;
+        }
+        RouteStore.Route open = openId != null ? Routes.store(this).get(openId) : null;
+        if (open != null) {
+            drawRoute(open);
+            return;
+        }
+        openId = null;
         if (diary) {
             drawDiary();
+            return;
+        }
+        boolean setup = connecting || associating || picking;
+        if (edgePage && !setup && screen == Screens.Screen.HOME) {
+            drawEdge();
+            return;
+        }
+        if (screen == Screens.Screen.HOME) {
+            problemPage = false;
+        } else if (!setup && !problemPage && (!Routes.store(this).list().isEmpty() || undo())) {
+            shown = Screens.Screen.HOME;
+            drawHome(Screens.shortly(screen));
             return;
         }
         if (picking && (screen == Screens.Screen.HOME || screen == Screens.Screen.BACKGROUND)) {
@@ -377,12 +549,12 @@ public final class MainActivity extends Activity {
     }
 
     private void draw(Screens.Screen screen) {
-        String line = null;
         if (screen == Screens.Screen.HOME) {
-            SharedPreferences p = Store.prefs(this);
-            line = Screens.connection(p.getString("name", "your Edge"), EdgeService.connected(), p.getLong("asked", 0),
-                    System.currentTimeMillis());
-        } else if (screen == Screens.Screen.PERMISSION && !shouldShowRequestPermissionRationale(BT)) {
+            drawHome(null);
+            return;
+        }
+        String line = null;
+        if (screen == Screens.Screen.PERMISSION && !shouldShowRequestPermissionRationale(BT)) {
             line = Screens.PERMISSION_IN_SETTINGS;
         } else if (screen == Screens.Screen.PICK) {
             line = associating ? Screens.LOOKING : Screens.PICK_HINT;
@@ -393,10 +565,9 @@ public final class MainActivity extends Activity {
         }
         List<BluetoothDevice> devices = screen == Screens.Screen.PICK ? paired() : new ArrayList<BluetoothDevice>();
         String key = screen + "|" + line + "|" + devices + "|" + associating;
-        if (key.equals(drawn)) {
+        if (!fresh(key)) {
             return;
         }
-        drawn = key;
         switch (screen) {
             case START:
                 page(Screens.START, line, devices, Screens.CONNECT, new View.OnClickListener() {
@@ -445,35 +616,389 @@ public final class MainActivity extends Activity {
                 });
                 break;
             default:
-                page(Screens.HOME, line, devices, null, null);
+                break;
         }
     }
 
-    private void drawDiary() {
-        String log = Store.prefs(this).getString("log", "");
-        String key = "diary|" + log;
+    /** Is this something else than what is on the screen? Then it is about to be drawn. */
+    private boolean fresh(String key) {
         if (key.equals(drawn)) {
-            return;
+            return false;
         }
         drawn = key;
+        home = false;
+        return true;
+    }
+
+    private void single(String title, String line, String action, View.OnClickListener click) {
+        if (fresh(title + "|" + line)) {
+            page(title, line, new ArrayList<BluetoothDevice>(), action, click);
+        }
+    }
+
+    private boolean undo() {
+        return deleted != null && System.currentTimeMillis() - deletedAt < UNDO_MS;
+    }
+
+    private String connection() {
+        SharedPreferences p = Store.prefs(this);
+        return Screens.connection(p.getString("name", "your Edge"), EdgeService.connected(), p.getLong("asked", 0), System.currentTimeMillis());
+    }
+
+    /** problem = null: the way to the Edge is fine. */
+    private void drawHome(final String problem) {
+        List<RouteStore.Route> routes = Routes.store(this).list();
+        String line = problem != null ? problem : connection();
+        int percent = EdgeService.percent(this);
+        boolean undo = undo();
+        StringBuilder key = new StringBuilder("home|" + line + "|" + percent + "|" + undo);
+        for (RouteStore.Route r : routes) {
+            key.append('|').append(r.id).append(r.name);
+        }
+        if (!fresh(key.toString())) {
+            return;
+        }
         LinearLayout box = column();
-        box.addView(label(Screens.DIARY, headline, 40, Color.WHITE));
-        TextView t = label(log, Typeface.DEFAULT, 13, GREY);
-        t.setPadding(0, dp(12), 0, dp(12));
-        box.addView(t);
-        show(box, button(Screens.ANOTHER, new View.OnClickListener() {
+        LinearLayout top = row();
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setMinimumHeight(dp(56));
+        top.setPadding(dp(SIDE), 0, dp(SIDE), 0);
+        boolean here = problem == null && !line.endsWith("\u2026");
+        top.addView(dot(problem != null ? ORANGE : here ? GREEN : 0xff5a5a5a), new LinearLayout.LayoutParams(dp(10), dp(10)));
+        TextView l = label(line, text, 15, problem != null ? ORANGE : GREY);
+        l.setPadding(dp(10), 0, dp(10), 0);
+        top.addView(l, new LinearLayout.LayoutParams(0, -2, 1));
+        if (percent >= 0) {
+            TextView battery = label(percent + "%", text, 15, Color.WHITE);
+            battery.setContentDescription("Phone battery " + percent + "%");
+            top.addView(battery);
+        }
+        top.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                diary = false;
-                picking = true;
+                edgePage = problem == null;
+                problemPage = problem != null;
+                refresh();
+            }
+        });
+        box.addView(top);
+        if (routes.isEmpty()) {
+            TextView t = label(Screens.EMPTY, headline, 58, Color.WHITE);
+            t.setLineSpacing(0, 0.9f);
+            box.addView(t, at(SIDE, 36));
+            box.addView(label(Screens.EMPTY_LINE, text, 17, GREY), at(SIDE, 16));
+        }
+        for (final RouteStore.Route r : routes) {
+            LinearLayout item = column();
+            item.setPadding(0, dp(14), 0, dp(18));
+            item.addView(new ProfileView(this, r, false), new LinearLayout.LayoutParams(-1, dp(80)));
+            TextView name = label(r.name, text, 22, Color.WHITE);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            item.addView(name, at(SIDE, 8));
+            int n = r.climbs().size();
+            item.addView(label(numbers(r) + (n > 0 ? "    " + n + (n == 1 ? " climb" : " climbs") : ""), text, 16, GREY), at(SIDE, 2));
+            item.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openId = r.id;
+                    refresh();
+                }
+            });
+            box.addView(item);
+        }
+        show(box, undo ? undoBar() : button(Screens.ADD, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickFile();
+            }
+        }));
+        home = true;
+        final ScrollView s = scroll;
+        final int y = homeScroll;
+        s.post(new Runnable() {
+            @Override
+            public void run() {
+                s.scrollTo(0, y);
+            }
+        });
+    }
+
+    private static String numbers(RouteStore.Route r) {
+        return Screens.km(r.len) + "    " + r.asc + " m up";
+    }
+
+    private View undoBar() {
+        LinearLayout bar = row();
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackground(rounded(LINE));
+        bar.setMinimumHeight(dp(64));
+        TextView t = label(deleted.name + " deleted", text, 17, Color.WHITE);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        t.setPadding(dp(18), 0, 0, 0);
+        bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView u = label(Screens.UNDO, text, 17, ORANGE);
+        u.setGravity(Gravity.CENTER);
+        u.setPadding(dp(18), 0, dp(18), 0);
+        u.setMinHeight(dp(64));
+        u.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    if (deleted != null) {
+                        deleted.taken = false;
+                        Routes.store(MainActivity.this).put(deleted);
+                    }
+                } catch (IOException e) {
+                    trouble = Screens.NOT_SAVED;
+                    troubleLine = Screens.NOT_SAVED_LINE;
+                }
+                deleted = null;
+                Routes.surfaces(MainActivity.this);
+                refresh();
+            }
+        });
+        bar.addView(u);
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                refresh();
+            }
+        }, Math.max(0, UNDO_MS - (System.currentTimeMillis() - deletedAt)) + 50);
+        return bar;
+    }
+
+    private void drawRoute(final RouteStore.Route r) {
+        boolean fits = Routes.store(this).fits(r.id, Routes.now());
+        if (!fresh("route|" + r.id + r.name + r.surface + r.taken + fits)) {
+            return;
+        }
+        LinearLayout box = column();
+        box.addView(back(Screens.ROUTES), at(SIDE, 0));
+        TextView name = label(r.name, headline, 42, Color.WHITE);
+        name.setLineSpacing(0, 0.92f);
+        box.addView(name, at(SIDE, 0));
+        box.addView(label(numbers(r), text, 19, GREY), at(SIDE, 4));
+        LinearLayout.LayoutParams big = new LinearLayout.LayoutParams(-1, dp(210));
+        big.topMargin = dp(20);
+        box.addView(new ProfileView(this, r, true), big);
+        box.addView(label("\u25b2 " + r.hi + " m    \u25bc " + r.lo + " m", text, 16, GREY), at(SIDE, 8));
+        LinearLayout state = row();
+        state.setGravity(Gravity.CENTER_VERTICAL);
+        state.addView(dot(fits && r.taken ? GREEN : 0xff5a5a5a), new LinearLayout.LayoutParams(dp(10), dp(10)));
+        TextView where = label(Screens.onEdge(r.taken, fits), text, 17, fits && r.taken ? Color.WHITE : GREY);
+        where.setPadding(dp(10), 0, 0, 0);
+        state.addView(where);
+        box.addView(state, at(SIDE, 20));
+        if (r.s == null) {
+            box.addView(label(RouteStore.FAILED.equals(r.surface) ? Screens.SURFACE_FAILED : Screens.SURFACE_WAIT, text, 17, GREY), at(SIDE, 10));
+        } else {
+            box.addView(label("SURFACE", text, 15, 0xffe2e2e2), at(SIDE, 28));
+            surface(box, r);
+        }
+        List<Profile.Climb> climbs = r.climbs();
+        if (climbs.isEmpty()) {
+            box.addView(label(Screens.NO_CLIMBS, text, 17, GREY), at(SIDE, 24));
+        } else {
+            box.addView(label(climbs.size() + (climbs.size() == 1 ? " CLIMB" : " CLIMBS"), text, 15, 0xffe2e2e2), at(SIDE, 28));
+            for (int i = 0; i < climbs.size(); i++) {
+                climb(box, i + 1, climbs.get(i));
+            }
+        }
+        TextView del = label(Screens.DELETE, text, 16, GREY);
+        del.setGravity(Gravity.CENTER_VERTICAL);
+        del.setMinHeight(dp(52));
+        del.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                deleted = Routes.store(MainActivity.this).delete(r.id);
+                deletedAt = System.currentTimeMillis();
+                openId = null;
+                refresh();
+            }
+        });
+        box.addView(del, at(SIDE, 18));
+        show(box, fits ? null : button(Screens.TO_FRONT, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    Routes.store(MainActivity.this).toFront(r.id, Routes.now());
+                } catch (IOException e) {
+                    trouble = Screens.NOT_SAVED;
+                    troubleLine = Screens.NOT_SAVED_LINE;
+                }
                 refresh();
             }
         }));
     }
 
+    /** How much of each surface, the longest first, two in a row. */
+    private void surface(LinearLayout box, RouteStore.Route r) {
+        String cats = "ARGTU";
+        String[] names = {"asphalt", "cobbles", "gravel", "trail", "unknown"};
+        int[] sum = new int[cats.length()];
+        for (int[] run : Surface.decode(r.s)) {
+            sum[Math.max(0, cats.indexOf(run[0]))] += run[1];
+        }
+        LinearLayout pair = null;
+        for (int n = 0; n < sum.length; n++) {
+            int best = 0;
+            for (int i = 1; i < sum.length; i++) {
+                best = sum[i] > sum[best] ? i : best;
+            }
+            if (sum[best] <= 0) {
+                break;
+            }
+            if (n % 2 == 0) {
+                pair = row();
+                box.addView(pair, at(SIDE, 8));
+            }
+            LinearLayout one = row();
+            one.setGravity(Gravity.CENTER_VERTICAL);
+            View chip = new View(this);
+            GradientDrawable g = rounded(ProfileView.color(cats.charAt(best)));
+            g.setCornerRadius(dp(3));
+            chip.setBackground(g);
+            one.addView(chip, new LinearLayout.LayoutParams(dp(12), dp(12)));
+            TextView t = label(Screens.km(sum[best] * 10) + " " + names[best], text, 16, Color.WHITE);
+            t.setPadding(dp(8), 0, 0, 0);
+            one.addView(t);
+            pair.addView(one, new LinearLayout.LayoutParams(0, -2, 1));
+            sum[best] = 0;
+        }
+        if (pair != null && pair.getChildCount() == 1) {
+            pair.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        }
+    }
+
+    private void climb(LinearLayout box, int n, Profile.Climb c) {
+        View line = new View(this);
+        line.setBackgroundColor(LINE);
+        LinearLayout.LayoutParams p = at(SIDE, n == 1 ? 8 : 12);
+        p.height = dp(1);
+        box.addView(line, p);
+        LinearLayout all = row();
+        TextView number = label("#" + n, text, 15, GREY);
+        number.setMinWidth(dp(40));
+        all.addView(number);
+        LinearLayout left = column(), right = column();
+        left.addView(label(Screens.km(c.len) + " \u00b7 " + c.gain + " m up", text, 18, Color.WHITE));
+        left.addView(label(Screens.km(c.start) + " from start", text, 15, GREY));
+        TextView avg = label(String.format(Locale.US, "%.1f%%", c.gain * 100.0 / Math.max(1, c.len)), text, 18, Color.WHITE);
+        TextView max = label(c.max + "% max", text, 15, GREY);
+        avg.setGravity(Gravity.END);
+        max.setGravity(Gravity.END);
+        right.addView(avg, new LinearLayout.LayoutParams(-1, -2));
+        right.addView(max, new LinearLayout.LayoutParams(-1, -2));
+        all.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
+        all.addView(right);
+        box.addView(all, at(SIDE, 10));
+    }
+
+    private void drawEdge() {
+        SharedPreferences p = Store.prefs(this);
+        String line = connection(), asked = Screens.ago(p.getLong("asked", 0), System.currentTimeMillis());
+        int percent = EdgeService.percent(this);
+        if (!fresh("edge|" + line + asked + percent)) {
+            return;
+        }
+        LinearLayout box = column();
+        box.addView(back(Screens.ROUTES), at(SIDE, 0));
+        box.addView(label(p.getString("name", Screens.EDGE), headline, 42, Color.WHITE), at(SIDE, 0));
+        box.addView(label(line, text, 17, GREY), at(SIDE, 4));
+        box.addView(label(percent >= 0 ? percent + "%" : "--", headline, 100, Color.WHITE), at(SIDE, 12));
+        LinearLayout bar = row();
+        bar.setBackgroundColor(LINE);
+        View full = new View(this);
+        full.setBackgroundColor(Color.WHITE);
+        bar.addView(full, new LinearLayout.LayoutParams(0, -1, Math.max(0, percent)));
+        bar.addView(new View(this), new LinearLayout.LayoutParams(0, -1, 100 - Math.max(0, percent)));
+        LinearLayout.LayoutParams b = at(SIDE, 4);
+        b.height = dp(18);
+        box.addView(bar, b);
+        box.addView(label("Phone battery. " + asked, text, 16, GREY), at(SIDE, 8));
+        link(box, Screens.DIARY, 34, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                diary = true;
+                refresh();
+            }
+        });
+        link(box, Screens.ANOTHER, 0, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                picking = true;
+                refresh();
+            }
+        });
+        show(box, null);
+    }
+
+    private void link(LinearLayout box, String s, int top, View.OnClickListener click) {
+        View line = new View(this);
+        line.setBackgroundColor(LINE);
+        LinearLayout.LayoutParams p = at(SIDE, top);
+        p.height = dp(1);
+        box.addView(line, p);
+        TextView t = label(s, text, 19, Color.WHITE);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setMinHeight(dp(60));
+        t.setOnClickListener(click);
+        box.addView(t, at(SIDE, 0));
+    }
+
+    private View back(String s) {
+        TextView t = label("\u2039 " + s, text, 16, GREY);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setMinHeight(dp(56));
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onBackPressed();
+            }
+        });
+        return t;
+    }
+
+    private View dot(int color) {
+        View v = new View(this);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(color);
+        v.setBackground(g);
+        return v;
+    }
+
+    private LinearLayout row() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.HORIZONTAL);
+        return l;
+    }
+
+    private LinearLayout.LayoutParams at(int side, int top) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins(dp(side), dp(top), dp(side), 0);
+        return p;
+    }
+
+    private void drawDiary() {
+        String log = Store.prefs(this).getString("log", "");
+        String key = "diary|" + log;
+        if (!fresh(key)) {
+            return;
+        }
+        LinearLayout box = column();
+        box.addView(back(Screens.EDGE), at(SIDE, 0));
+        box.addView(label(Screens.DIARY, headline, 42, Color.WHITE), at(SIDE, 0));
+        box.addView(label(log, Typeface.DEFAULT, 13, GREY), at(SIDE, 12));
+        show(box, null);
+    }
+
     /** The one style: a big headline, maybe a small grey line (and the device list), maybe one orange button at the bottom. */
     private void page(String title, String line, List<BluetoothDevice> devices, String action, View.OnClickListener click) {
         LinearLayout box = column();
+        box.setPadding(dp(32), 0, dp(32), 0);
         TextView t = label(title, headline, 60, Color.WHITE);
         float widest = getResources().getDisplayMetrics().widthPixels * 0.19f;     // large font settings must not break words
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.min(t.getTextSize(), widest));
@@ -523,17 +1048,17 @@ public final class MainActivity extends Activity {
         show(box, action != null ? button(action, click) : null);
     }
 
-    private void show(LinearLayout content, Button button) {
+    private void show(LinearLayout content, View bottom) {
         ScrollView s = new ScrollView(this);
         s.addView(content);
+        s.setVerticalScrollBarEnabled(false);
+        scroll = s;
         LinearLayout all = new LinearLayout(this);
         all.setOrientation(LinearLayout.VERTICAL);
-        all.setPadding(dp(32), dp(8), dp(32), dp(36));
+        all.setPadding(0, dp(8), 0, bottom != null ? dp(36) : 0);
         all.addView(s, new LinearLayout.LayoutParams(-1, 0, 1));
-        if (button != null) {
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-            p.topMargin = dp(16);
-            all.addView(button, p);
+        if (bottom != null) {
+            all.addView(bottom, at(SIDE, 16));
         }
         FrameLayout root = new FrameLayout(this);     // keeps clear of the system bars
         root.setFitsSystemWindows(true);

@@ -13,7 +13,7 @@ import android.os.Looper;
 import java.io.IOException;
 
 /**
- * Runs the battery server while the Edge is connected. A foreground service, so Android does not stop it in the pocket. Started by
+ * Runs the server for the phone battery and the routes while the Edge is connected. A foreground service, so Android does not stop it in the pocket. Started by
  * PresenceService (Android sees the Edge), LinkReceiver (Bluetooth connects) or by opening the app; the diary says which one it was.
  */
 public final class EdgeService extends Service implements BatteryServer.Source {
@@ -27,7 +27,7 @@ public final class EdgeService extends Service implements BatteryServer.Source {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private BatteryServer server;
-    private long lastLog;
+    private long lastLog, lastRoutesLog;
     private final Runnable stop = new Runnable() {
         @Override
         public void run() {
@@ -104,6 +104,7 @@ public final class EdgeService extends Service implements BatteryServer.Source {
             return START_NOT_STICKY;
         }
         Store.log(this, "started: " + why);
+        Routes.surfaces(this);
         plan();
         return START_STICKY;
     }
@@ -124,13 +125,18 @@ public final class EdgeService extends Service implements BatteryServer.Source {
     }
 
     // ---- BatteryServer.Source, called on the server's thread
-    private Intent battery() {
-        return registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+    private static Intent battery(Context c) {
+        return c.getApplicationContext().registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
     }
 
     @Override
     public int percent() {
-        Intent b = battery();
+        return percent(this);
+    }
+
+    /** 0..100, -1 = unknown. */
+    static int percent(Context c) {
+        Intent b = battery(c);
         int level = b != null ? b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) : -1;
         int scale = b != null ? b.getIntExtra(BatteryManager.EXTRA_SCALE, -1) : -1;
         return level >= 0 && scale > 0 ? Math.min(100, Math.round(level * 100f / scale)) : -1;
@@ -138,7 +144,7 @@ public final class EdgeService extends Service implements BatteryServer.Source {
 
     @Override
     public boolean charging() {
-        Intent b = battery();
+        Intent b = battery(this);
         int st = b != null ? b.getIntExtra(BatteryManager.EXTRA_STATUS, -1) : -1;
         return st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL;
     }
@@ -152,10 +158,38 @@ public final class EdgeService extends Service implements BatteryServer.Source {
             lastLog = now;
             Store.log(this, "Edge asked: " + percent + "%");
         }
+        alive();
+    }
+
+    @Override
+    public RouteStore.Reply routes(int limit) {
+        return Routes.store(this).reply(limit, Routes.used(this), Routes.now());
+    }
+
+    @Override
+    public void tookRoutes(RouteStore.Reply reply) {
+        long now = System.currentTimeMillis();
+        lastAsked = now;
+        Store.prefs(this).edit().putLong("asked", now).apply();
+        boolean news = false;
+        for (RouteStore.Route r : reply.routes) {
+            news |= !r.taken;
+        }
+        Routes.store(this).taken(reply);
+        if (news || now - lastRoutesLog > 10 * 60 * 1000) {
+            lastRoutesLog = now;
+            Store.log(this, "Edge took " + reply.routes.size() + (reply.routes.size() == 1 ? " route" : " routes"));
+        }
+        Routes.surfaces(this);       // the phone may be online again
+        alive();
+    }
+
+    /** Somebody asks: the time to stop starts again. */
+    private void alive() {
         main.post(new Runnable() {
             @Override
             public void run() {
-                plan();      // somebody asks: the time to stop starts again
+                plan();
             }
         });
     }

@@ -2,7 +2,7 @@
 <!-- android:maxRecents on the service stands for android:foregroundServiceType="connectedDevice" (0x10), which the old aapt does not know:
      tools/build_apk.sh puts the real attribute id in. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.drucewihlis.edgephone"
-    android:versionCode="3" android:versionName="0.8.0">
+    android:versionCode="4" android:versionName="0.9.0">
     <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35" />
     <uses-feature android:name="android.software.companion_device_setup" android:required="true" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -20,11 +20,31 @@
     </queries>
     <application android:label="@string/app_name" android:icon="@drawable/icon" android:allowBackup="false"
         android:theme="@style/App">
-        <activity android:name=".MainActivity" android:label="@string/launcher_name" android:exported="true" android:launchMode="singleTop"
+        <activity android:name=".MainActivity" android:label="@string/launcher_name" android:exported="true" android:launchMode="singleTask"
             android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- "Open with" and "Share" for a GPX. Few apps know its real type, so the general ones are here too: what is inside decides -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/gpx" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/gpx+xml" />
+                <data android:mimeType="application/gpx" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
         <service android:name=".EdgeService" android:exported="false" android:maxRecents="16" />

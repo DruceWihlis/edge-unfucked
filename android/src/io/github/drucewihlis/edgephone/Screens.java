@@ -1,5 +1,7 @@
 package io.github.drucewihlis.edgephone;
 
+import java.util.Locale;
+
 /**
  * Which screen the app shows and what it says. No Android classes here, so it is tested on a plain JVM (android/test).
  * Every screen is the same: a headline, at most one small grey line, at most one button. A text about something that is going on now
@@ -9,8 +11,8 @@ final class Screens {
     enum Screen { START, PERMISSION, BLUETOOTH_OFF, NO_EDGE, PICK, BACKGROUND, HOME }
 
     // ---- every text of the screens
-    static final String START = "Unf*cked: Battery";
-    static final String START_LINE = "Your phone's charge, on your Edge.";
+    static final String START = "Unf*cked";
+    static final String START_LINE = "Routes and phone battery, on your Edge.";
     static final String CONNECT = "Connect Edge";
     static final String LOOKING = "Looking for your Edge\u2026";     // until Android's companion dialog opens
     static final String PERMISSION = "I need Nearby devices to see your Edge.";
@@ -25,7 +27,28 @@ final class Screens {
     static final String PICK_HINT = "Not listed? Pair it in Garmin Connect first.";
     static final String BACKGROUND = "Android may stop me mid ride.";
     static final String LET_ME_RUN = "Let me run";
-    static final String HOME = "Nothing to do here.\nGo ride.";
+    static final String EMPTY = "No routes\nyet.";
+    static final String EMPTY_LINE = "In Komoot, download the GPX and open it with Unf*cked. Or pick it here.";
+    static final String ADD = "Add GPX";
+    static final String READING = "Reading the route\u2026";
+    static final String ROUTES = "Routes";
+    static final String ON_EDGE = "On your Edge. Go ride.";
+    static final String GOING = "Goes to your Edge by itself.";
+    static final String TOO_MANY = "Not on your Edge: newer routes took its place.";
+    static final String TO_FRONT = "Put it on my Edge";
+    static final String SURFACE_WAIT = "Looking up the surface\u2026";
+    static final String SURFACE_FAILED = "No surface yet. It tries again when you are online.";
+    static final String NO_CLIMBS = "No climbs worth a name.";
+    static final String DELETE = "Delete route";
+    static final String UNDO = "Undo";
+    static final String NOT_A_ROUTE = "That's not\na route.";
+    static final String NOT_A_ROUTE_LINE = "I need a GPX file, 5 MB at most.";
+    static final String NO_ELEVATION = "No elevation\nin this GPX.";
+    static final String NO_ELEVATION_LINE = "Export it from Komoot, it adds the heights.";
+    static final String NOT_SAVED = "I couldn't\nsave it.";
+    static final String NOT_SAVED_LINE = "Is the phone full?";
+    static final String PICK_ANOTHER = "Pick another";
+    static final String EDGE = "Edge";
     static final String DIARY = "Diary";
     static final String ANOTHER = "Choose another Edge";
 
@@ -62,6 +85,37 @@ final class Screens {
             return s.edgePaired ? Screen.PICK : Screen.NO_EDGE;
         }
         return s.background ? Screen.HOME : Screen.BACKGROUND;
+    }
+
+    /** The problem in one line, on top of the routes: a rider with routes can always get to them. null = no problem. */
+    static String shortly(Screen s) {
+        switch (s) {
+            case START: return "Connect your Edge";
+            case PERMISSION: return "Nearby devices are not allowed";
+            case BLUETOOTH_OFF: return "Bluetooth is off";
+            case NO_EDGE: return "I can't see your Edge";
+            case PICK: return "Which one is your Edge?";
+            case BACKGROUND: return "Android may stop me mid ride";
+            default: return null;
+        }
+    }
+
+    /** What the screen of a route says about the way to the Edge. The number comes first, as everywhere. */
+    static String onEdge(boolean taken, boolean fits) {
+        return !fits ? TOO_MANY : taken ? ON_EDGE : GOING;
+    }
+
+    static String km(int m) {
+        return String.format(Locale.US, "%.1f km", m / 1000.0);
+    }
+
+    static String ago(long askedAt, long now) {
+        long min = (now - askedAt) / 60000;
+        if (askedAt <= 0 || min < 0) {
+            return "Your Edge has not asked yet.";
+        }
+        String t = min < 1 ? "just now" : min < 60 ? min + " min ago" : min < 48 * 60 ? min / 60 + " h ago" : min / (24 * 60) + " days ago";
+        return "Your Edge asked " + t + ".";
     }
 
     static boolean looksLikeEdge(String name) {

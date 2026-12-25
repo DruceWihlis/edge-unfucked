@@ -6,7 +6,7 @@
 # key does not install over an older one: uninstall that first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OUT=${1:-bin/Unfucked-Battery.apk}
+OUT=${1:-bin/Unfucked.apk}
 SDK=/usr/lib/android-sdk/platforms/android-23/android.jar
 HOME_SDK=${ANDROID_HOME:-$PWD/../../03_Tools/android-sdk}
 if [ -d "$HOME_SDK/build-tools" ]; then
@@ -24,9 +24,13 @@ J="-nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8"
 javac $J -bootclasspath "$SDK" -d "$W/stubs" $(find android/stubs -name '*.java')
 aapt package -f -m -M android/AndroidManifest.xml -S android/res -I "$SDK" -J "$W/gen"     # R.java
 javac $J -bootclasspath "$SDK" -classpath "$W/stubs" -d "$W/classes" $(find android/src "$W/gen" -name '*.java')
-# the server and the choice of the screen are plain Java: test them right here
+# everything without a screen is plain Java: test them right here
 javac $J -classpath "$W/classes" -d "$W/test" android/test/*.java
 for t in BatteryServerTest ScreensTest; do java -cp "$W/classes:$W/test" io.github.drucewihlis.edgephone.$t; done
+# the route maths must give the same strings as server/: the expected ones come from the Python code itself
+python3 android/test/golden.py "$W/golden.json"
+for t in ProfileTest SurfaceTest; do java -cp "$W/classes:$W/test" io.github.drucewihlis.edgephone.$t "$W/golden.json"; done
+java -cp "$W/classes:$W/test" io.github.drucewihlis.edgephone.RouteStoreTest "$W"
 if command -v d8 >/dev/null; then
   d8 --min-api 31 --lib "$SDK" --output "$W" $(find "$W/classes" -name '*.class')
 else

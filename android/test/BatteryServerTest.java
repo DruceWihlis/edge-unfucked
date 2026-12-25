@@ -36,6 +36,8 @@ public final class BatteryServerTest {
             @Override public int percent() { return level; }
             @Override public boolean charging() { return plugged; }
             @Override public void asked(int p) { asks++; }
+            @Override public RouteStore.Reply routes(int limit) { return null; }
+            @Override public void tookRoutes(RouteStore.Reply reply) { }
         });
         String get = "GET /battery HTTP/1.1\r\nHost: 127.0.0.1\r\nUser-Agent: x\r\n\r\n";
         String r = send(get);
@@ -59,6 +61,8 @@ public final class BatteryServerTest {
         check(asks == 3, "asks counted: " + asks);
         srv.close();
         new BatteryServer(new BatteryServer.Source() {
+                @Override public RouteStore.Reply routes(int limit) { return null; }
+                @Override public void tookRoutes(RouteStore.Reply reply) { }
             @Override public int percent() { return 1; }
             @Override public boolean charging() { return false; }
             @Override public void asked(int p) { }

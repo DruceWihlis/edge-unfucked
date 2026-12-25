@@ -7,7 +7,7 @@ How it works: the Edge asks `http://127.0.0.1:27615/battery` through Garmin Conn
 apps on the phone itself can reach it. No internet, no account, nothing is sent anywhere.
 
 ## Set up (once)
-1. Download `Unfucked-Battery.apk` from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases) and open it on the phone
+1. Download `Unfucked.apk` from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases) and open it on the phone
    (Android asks to allow installing from this source).
 2. Open it, tap **Connect Edge** and say yes to Android's questions: Nearby devices, notifications, the Edge, running in the background.
 
