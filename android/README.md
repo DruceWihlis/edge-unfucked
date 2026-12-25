@@ -1,13 +1,19 @@
-# Unf*cked: Battery
+# Unf*cked (Android app)
 
-Small Android app (12+) for one job: it tells the [Daylight](../docs/features.md#phone-battery) screen on the Edge how full the phone is.
-The launcher shows it as "Unf*cked", with "99%" as the icon.
+Android app (12+) with two jobs: it keeps the routes for the [Route](../docs/features.md) screen (no QR, no account, no server) and tells the
+[Daylight](../docs/features.md#phone-battery) screen how full the phone is. The launcher shows it as "Unf*cked", with "99%" as the icon.
+How the parts fit together: [phone-app.md](../docs/phone-app.md).
+
+## Routes
+Open a GPX with the app, share it to the app, or tap **Add GPX**. Elevation and climbs are there at once, worked out on the phone. The road
+surface needs the internet once per route: the phone asks the public OpenStreetMap services itself (the coordinates of the route, nothing
+else) and tries again later when it is offline. The Edge fetches the routes by itself. They stay until you delete them.
 
 How it works: the Edge asks `http://127.0.0.1:27615/battery` through Garmin Connect; the app answers `{"v":1,"pct":64,"chg":0}`. Only
-apps on the phone itself can reach it. No internet, no account, nothing is sent anywhere.
+apps on the phone itself can reach it. The routes go the same way: `GET /v1/routes`, the reply of the [server](../server/README.md).
 
 ## Set up (once)
-1. Download `Unfucked.apk` from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases) and open it on the phone
+1. Download the `.apk` from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases) and open it on the phone
    (Android asks to allow installing from this source).
 2. Open it, tap **Connect Edge** and say yes to Android's questions: Nearby devices, notifications, the Edge, running in the background.
 
@@ -20,19 +26,19 @@ there is a silent notification. If you "Force stop" it in the settings, open it 
 ## Screens
 Pictures: [field guide](../docs/features.md#the-phone-app).
 
-Every screen is a headline, at most one small line and at most one button. Set up and nothing wrong: whether the Edge is connected.
-Otherwise one problem at a time with the button that fixes it (permission, Bluetooth off, no paired Edge, background not allowed).
+Set up and nothing wrong: the routes, and on top of them whether the Edge is connected (tap it for the battery, the diary and
+**Choose another Edge**). Every other screen is a headline, at most one small line and at most one button: one problem at a time with the button that fixes it (permission, Bluetooth off, no paired Edge, background not allowed).
 All texts are in `src/.../Screens.java`.
 
-**Hidden screen:** long press the headline. It has the diary (what woke the app, when the Edge asked) and **Choose another Edge**; Back
-returns. "BLOCKED by Android" in the diary means the app was not allowed to start from the background.
+**Diary:** what woke the app and when the Edge asked (also with a long press on a headline). "BLOCKED by Android" in the diary means the app was not allowed to start from the background.
 
 ## Build
-`tools/build_apk.sh` (the tools it can use are listed at its top). It also tests the server and the choice of the screen. The server test
+`tools/build_apk.sh` (the tools it can use are listed at its top). It also tests everything without a screen, and that the route maths
+gives the same strings as the Python code of the server. The server test
 needs port 27615 to be free. An update installs only if it is signed with the same key as the app on the phone.
 
 `python3 android/make_icon.py` (needs fonttools) rebuilds the icon: `res/drawable/icon_99.xml` and `app/icons/battery.svg`.
 The fonts and their licence (OFL) are copied from `app/fonts-src/` into the APK.
 
-Status: test version, works on a real phone with an Edge 1050 (December 2026). Its version number is the one of the release.
+Status: the battery works on a real phone with an Edge 1050 (December 2026); the routes are not tried on a real phone yet. Its version number is the one of the release.
 Only the APK for now, not in Google Play: [why, and how to ask for it](../docs/features.md#the-phone-app).

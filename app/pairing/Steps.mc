@@ -50,6 +50,11 @@ module Steps {
         return v == VIEW_ADD || v == VIEW_STEPS;
     }
 
+    // The one grey line of VIEW_ADD.
+    function addLine(app as Boolean) as String {
+        return app ? "Add the GPX in the phone app" : "Tap to add elevation & surface";
+    }
+
     function rowState(row as Number, cur as Number) as Number {
         if (row == cur) {
             return ROW_CUR;
@@ -65,6 +70,7 @@ module Steps {
     class StepCtx {
         var phone as Boolean = true;
         var paired as Boolean = false;
+        var app as Boolean = false;       // the routes come from the Android app (PhoneApp): no QR
         var code as Boolean = false;      // a fresh pairing code is known
         var failed as Boolean = false;    // the last server fetch failed
         var active as Boolean = false;    // a course is active on the Edge
@@ -96,11 +102,12 @@ module Steps {
         return (row == STEP_PHONE) ? "Phone" : ((row == STEP_MATCH) ? "Route" : "Elevation");
     }
 
-    // Grey text at the right end of the current row; empty on done and pending rows. Seven texts in all.
+    // Grey text at the right end of the current row; empty on done and pending rows. Seven texts in all, two more with the app.
     // Phone: "not connected". Route: "not selected" (no course), "waiting for GPS…", "loading…". Elevation (the QR pairs the Edge
     // and adds the GPX), first that applies: "no server" after a failed fetch; "waiting for GPX…" within 10 min of Done;
     // not paired: "tap for QR" with a fresh code, else "loading…"; paired: "loading…" until the server has answered, else
     // "tap for QR". A tap opens the QR screen whatever this says (Steps.tappable does not look at it).
+    // With the Android app there is no QR and no tap: "open the phone app" when it does not answer, else "add it in the app".
     function rightText(row as Number, st as Number, c as StepCtx) as String {
         if (st != ROW_CUR) {
             return "";
@@ -113,6 +120,9 @@ module Steps {
                 return "not selected";
             }
             return c.hasPos ? "loading…" : "waiting for GPS…";
+        }
+        if (c.app) {
+            return c.failed ? "open the phone app" : (c.asked ? "add it in the app" : "loading…");
         }
         if (c.failed) {
             return "no server";

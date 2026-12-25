@@ -12,9 +12,8 @@ Next:
 - README: Garmin vs Unf*cked comparison from a real ride.
 - Confirm on a real Edge 1050: the QR is asked only once per route, the off route curtain (draw speed, pause frame), Resume near the start.
 - Confirm on a real Edge 1050: the foreground poll (route arrives within ~10-20 s after the upload; log lines `fg-routes code=200`).
-- **Everything on the phone, without the QR.** The Android app grows into the full app: share a GPX to it, it works out elevation,
-  climbs and surface itself, and the Edge fetches the route from the phone the way it fetches the phone battery. No QR, no pairing, no
-  server. The server and the QR stay for iPhone and for riders without the app. First check: does a whole route fit through 127.0.0.1?
+- **Everything on the phone, without the QR** (branch `feature/phone-app`, [how it works](phone-app.md)). Written, not tried on a real
+  phone and Edge. First check: does the Route field get the routes through 127.0.0.1, in the foreground and in the background?
 - Smoother profile drawing on the 16-bit display.
 - Upload by route link instead of a GPX file.
 - **One effort screen: heart rate, power and stamina** (the power meter is on its way). Heart grows into it, so the number of

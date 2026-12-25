@@ -869,3 +869,32 @@ function testPairedSkipFlow(logger as Test.Logger) as Boolean {
     SetupFx.clean();
     return true;
 }
+
+(:test)
+function testPhoneApp(logger as Test.Logger) as Boolean {
+    Test.assertMessage(PhoneApp.ask(true, true, 9, 1), "routes in the app: always asked, also by the background");
+    Test.assertMessage(!PhoneApp.ask(false, true, 0, 0), "the background never looks for an unknown app");
+    Test.assertMessage(PhoneApp.ask(false, false, 2, 1), "the foreground looks for it");
+    Test.assertMessage(!PhoneApp.ask(false, false, 3, 7), "3 misses: not every time");
+    Test.assertMessage(PhoneApp.ask(false, false, 3, 12), "but every 6th");
+    var none = [] as Array<Dictionary>;
+    Test.assertMessage(PhoneApp.owns(200, {"v" => 1, "routes" => none, "app" => 1}), "an empty list of the app counts");
+    Test.assertMessage(!PhoneApp.owns(200, {"v" => 1, "routes" => none, "app" => 0}), "app only for the battery: the server");
+    Test.assertMessage(!PhoneApp.owns(200, {"v" => 1}), "an older app or another answer");
+    Test.assertMessage(!PhoneApp.owns(404, null), "404 of an older app");
+    Test.assertMessage(!PhoneApp.owns(-300, null), "no app");
+    // what the rider reads
+    var c = new Steps.StepCtx();
+    c.active = true;
+    c.edge = true;
+    c.paired = true;
+    c.app = true;
+    Test.assertEqualMessage(Steps.rightText(Steps.STEP_ROUTES, Steps.ROW_CUR, c), "loading…", "app not asked yet");
+    c.asked = true;
+    Test.assertEqualMessage(Steps.rightText(Steps.STEP_ROUTES, Steps.ROW_CUR, c), "add it in the app", "no such route in the app");
+    c.failed = true;
+    Test.assertEqualMessage(Steps.rightText(Steps.STEP_ROUTES, Steps.ROW_CUR, c), "open the phone app", "the app does not answer");
+    Test.assertEqualMessage(Steps.addLine(true), "Add the GPX in the phone app", "the line, with the app");
+    Test.assertEqualMessage(Steps.addLine(false), "Tap to add elevation & surface", "the line, without");
+    return true;
+}

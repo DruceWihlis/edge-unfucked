@@ -3,13 +3,14 @@ import Toybox.Lang;
 import Toybox.Time;
 
 // State of the setup / pairing flow in the foreground (Route field). Pure data + Storage; the drawing is in the device
-// folder. Storage keys: `dev` (device token, String), `su` ({"c" code, "s" site, "q" qr, "p" paired 0/1, "at" epoch s of the reply}, last server
+// folder. Storage keys: `dev` (device token, String), `su` ({"c" code, "s" site, "q" qr, "p" paired 0/1, "at" epoch s of the reply, "app" 1 = from the Android app}, last server
 // reply), and three epoch-second times of what the rider did with the screen, the latest one wins and starts the 1 h
 // window: `skip` (SKIP), `done` (DONE) and `seen` (a code was on screen for 5 s, or the screen was reopened by a tap).
 // `skip` is what earlier versions stored. The token and the code are never logged.
 class SetupModel {
     var urlSet as Boolean = false;
     var paired as Boolean = false;
+    var app as Boolean = false;         // the routes come from the Android app: no QR, nothing to open with a tap
     var skipAt as Number or Null = null;
     var doneAt as Number or Null = null;
     var seenAt as Number or Null = null;
@@ -84,9 +85,11 @@ class SetupModel {
             a = (a instanceof Number) ? a : null;
             replied = replied || (_loaded && a != at);
             at = a;
+            app = SetupLogic.truthy(su["app"]);
             apply(su["c"], su["s"], su["q"], su["p"]);
         } else {
             at = null;
+            app = false;
             apply(null, null, null, null);   // no reply stored (first run, 401, reset): no code, not paired
         }
         _loaded = true;

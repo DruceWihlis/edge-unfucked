@@ -130,6 +130,8 @@ class RouteApp extends Application.AppBase {
     (:nodemo) private var _lastAt as Number or Null = null;     // ms the last request started
     (:nodemo) private var _fails as Number = 0;
     (:nodemo) private var _polling as Boolean = false;
+    (:nodemo) private var _phoneMiss as Number = 0;             // tries in a row in which no Android app answered (PhoneApp.ask)
+    (:nodemo) private var _fetchN as Number = 0;
 
     (:nodemo)
     function pollTick(wanted as Boolean) as Void {
@@ -140,13 +142,19 @@ class RouteApp extends Application.AppBase {
         }
         _lastAt = ms;
         _flightAt = ms;
-        new RouteFetcher(method(:onFgResult), "fg").start();   // the pending callback keeps the fetcher alive
+        var ask = PhoneApp.ask(PhoneApp.stored(), false, _phoneMiss, _fetchN);
+        _fetchN += 1;
+        new RouteFetcher(method(:onFgResult), "fg").start(ask);   // the pending callback keeps the fetcher alive
     }
 
     (:nodemo)
     function onFgResult(data as Dictionary) as Void {
         _flightAt = null;
         _fails = FgPoll.failsAfter(_fails, data["t"] as Object or Null);
+        var miss = data["miss"];
+        if (miss instanceof Number) {
+            _phoneMiss = (miss == 0) ? 0 : _phoneMiss + 1;
+        }
         onBackgroundData(data as Application.PersistableType);
     }
 
@@ -234,7 +242,11 @@ class RouteApp extends Application.AppBase {
             }
             Storage.setValue("routes", keep);
             Storage.setValue("net", {"at" => now, "n" => keep.size()});
-            Storage.setValue("su", {"c" => data["code"], "s" => data["site"], "q" => data["qr"], "p" => data["paired"], "at" => now});
+            Storage.setValue("su", {"c" => data["code"], "s" => data["site"], "q" => data["qr"], "p" => data["paired"], "at" => now,
+                                    "app" => SetupLogic.truthy(data["app"]) ? 1 : 0});
+            if (SetupLogic.truthy(data["app"])) {
+                Storage.setValue("app", 1);   // from now on only the app is asked (PhoneApp)
+            }
             if (Background.getTemporalEventRegisteredTime() == null) {   // (the foreground poll must not push a pending event back)
                 Background.registerForTemporalEvent(new Time.Duration(SetupLogic.FETCH_S));   // periodic from now on
             }
@@ -292,7 +304,7 @@ class RouteServiceDelegate extends System.ServiceDelegate {
             Background.exit({"t" => "idle"});
             return;
         }
-        new RouteFetcher(method(:onResult), "bg").start();   // the pending callback keeps the fetcher alive
+        new RouteFetcher(method(:onResult), "bg").start(PhoneApp.ask(PhoneApp.stored(), true, 0, 0));   // the pending callback keeps the fetcher alive
     }
 
     function onResult(data as Dictionary) as Void {

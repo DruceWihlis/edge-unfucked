@@ -297,7 +297,7 @@ class RouteView extends EpField {
         var now = Time.now().value();
         var lay = SetupLogic.buttons(_su.state());   // which buttons the setup screen has
         var v = noMatchView(now);
-        var a = SetupLogic.tapAction(_su.show(), _su.urlSet && v >= 0 && Steps.tappable(v, _su.paired), x, y,
+        var a = SetupLogic.tapAction(_su.show(), _su.urlSet && !_su.app && v >= 0 && Steps.tappable(v, _su.paired), x, y,
                                      SetupScreen.skipRect(lay), SetupScreen.doneRect(lay), RouteLayout.profileRect());
         if (a == SetupLogic.TAP_NONE) {
             return false;
@@ -549,6 +549,7 @@ class RouteView extends EpField {
         var c = new Steps.StepCtx();
         c.phone = _listPhone;
         c.paired = _su.paired;
+        c.app = _su.app;
         c.code = _su.hasCode();
         c.failed = _su.failed && _su.phone;
         c.active = _active;
@@ -918,7 +919,7 @@ class RouteView extends EpField {
             return;
         }
         if (v == Steps.VIEW_ADD) {   // the one thing shown: a grey tap line, the same words wherever a tap opens the QR
-            Gfx.text(dc, 240, mid + 11, _fLbl, "Tap to add elevation & surface", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, 240, mid + 11, _fLbl, Steps.addLine(_su.app), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 

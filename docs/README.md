@@ -10,13 +10,14 @@
 | [platform-notes.md](platform-notes.md) | Connect IQ / Edge 1050 facts we rely on |
 | [findings.md](findings.md) | Surprises found while building (API limits, device behaviour) |
 | [roadmap.md](roadmap.md) | What is done and what comes next |
+| [phone-app.md](phone-app.md) | Routes on the phone: how the Android app and the Route field work together |
 | [compare.md](compare.md) | Garmin vs Unf*cked, screen by screen (draft, waits for a ride) |
 | [research/](research/) | Background research behind a feature (climbs, surface) |
 | [release-notes/](release-notes/) | One file per version, `<version>.md` |
 | [mockups/](mockups/) | Design explorations, one folder per version they went into (`mockups/0.7.0/`) |
 | [images/](images/) | Pictures used by the README and the field guide only |
 
-Phone app: [../android/README.md](../android/README.md) (phone battery for Daylight).
+Phone app: [../android/README.md](../android/README.md) (routes and phone battery).
 
 Server: [../server/README.md](../server/README.md) (API, climbs format, surface, pairing, deploy).
 
