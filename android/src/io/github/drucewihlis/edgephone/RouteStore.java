@@ -307,10 +307,8 @@ final class RouteStore {
 
     /** What the route is called: the name inside the GPX, else the name of the file. */
     static String nameOf(String inside, String file) {
-        if (inside != null && inside.trim().length() > 0) {
-            return inside;
-        }
-        return file == null ? null : file.replaceAll("(?i)\\.(gpx|xml)$", "");
+        String s = inside != null && inside.trim().length() > 0 ? inside.trim() : file;
+        return s == null ? null : s.replaceAll("(?i)\\.(gpx|xml)$", "");
     }
 
     private static int utf8(String s) {

@@ -65,9 +65,10 @@ public final class MainActivity extends Activity {
     private String trouble, troubleLine;     // what was wrong with that GPX
     private RouteStore.Route deleted;        // for Undo
     private long deletedAt;
-    private int homeScroll;
+    private Uri next;                // another GPX that came while one was being read
     private ScrollView scroll;
-    private boolean home;            // the list is on the screen
+    private String page = "";        // which page is on the screen, and how far it is scrolled; the list keeps its place when you come back
+    private int pageScroll, homeScroll;
     private String choosing;         // address of the Edge in the system dialog
     private String choosingName;
     private Screens.Screen shown;
@@ -126,13 +127,17 @@ public final class MainActivity extends Activity {
     }
 
     private void read(final Uri uri) {
-        if (uri == null || reading) {
+        if (uri == null) {
+            return;
+        }
+        if (reading) {
+            next = uri;
             return;
         }
         reading = true;
         trouble = null;
         openId = null;
-        diary = edgePage = false;
+        diary = edgePage = problemPage = picking = false;
         new Thread("gpx") {
             @Override
             public void run() {
@@ -168,6 +173,9 @@ public final class MainActivity extends Activity {
                         troubleLine = small;
                         homeScroll = 0;
                         if (!isDestroyed()) {
+                            Uri more = next;
+                            next = null;
+                            read(more);
                             refresh();
                         }
                     }
@@ -495,8 +503,9 @@ public final class MainActivity extends Activity {
     /** Shows what fits the state now. Also goes on with the chain when the user has just fixed what stopped it. */
     private void refresh() {
         Screens.Screen screen = Screens.pick(state());
-        if (home && scroll != null) {
-            homeScroll = scroll.getScrollY();
+        if (scroll != null) {
+            pageScroll = scroll.getScrollY();
+            homeScroll = page.equals("home") ? pageScroll : homeScroll;
         }
         if (reading) {
             single(Screens.READING, null, null, null);
@@ -626,7 +635,9 @@ public final class MainActivity extends Activity {
             return false;
         }
         drawn = key;
-        home = false;
+        String now = key.substring(0, Math.max(0, key.indexOf('|')));
+        pageScroll = now.equals("home") ? homeScroll : now.equals(page) ? pageScroll : 0;
+        page = now;
         return true;
     }
 
@@ -713,15 +724,6 @@ public final class MainActivity extends Activity {
                 pickFile();
             }
         }));
-        home = true;
-        final ScrollView s = scroll;
-        final int y = homeScroll;
-        s.post(new Runnable() {
-            @Override
-            public void run() {
-                s.scrollTo(0, y);
-            }
-        });
     }
 
     private static String numbers(RouteStore.Route r) {
@@ -771,7 +773,7 @@ public final class MainActivity extends Activity {
 
     private void drawRoute(final RouteStore.Route r) {
         boolean fits = Routes.store(this).fits(r.id, Routes.now());
-        if (!fresh("route|" + r.id + r.name + r.surface + r.taken + fits)) {
+        if (!fresh("route-" + r.id + "|" + r.name + r.surface + r.taken + fits)) {
             return;
         }
         LinearLayout box = column();
@@ -824,6 +826,7 @@ public final class MainActivity extends Activity {
             public void onClick(View v) {
                 try {
                     Routes.store(MainActivity.this).toFront(r.id, Routes.now());
+                    homeScroll = 0;
                 } catch (IOException e) {
                     trouble = Screens.NOT_SAVED;
                     troubleLine = Screens.NOT_SAVED_LINE;
@@ -1065,6 +1068,16 @@ public final class MainActivity extends Activity {
         root.setBackgroundColor(Color.BLACK);
         root.addView(all);
         setContentView(root);
+        final ScrollView view = s;
+        final int y = pageScroll;
+        if (y > 0) {
+            s.post(new Runnable() {
+                @Override
+                public void run() {
+                    view.scrollTo(0, y);
+                }
+            });
+        }
         root.requestApplyInsets();
     }
 
