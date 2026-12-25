@@ -42,7 +42,7 @@ import java.util.Set;
 /**
  * One tap on "Connect Edge" runs the whole setup (permissions, the Edge, Android's companion dialog, background). After that it is the list
  * of routes: a GPX opened with, shared to or picked in the app goes to the Edge by itself. If something breaks, it shows that one problem
- * and one button; a rider with routes sees the problem as the line on top of them. The line on top opens the Edge screen (battery, diary).
+ * and one button; a rider with routes sees the problem as the line on top of them. The line on top opens the Edge screen (diary, another Edge).
  */
 public final class MainActivity extends Activity {
     private static final String BT = "android.permission.BLUETOOTH_CONNECT";
@@ -59,7 +59,7 @@ public final class MainActivity extends Activity {
     private boolean associating;     // waiting for Android's companion dialog
     private boolean allowTapped;
     private String openId;           // the route on the screen
-    private boolean edgePage;        // battery, diary, another Edge
+    private boolean edgePage;        // diary, another Edge
     private boolean problemPage;     // the line on top of the routes was tapped
     private boolean reading;         // a GPX is being read
     private String trouble, troubleLine;     // what was wrong with that GPX
@@ -660,9 +660,8 @@ public final class MainActivity extends Activity {
     private void drawHome(final String problem) {
         List<RouteStore.Route> routes = Routes.store(this).list();
         String line = problem != null ? problem : connection();
-        int percent = EdgeService.percent(this);
         boolean undo = undo();
-        StringBuilder key = new StringBuilder("home|" + line + "|" + percent + "|" + undo);
+        StringBuilder key = new StringBuilder("home|" + line + "|" + undo);
         for (RouteStore.Route r : routes) {
             key.append('|').append(r.id).append(r.name);
         }
@@ -677,13 +676,8 @@ public final class MainActivity extends Activity {
         boolean here = problem == null && !line.endsWith("\u2026");
         top.addView(dot(problem != null ? ORANGE : here ? GREEN : 0xff5a5a5a), new LinearLayout.LayoutParams(dp(10), dp(10)));
         TextView l = label(line, text, 15, problem != null ? ORANGE : GREY);
-        l.setPadding(dp(10), 0, dp(10), 0);
+        l.setPadding(dp(10), 0, 0, 0);
         top.addView(l, new LinearLayout.LayoutParams(0, -2, 1));
-        if (percent >= 0) {
-            TextView battery = label(percent + "%", text, 15, Color.WHITE);
-            battery.setContentDescription("Phone battery " + percent + "%");
-            top.addView(battery);
-        }
         top.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -826,7 +820,6 @@ public final class MainActivity extends Activity {
             public void onClick(View v) {
                 try {
                     Routes.store(MainActivity.this).toFront(r.id, Routes.now());
-                    homeScroll = 0;
                 } catch (IOException e) {
                     trouble = Screens.NOT_SAVED;
                     troubleLine = Screens.NOT_SAVED_LINE;
@@ -902,25 +895,14 @@ public final class MainActivity extends Activity {
     private void drawEdge() {
         SharedPreferences p = Store.prefs(this);
         String line = connection(), asked = Screens.ago(p.getLong("asked", 0), System.currentTimeMillis());
-        int percent = EdgeService.percent(this);
-        if (!fresh("edge|" + line + asked + percent)) {
+        if (!fresh("edge|" + line + asked)) {
             return;
         }
         LinearLayout box = column();
         box.addView(back(Screens.ROUTES), at(SIDE, 0));
         box.addView(label(p.getString("name", Screens.EDGE), headline, 42, Color.WHITE), at(SIDE, 0));
         box.addView(label(line, text, 17, GREY), at(SIDE, 4));
-        box.addView(label(percent >= 0 ? percent + "%" : "--", headline, 100, Color.WHITE), at(SIDE, 12));
-        LinearLayout bar = row();
-        bar.setBackgroundColor(LINE);
-        View full = new View(this);
-        full.setBackgroundColor(Color.WHITE);
-        bar.addView(full, new LinearLayout.LayoutParams(0, -1, Math.max(0, percent)));
-        bar.addView(new View(this), new LinearLayout.LayoutParams(0, -1, 100 - Math.max(0, percent)));
-        LinearLayout.LayoutParams b = at(SIDE, 4);
-        b.height = dp(18);
-        box.addView(bar, b);
-        box.addView(label("Phone battery. " + asked, text, 16, GREY), at(SIDE, 8));
+        box.addView(label(asked, text, 17, GREY), at(SIDE, 4));
         link(box, Screens.DIARY, 34, new View.OnClickListener() {
             @Override
             public void onClick(View v) {

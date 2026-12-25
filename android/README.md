@@ -5,7 +5,8 @@ Android app (12+) with two jobs: it keeps the routes for the [Route](../docs/fea
 How the parts fit together: [phone-app.md](../docs/phone-app.md).
 
 ## Routes
-Open a GPX with the app, share it to the app, or tap **Add GPX**. Elevation and climbs are there at once, worked out on the phone. The road
+Any GPX track or route with elevation: Komoot, Strava, Garmin Connect, a file from a friend. Open it with the app, share it to the app, or
+tap **Add GPX**. The last added is on top. Elevation and climbs are there at once, worked out on the phone. The road
 surface needs the internet once per route: the phone asks the public OpenStreetMap services itself (the coordinates of the route, nothing
 else) and tries again later when it is offline. The Edge fetches the routes by itself. They stay until you delete them.
 
@@ -26,7 +27,7 @@ there is a silent notification. If you "Force stop" it in the settings, open it 
 ## Screens
 Pictures: [field guide](../docs/features.md#the-phone-app).
 
-Set up and nothing wrong: the routes, and on top of them whether the Edge is connected (tap it for the battery, the diary and
+Set up and nothing wrong: the routes, and on top of them whether the Edge is connected (tap it for the diary and
 **Choose another Edge**). Every other screen is a headline, at most one small line and at most one button: one problem at a time with the button that fixes it (permission, Bluetooth off, no paired Edge, background not allowed).
 All texts are in `src/.../Screens.java`.
 

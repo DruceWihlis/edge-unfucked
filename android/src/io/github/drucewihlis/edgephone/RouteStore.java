@@ -27,7 +27,8 @@ final class RouteStore {
         String id, name, p, e, t, c, s;
         String surface = PENDING;      // PENDING, OK or FAILED
         int len, asc, hi, lo;
-        long changed;                  // epoch s: the newest go to the Edge first
+        long changed;                  // epoch s: the newest go to the Edge first ("Put it on my Edge" makes it new)
+        long added;                    // epoch s: the order of the list, the last added on top
         long surfaceAt;                // epoch s of the last try to look up the surface
         boolean taken;                 // the Edge has fetched it as it is now
         Surface.Prep prep;             // what the surface is looked up from; null once it is there
@@ -87,8 +88,10 @@ final class RouteStore {
         r.t = p.t;
         r.c = p.c;
         r.prep = Surface.prepare(pts);
-        r.changed = now;
+        r.added = r.changed = now;
         for (Route old : list()) {
+            r.added = Math.max(r.added, old.added + 1);        // on top, whatever the clock says
+            r.changed = Math.max(r.changed, old.changed + 1);
             if (old.len == r.len && old.t.equals(r.t) && old.e.equals(r.e)) {
                 r.id = old.id;
                 if (OK.equals(old.surface)) {
@@ -144,8 +147,11 @@ final class RouteStore {
     synchronized void toFront(String id, long now) throws IOException {
         Route r = get(id);
         if (r != null) {
-            List<Route> l = list();
-            r.changed = Math.max(now, l.get(0).changed + 1);
+            long last = now;
+            for (Route other : list()) {
+                last = Math.max(last, other.changed + 1);
+            }
+            r.changed = last;
             r.taken = false;
             put(r);
         }
@@ -198,7 +204,14 @@ final class RouteStore {
     synchronized Reply reply(int limit, boolean used, long now) {
         Reply out = new Reply();
         List<Map<String, Object>> items = new ArrayList<Map<String, Object>>();
-        for (Route r : list()) {
+        List<Route> newest = list();
+        Collections.sort(newest, new Comparator<Route>() {
+            @Override
+            public int compare(Route a, Route b) {
+                return Long.compare(b.changed, a.changed);
+            }
+        });
+        for (Route r : newest) {
             if (items.size() >= Math.min(limit, LIMIT)) {
                 break;
             }
@@ -331,7 +344,7 @@ final class RouteStore {
         Collections.sort(all, new Comparator<Route>() {
             @Override
             public int compare(Route a, Route b) {
-                return a.changed != b.changed ? (a.changed > b.changed ? -1 : 1) : b.id.compareTo(a.id);
+                return a.added != b.added ? Long.compare(b.added, a.added) : b.id.compareTo(a.id);
             }
         });
     }
@@ -366,6 +379,7 @@ final class RouteStore {
         m.put("surface", r.surface);
         m.put("surfaceAt", r.surfaceAt);
         m.put("changed", r.changed);
+        m.put("added", r.added);
         m.put("taken", r.taken);
         if (r.prep != null) {
             List<Object> prep = new ArrayList<Object>();     // lat, lon, distance, lat, lon, distance ...
@@ -396,6 +410,7 @@ final class RouteStore {
         r.surface = (String) m.get("surface");
         r.surfaceAt = num(m, "surfaceAt").longValue();
         r.changed = num(m, "changed").longValue();
+        r.added = m.get("added") != null ? num(m, "added").longValue() : r.changed;
         r.taken = Boolean.TRUE.equals(m.get("taken"));
         if (r.id == null || r.name == null || r.p == null || r.e == null || r.t == null || r.c == null || r.surface == null) {
             throw new IllegalArgumentException("not a route");

@@ -28,7 +28,7 @@ final class Screens {
     static final String BACKGROUND = "Android may stop me mid ride.";
     static final String LET_ME_RUN = "Let me run";
     static final String EMPTY = "No routes\nyet.";
-    static final String EMPTY_LINE = "In Komoot, download the GPX and open it with Unf*cked. Or pick it here.";
+    static final String EMPTY_LINE = "Komoot, Strava, Garmin or any other GPX file. Open it with Unf*cked or pick it here.";
     static final String ADD = "Add GPX";
     static final String READING = "Reading the route\u2026";
     static final String ROUTES = "Routes";
@@ -44,7 +44,7 @@ final class Screens {
     static final String NOT_A_ROUTE = "That's not\na route.";
     static final String NOT_A_ROUTE_LINE = "I need a GPX file, 5 MB at most.";
     static final String NO_ELEVATION = "No elevation\nin this GPX.";
-    static final String NO_ELEVATION_LINE = "Export it from Komoot, it adds the heights.";
+    static final String NO_ELEVATION_LINE = "Export it again with elevation, or from another app.";
     static final String NOT_SAVED = "I couldn't\nsave it.";
     static final String NOT_SAVED_LINE = "Is the phone full?";
     static final String PICK_ANOTHER = "Pick another";

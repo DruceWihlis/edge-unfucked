@@ -80,12 +80,16 @@ public final class RouteStoreTest {
         check(first(r).get("name").equals("Loop 9") && first(r).containsKey("c"), "the newest first and complete");
         check(s.list().size() == 10 && !s.fits(demo.id, t) && s.fits(r.routes.get(0).id, t), "the old one stays on the phone only");
         s.toFront(demo.id, t);
-        check(s.fits(demo.id, t) && s.list().get(0).id.equals(demo.id), "to the front: it goes to the Edge again");
+        check(s.fits(demo.id, t) && first(s.reply(8, true, t)).get("id").equals(demo.id), "to the front: it goes to the Edge again");
+        check(s.list().get(9).id.equals(demo.id), "but the list stays in the order of adding");
+        RouteStore.Route late = s.add(gpx("flat_70km"), "Late", t - 5000);
+        check(s.list().get(0) == late && first(s.reply(8, true, t)).get("name").equals("Late"), "just added: on top, even with a wrong clock");
+        s.delete(late.id);
 
         RouteStore.Route gone = s.delete(demo.id);
         check(s.get(demo.id) == null && new RouteStore(dir).list().size() == 9, "deleted");
         s.put(gone);
-        check(new RouteStore(dir).list().get(0).id.equals(demo.id), "undo");
+        check(new RouteStore(dir).list().get(9).id.equals(demo.id), "undo: back in its place");
         FileOutputStream bad = new FileOutputStream(new File(dir, "zz.json"));
         bad.write("{\"id\":\"zz\"".getBytes("US-ASCII"));
         bad.close();
