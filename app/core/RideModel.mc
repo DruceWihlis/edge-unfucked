@@ -68,7 +68,7 @@ class RideModel {
     var wTemp as Number or Null = null;   // deg C now
     var wLo as Number or Null = null;     // today's low / high
     var wHi as Number or Null = null;
-    var wRain as Number or Null = null;   // % chance, highest in the next 3 h
+    var rain as RainData or Null = null;  // hourly rain of today and tomorrow (Rain)
     var wKind as Number = -1;             // Wx.SUN .. Wx.SNOW, -1 = none
     var wWind as Float or Null = null;    // wind speed, m/s
     var wFrom as Number or Null = null;   // direction the wind comes from, deg (true north)

@@ -292,6 +292,16 @@ class RouteView extends EpField {
     function onTapAt(x as Number, y as Number) as Boolean {
         var t = System.getTimer();
         var act = !_lock.blocked(t);
+        var rain = rainZone(x, y);
+        if (rain || _rainOpen) {   // while RAIN is open nothing under it can be tapped
+            if (rain && act) {
+                toggleRain();
+                _surfOpen = false;   // never both
+                _lock.arm(t);
+                WatchUi.requestUpdate();
+            }
+            return rain;
+        }
         if (surfaceTap(x, y, act) || (!_surfOpen && climbsTap(x, y, act))) {
             if (act) {
                 _lock.arm(t);
@@ -332,6 +342,13 @@ class RouteView extends EpField {
         if (ms >= 0) {
             System.println("TAP->DRAW " + ms.format("%d"));
         }
+    }
+
+    // A climb screen that opens by itself closes RAIN, as it closes SURFACE (no tap can change the screen while RAIN is up).
+    protected function rainKeeps() as Boolean {
+        var was = _nav.mode();
+        var mode = _nav.resolve(climbs(), _m.routePos, _m.preStart, _m.offRoute());
+        return mode != ClimbNav.CLIMB || was == ClimbNav.CLIMB;
     }
 
     // The climbs of the matched route when there is at least one, else null (no tab bar, no climbs screens).

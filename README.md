@@ -160,6 +160,9 @@ only its own routes.
 route (no name, no account, no device id) to the public [FOSSGIS Valhalla](https://valhalla.openstreetmap.de/) service and,
 as a fallback, to [Overpass](https://overpass-api.de/) (OpenStreetMap data). The page on the site says so too.
 
+**Rain forecast:** the Edge sends its approximate position (about 1 km) through your phone to Open-Meteo.
+Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
+
 ## Supported devices
 
 Garmin Edge 1050. Other models: not yet, but the code is ready for it: logic is shared, every model gets its own folder with screens and layout.

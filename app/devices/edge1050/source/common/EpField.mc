@@ -22,12 +22,16 @@ class EpField extends WatchUi.DataField {
     private var _fontsLoaded as Boolean = false;
     private var _windSrc as String = "";
     private var _tick as Number = 0;
-    private const X_DROP = 0;     // status row positions (rowX)
-    private const X_SPEED = 1;
-    private const X_ARROW = 2;
-    private const X_RANGE = 3;
-    private const X_TEMP = 4;
-    private const X_LEFT = 5;
+    protected var _rainOpen as Boolean = false;                  // the RAIN screen shows instead of the field's own
+    private var _fBigRain as Graphics.FontType or Null = null;   // its headline, loaded only while it shows
+    private var _full as Boolean = false;                        // full-size field: the status row can be tapped
+    (:nodemo) private var _rain as RainClient or Null = null;
+    private const X_SPEED = 0;    // status row positions (rowX)
+    private const X_ARROW = 1;
+    private const X_RANGE = 2;
+    private const X_TEMP = 3;
+    private const X_LEFT = 4;
+    private const BLOCK_GAP = 17;  // wind -> rain corner
     private const ROW_GAP = 16;   // least distance between the clock and the row
     private var _placeIsFallback as Boolean = false;  // sun place comes from Storage, a real fix is still awaited
 
@@ -35,6 +39,7 @@ class EpField extends WatchUi.DataField {
         DataField.initialize();
         _m.nowHours = clockHours();   // a frame before the first compute() shows the real clock, not the model's 12:00
         demoInit();
+        rainInit();
         if (_m.wTemp == null) {
             Wx.restore(_m);   // demo builds already have their demo weather
         }
@@ -94,6 +99,7 @@ class EpField extends WatchUi.DataField {
             }
         }
         _m.windHeading(info.currentHeading, info.currentSpeed, System.getTimer());
+        rainTick(info);
         _tick++;
         return null;
     }
@@ -171,6 +177,7 @@ class EpField extends WatchUi.DataField {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var small = demoSmall() || w < 470 || h < 790;
+        _full = !small;
         dc.setColor(Gfx.FG, Gfx.BG);
         dc.clear();
         if (demoSmall()) {
@@ -187,10 +194,17 @@ class EpField extends WatchUi.DataField {
             _fontsLoaded = true;
         }
         demoPost();
+        if (_rainOpen && (overlayShown() || !rainKeeps())) {
+            closeRain();
+        }
         if (!overlayShown() && _m.offRoute()) {
             Gfx.offCurtain(dc);
         }
-        drawScreen(dc);
+        if (_rainOpen) {
+            drawRain(dc);
+        } else {
+            drawScreen(dc);
+        }
         if (!overlayShown()) {
             drawStatus(dc);
             if (_m.offRoute()) {
@@ -200,21 +214,87 @@ class EpField extends WatchUi.DataField {
         afterDraw();
     }
 
+    // Override: false = something more urgent has come up, the RAIN screen closes.
+    protected function rainKeeps() as Boolean {
+        return true;
+    }
+
+    // Is (x, y) our tap zone for the RAIN screen: BACK while it is open, else the status row.
+    protected function rainZone(x as Number, y as Number) as Boolean {
+        if (!_full || overlayShown()) {
+            return false;
+        }
+        return _rainOpen ? RouteLayout.surfBackHit(x, y) : RainLayout.statusHit(x, y);
+    }
+
+    protected function toggleRain() as Void {
+        if (_rainOpen) {
+            closeRain();
+        } else {
+            _rainOpen = true;
+        }
+    }
+
+    private function closeRain() as Void {
+        _rainOpen = false;
+        _fBigRain = null;   // the graphics pool entry is freed
+    }
+
+    // Tap at (x, y). true = handled; everything else stays with Garmin (rule 32). Route overrides it.
+    function onTapAt(x as Number, y as Number) as Boolean {
+        if (!rainZone(x, y)) {
+            return false;
+        }
+        toggleRain();
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    private function drawRain(dc as Dc) as Void {
+        var f = _fBigRain;
+        if (f == null) {
+            f = WatchUi.loadResource(Rez.Fonts.b40r) as Graphics.FontType;
+            _fBigRain = f;
+        }
+        RainScreen.draw(dc, _m.rain, _m.nowHours, _fLbl, _fSub, _fRange, f);
+    }
+
+    (:nodemo)
+    private function rainInit() as Void {
+        _rain = new RainClient(_m);
+    }
+
+    (:nodemo)
+    private function rainTick(info as Activity.Info) as Void {
+        var r = _rain;
+        if (r != null) {
+            r.tick(info);
+        }
+    }
+
+    (:demo)
+    private function rainInit() as Void {
+        var d = _demo;
+        if (d != null) {
+            _m.rain = d.rain(Time.today().value());
+            _rainOpen = d.rainOpen;
+        }
+    }
+
+    (:demo)
+    private function rainTick(info as Activity.Info) as Void {}   // demo builds never talk to the network
+
     // Override: called at the end of every full-size draw (the Route field closes its tap lock here).
     protected function afterDraw() as Void {
     }
 
     // Bottom status row: clock left (white = now); right, built right to left from SAFE_R as in the mockup:
-    // icon + temperature now (white) / low-high (grey) / wind arrow + km/h (white) / drop + rain % (blue).
+    // icon + temperature now (white) / low-high (grey) / wind arrow + km/h (white) / today's rain, 24 small bars.
     // Too close to the clock: low and high become a small column (high above low). Nothing is ever dropped.
     private function drawStatus(dc as Dc) as Void {
         var y = Gfx.CLOCK_BASE;
         Gfx.text(dc, Gfx.SAFE_L, y, _fClock, Fmt.hm(_m.nowHours), Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
         var t = _m.wTemp;
-        if (t == null) {
-            Gfx.text(dc, Gfx.SAFE_R, y, _fClock, "--°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
-            return;
-        }
         var stack = false;
         var px = rowX(dc, stack);
         if (px[X_LEFT] - (Gfx.SAFE_L + Gfx.textW(dc, "00:00", _fClock)) < ROW_GAP) {
@@ -222,10 +302,9 @@ class EpField extends WatchUi.DataField {
             px = rowX(dc, stack);
         }
         var f = _fClock;
-        var r = _m.wRain;
-        if (r != null) {
-            Gfx.text(dc, Gfx.SAFE_R, y, f, r.format("%d") + "%", Gfx.RAIN_TXT, Graphics.TEXT_JUSTIFY_RIGHT);
-            WxIcons.drop(dc, px[X_DROP], y - 25);
+        var r = _m.rain;
+        if (r != null && Rain.hasToday(r)) {
+            RainScreen.corner(dc, r, _m.nowHours);
         }
         var w = _m.wWind;
         if (w != null) {
@@ -245,7 +324,7 @@ class EpField extends WatchUi.DataField {
                 Gfx.text(dc, px[X_RANGE], y, _fRange, rangeText(lo, hi), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             }
         }
-        Gfx.text(dc, px[X_TEMP], y, f, t.format("%d") + "°", Gfx.FG, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, px[X_TEMP], y, f, tempText(t), (t != null) ? Gfx.FG : Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         if (_m.wKind >= 0) {
             WxIcons.icon(dc, _m.wKind, px[X_LEFT], y - 27);
         }
@@ -254,11 +333,9 @@ class EpField extends WatchUi.DataField {
     // x positions of the status row (indices X_*): right edges of texts, left edges of icons; X_LEFT = left end of the row.
     private function rowX(dc as Dc, stack as Boolean) as Array<Number> {
         var x = Gfx.SAFE_R;
-        var px = [0, 0, 0, 0, 0, 0, 0] as Array<Number>;
-        var r = _m.wRain;
-        if (r != null) {
-            px[X_DROP] = x - Gfx.textW(dc, r.format("%d") + "%", _fClock) - 26;
-            x = px[X_DROP] - 12;
+        var px = [0, 0, 0, 0, 0] as Array<Number>;
+        if (Rain.hasToday(_m.rain)) {
+            x -= RainLayout.CORNER_W + BLOCK_GAP;
         }
         var w = _m.wWind;
         if (w != null) {
@@ -272,11 +349,14 @@ class EpField extends WatchUi.DataField {
             px[X_RANGE] = x;
             x -= (stack ? colW(dc, lo, hi) : Gfx.textW(dc, rangeText(lo, hi), _fRange)) + 8;
         }
-        var t = _m.wTemp;
         px[X_TEMP] = x;
-        x -= Gfx.textW(dc, (t != null ? t : 0).format("%d") + "°", _fClock);
+        x -= Gfx.textW(dc, tempText(_m.wTemp), _fClock);
         px[X_LEFT] = (_m.wKind >= 0) ? x - 34 : x;
         return px;
+    }
+
+    private function tempText(t as Number or Null) as String {
+        return (t != null) ? t.format("%d") + "°" : "--°";
     }
 
     private function windText(w as Float) as String {
@@ -305,7 +385,6 @@ class EpField extends WatchUi.DataField {
         _m.wTemp = 12;   // demo weather
         _m.wLo = 8;
         _m.wHi = 15;
-        _m.wRain = 40;
         _m.wKind = Wx.RAIN;
         _m.loadRoute(WatchUi.loadResource(Rez.Strings.RouteProfile) as String,
                      WatchUi.loadResource(Rez.Strings.RouteElevation) as String, null, null);

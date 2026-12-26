@@ -74,15 +74,26 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     changes the vertical spacing.
 12. **Clock on every screen, same place:** bottom centre just above the safe line (`Gfx.CLOCK_BASE`), grey `0x9a9a9a`,
     36 px. Screen content ends above y 728.
-12a. **Status row = clock + weather + wind, same on all screens:** `14:28  <icon> 12° 8–15°  <arrow>28  <drop> 40%`,
-    built right to left from x 456, no separator dots, gaps of 17 px (8 between temperature and range). Temperature,
-    wind and rain are n36, the low-high range is grey n28. The wind block is a filled notched arrow + km/h (rounded,
+12a. **Status row = clock + weather + wind + today's rain, same on all screens:** `14:28  <icon> 12° 8–15°  <arrow>28  <rain bars>`,
+    built right to left from x 456, no separator dots, gaps of 17 px (8 between temperature and range). Temperature
+    and wind are n36, the low-high range is grey n28. The wind block is a filled notched arrow + km/h (rounded,
     white, no unit). The arrow shows where the wind blows TO relative to the rider: up = tailwind, down = headwind, in
     10 degree steps. Its colour is the component along the ride: tailwind >= 8 km/h green, headwind >= 8 km/h red,
     else white; a colour once shown stays until the component is below 6 (no flicker). Wind known but no heading
-    yet: a small white ring. No wind data: the row without the block; no temperature: `--°`. If the row would come
-    closer than 16 px to the clock (measured with "00:00"), low and high become a small column (high above low); data is
-    never dropped and nothing overlaps (demo `wind-long`: -12°, -15..-10°, 45 km/h, 100%).
+    yet: a small white ring. No wind data: the row without the block; no temperature: `--°`. The rain block is 24 bars of
+    3 px, one per hour of today (x 384..456): dry = 3 px grey `0x5a5a5a`, unknown = 3 px `0x262626`, rain in the colour of
+    its level (rule 12b), height 27 px * sqrt(mm / 10), 6..27 px, and the white dashed "now" line (y 734..768). Without
+    rain data the block is not there. If the row would come closer than 16 px to the clock (measured with "00:00"), low and
+    high become a small column (high above low); data is never dropped and nothing overlaps (demo `wind-long`).
+12b. **RAIN screen: a tap on the status row** (y >= 728, the whole width) of Route, Daylight or Heart opens it, BACK (the
+    button of the SURFACE screen, rule 21a) closes it; the status row stays under it. Not on the setup screen, not in small
+    fields; on Route a climb screen that opens by itself closes it, and it is never open together with SURFACE. Title "RAIN"
+    and the time of the data; a headline for the next 12 h from now ("12 h dry", "~3 h to rain", "rain now") with a grey
+    note ("5 h long, heavy at 20:00", "2 h long, dry after 17:00"); TODAY and TOMORROW, two charts of the same scale over the
+    full width (18 px per hour), hours and temperatures every 3 h under them. Levels: light < 2.5 mm/h `0x1d86b0`, rain
+    < 7.5 `0x33ccff`, heavy `0xff2d95`; under 0.1 mm is dry (a grey dash). Bar 70 px * sqrt(mm / 10), 10 mm and more is full.
+    The peak of each wet run is written above it. Hours without data are hatched with "N/A". Without real millimetres
+    (Garmin's conditions only, nominal 1 / 4 / 9 mm) there are bars but no numbers and no "mm per hour".
 
 ## Missing and uncertain data
 13. **Show "--", not garbage.** Missing data is explicit and calm. Every screen must look right in the "start of ride /
@@ -222,7 +233,8 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     Done write no skip / done / seen acknowledgement (those belong to pairing) and fetching never stops; it closes by
     itself only at the moment the state changes from unpaired to paired.
 32. **Only our own taps.** Handle only taps on the Skip / Done buttons  and on the profile area while it is tappable (not a matched profile), the
-    tab bar, rows and pager of the climbs, the SURFACE block and BACK of its screen
+    tab bar, rows and pager of the climbs, the SURFACE block and BACK of its screen, the status row and BACK of
+    the RAIN screen (rule 12b; while it is open nothing under it reacts)
     (return true); everything else returns
     false so Garmin's page controls keep working.
 33. **Never log secrets or places.** No device token, pairing code, position or course name in any log line of a normal

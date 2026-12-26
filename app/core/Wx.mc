@@ -5,14 +5,13 @@ import Toybox.Time;
 import Toybox.Weather;
 
 // Weather for the bottom status row: Garmin's phone-synced forecast (Toybox.Weather,
-// @since 3.2.0). Current temperature, today's low / high, chance of rain (highest in the next 3 h) and a condition icon.
+// @since 3.2.0). Current temperature, today's low / high, wind and a condition icon (rain has its own data: Rain).
 module Wx {
     const SUN = 0;
     const PARTLY = 1;
     const CLOUD = 2;
     const RAIN = 3;
     const SNOW = 4;
-    const RAIN_AHEAD_S = 3 * 3600;
     const MAX_AGE_S = 3 * 3600;   // stored reading is trusted for 3 h
 
     // Refresh the model's weather; keeps the last values when the device has none right now. Returns where the wind
@@ -31,28 +30,15 @@ module Wx {
         m.wLo = rnd(cc.lowTemperature);
         m.wHi = rnd(cc.highTemperature);
         m.wKind = kindOf(cc.condition);
-        var rain = cc.precipitationChance;
         var hf = null;
         try {
             hf = Weather.getHourlyForecast();
         } catch (e) {
             hf = null;
         }
-        if (hf != null) {
-            var lim = Time.now().value() + RAIN_AHEAD_S;
-            for (var i = 0; i < hf.size(); i++) {
-                var t = hf[i].forecastTime;
-                var p = hf[i].precipitationChance;
-                if (t != null && p != null && t.value() <= lim && (rain == null || p > rain)) {
-                    rain = p;
-                }
-            }
-        }
-        m.wRain = rain;
         var src = pickWind(cc, hf, m);
         try {
-            Application.Storage.setValue("wx", {"t" => m.wTemp, "lo" => m.wLo, "hi" => m.wHi, "r" => m.wRain,
-                                                "k" => m.wKind, "ws" => m.wWind, "wb" => m.wFrom,
+            Application.Storage.setValue("wx", {"t" => m.wTemp, "lo" => m.wLo, "hi" => m.wHi, "k" => m.wKind, "ws" => m.wWind, "wb" => m.wFrom,
                                                 "at" => Time.now().value()});
         } catch (e) {
         }
@@ -110,7 +96,6 @@ module Wx {
         m.wTemp = (d["t"] instanceof Number) ? d["t"] as Number : null;
         m.wLo = (d["lo"] instanceof Number) ? d["lo"] as Number : null;
         m.wHi = (d["hi"] instanceof Number) ? d["hi"] as Number : null;
-        m.wRain = (d["r"] instanceof Number) ? d["r"] as Number : null;
         m.wKind = d["k"] as Number;
         var ws = d["ws"];
         var wb = d["wb"];

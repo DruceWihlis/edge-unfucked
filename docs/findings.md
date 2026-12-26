@@ -177,3 +177,11 @@ must not push the pending event back).
   near the track there, and our place closer to the odometer: ours is kept. A shortcut or a turn for home leaves the track and the
   Edge is believed again after about 0.5-1.5 km. Log: `JUMP ignored dtd=..` / `JUMP over dtd=..`.
 - Limits: needs the route's track and a position. Heart and Daylight have no route data, so the EST. FINISH of Daylight can still jump.
+
+## Garmin's hourly precipitation chance is not usable
+- Measured 26 Dec 2026 on an Edge 1050: `Weather.getHourlyForecast()[i].precipitationChance` was 85-95 % on a sunny, dry day
+  while the icons of the same forecast showed no rain, and 0 % for the next day. The fields do not read it any more: rain comes
+  from Open-Meteo, the fallback maps `condition` to nominal strengths (`Rain.nominal`).
+- Memory with the rain data (simulator, Route, of 127424 B): about +10.6 KB on the waiting screen of a release build
+  (92.6 -> 103.2 KB); demo climbs list 109.1 -> 118.5 KB. The reply parse adds a few KB for a moment. Little room is left on
+  Route: measure before adding to it.

@@ -9,6 +9,9 @@ import Toybox.System;
 // Scenario string (resource DemoScenario): "loop" | "route:<f>" | "off" | "noroute[:<f>]" | "small:<f>" | "loading" | "toroute" | "wide:1" | "wide:2"
 // "wind:<from-degrees>" (28 km/h, relative to the ride, 0 = in the face) | "wind-long" (worst case row) | "wind-none" | "wind-nohead"
 // (no heading yet): the ride of route:0.47 with that wind. Every other scenario has the default wind: 28 km/h from 20 deg right of ahead.
+// "rain" | "rain-light" | "rain-dry" | "rain-garmin" (Garmin's fallback: first 15 h unknown, 12 h known, no mm): the ride of route:0.47
+// with that rain data at fixed hours of today and tomorrow; "-open" at the end starts with the RAIN screen. Every other
+// scenario has the "rain-light" data.
 // "minmax-big": the ride of route:0.47 with the highest / lowest point 4808 / 1035 m and a time left of about 12 h 45 m.
 // "loading": course selected, the Edge is not ready (0 m to go, off 0, name "--") -> the checklist ("Edge is loading the course").
 // "toroute": rider 1.1 km from the course start, route matched provisionally by name -> "1.1 km to route".
@@ -70,6 +73,8 @@ class DemoRide {
     var battMode as String = "ok";  // "batt:<mode>" (Daylight battery block)
     var climbAt as Number = -1;         // "climbs-*": the rider's place on the route, m (before the detour)
     var bigMinMax as Boolean = false;   // "minmax-big"
+    var rainMode as String = "rain-light";
+    var rainOpen as Boolean = false;    // "-open"
     var windFrom as Number = 20;    // degrees right of ahead
     private var _e as Number = 0;        // simulated odometer, m
     private var _hrV as Float = 115.0;
@@ -135,6 +140,11 @@ class DemoRide {
                 hide += "nobattery";
                 battMode = "ok";
             }
+        } else if (scenario.find("rain") == 0) {
+            rainOpen = scenario.find("-open") != null;
+            rainMode = rainOpen ? scenario.substring(0, scenario.length() - 5) as String : scenario;
+            scenario = "route";
+            fixed = 0.47;
         } else if (scenario.equals("noprofile")) {
             scenario = "route";     // a course on the way (the view then shows "no profile for this route")
             fixed = 0.3;
@@ -213,6 +223,35 @@ class DemoRide {
             sample(m, len, _e);
         }
         return true;
+    }
+
+    // The rain data of the scenario for the day starting at day0, fetched at 15:00.
+    function rain(day0 as Number) as RainData {
+        var garmin = rainMode.equals("rain-garmin");
+        var d = new RainData(day0, day0 + 15 * 3600, !garmin);
+        var t3 = [8, 8, 7, 9, 11, 11, 10, 9, 9, 9, 8, 10, 12, 12, 10, 9] as Array<Number>;   // temperatures every 3 h
+        var hours = [] as Array<Number>;   // wet hours and their mm * 10
+        var mm = [] as Array<Number>;
+        if (rainMode.equals("rain")) {
+            hours = [0, 1, 2, 12, 13, 18, 19, 20, 21, 22, 30, 31, 32, 33, 34] as Array<Number>;
+            mm = [60, 30, 8, 32, 9, 12, 40, 95, 50, 10, 5, 9, 28, 31, 7] as Array<Number>;
+        } else if (rainMode.equals("rain-light")) {
+            hours = [9, 10, 14, 15, 16] as Array<Number>;
+            mm = [2, 3, 3, 4, 2] as Array<Number>;
+        } else if (garmin) {
+            hours = [18, 19, 20, 21] as Array<Number>;
+            mm = [10, 40, 90, 40] as Array<Number>;
+        }
+        var from = garmin ? 15 : 0;
+        var to = garmin ? 27 : 48;
+        for (var i = from; i < to; i++) {
+            d.mm[i] = 0;
+            d.temp[i] = t3[i / 3];
+        }
+        for (var i = 0; i < hours.size(); i++) {
+            d.mm[hours[i]] = mm[i];
+        }
+        return d;
     }
 
     // Synthetic surface string for a route of len m: the runs of an 80 km ride scaled to len, all five categories
@@ -359,7 +398,6 @@ class DemoRide {
             m.wTemp = -12;
             m.wLo = -15;
             m.wHi = -10;
-            m.wRain = 100;
         }
         var none = windMode.equals("wind-none");
         m.wWind = none ? null : (worst ? 45.0 : 28.0) / 3.6;

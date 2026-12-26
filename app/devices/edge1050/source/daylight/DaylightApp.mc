@@ -12,7 +12,7 @@ class DaylightApp extends Application.AppBase {
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         var v = new DaylightView();
         _view = v;
-        return [v];
+        return [v, new RainInputDelegate(v)];
     }
 
     // On-device settings (data fields allow it since API 3.2.0): shown from the Edge's data field configuration.

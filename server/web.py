@@ -217,5 +217,7 @@ def privacy_page(nonce):
             "<p>To show the road surface of a route, the coordinates of its outline (nothing else: no name, no elevation, "
             "no account data) are sent to public OpenStreetMap services run by FOSSGIS (the Valhalla map-matching server, "
             "and the Overpass API as a fallback), which may keep their own request logs.</p>"
+            "<p>For the rain forecast the Edge fields send your approximate position (about 1 km) through your phone to "
+            "Open-Meteo (open-meteo.com), not to this server. Weather data by Open-Meteo.com (CC BY 4.0).</p>"
             '<p class="s">Version %s</p></div></main><div class="act"><a class="btn g" href="/">Back</a></div>' % VERSION)
     return page(nonce, body, title="Privacy - Edge Unfucked")

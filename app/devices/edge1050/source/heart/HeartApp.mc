@@ -8,6 +8,7 @@ class HeartApp extends Application.AppBase {
     }
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
-        return [new HeartView()];
+        var v = new HeartView();
+        return [v, new RainInputDelegate(v)];
     }
 }

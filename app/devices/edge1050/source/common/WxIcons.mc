@@ -49,13 +49,6 @@ module WxIcons {
         dc.setPenWidth(1);
     }
 
-    // Rain drop in a 24x24 box at (x, y).
-    function drop(dc as Dc, x as Number, y as Number) as Void {
-        dc.setColor(RAIN_C, Gfx.BG);
-        dc.fillCircle(x + 12, y + 16, 6);
-        dc.fillPolygon([[x + 12, y + 3], [x + 6, y + 15], [x + 18, y + 15]] as Array<Graphics.Point2D>);
-    }
-
     // Wind arrow centred on (cx, cy): filled notched arrow pointing `deg` clockwise from up (about 24 x 27 px), or
     // a small ring when the direction is not known (deg < 0).
     function wind(dc as Dc, cx as Number, cy as Number, deg as Number, color as Number) as Void {
