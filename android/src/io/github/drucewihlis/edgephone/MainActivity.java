@@ -26,6 +26,7 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -756,6 +757,7 @@ public final class MainActivity extends Activity {
             }
         });
         bar.addView(u);
+        swipeAway(bar);
         h.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -763,6 +765,31 @@ public final class MainActivity extends Activity {
             }
         }, Math.max(0, UNDO_MS - (System.currentTimeMillis() - deletedAt)) + 50);
         return bar;
+    }
+
+    /** A swipe to either side puts the bar away (and gives the Undo up); less than a third of its width slides back. */
+    private void swipeAway(final View bar) {
+        bar.setOnTouchListener(new View.OnTouchListener() {
+            private float from;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                float dx = e.getRawX() - from;
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    from = e.getRawX();
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                } else if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                    v.setTranslationX(dx);
+                    v.setAlpha(Math.max(0, 1 - Math.abs(dx) / v.getWidth()));
+                } else if (e.getActionMasked() == MotionEvent.ACTION_UP && Math.abs(dx) > v.getWidth() / 3f) {
+                    deleted = null;
+                    refresh();
+                } else {
+                    v.animate().translationX(0).alpha(1);
+                }
+                return true;
+            }
+        });
     }
 
     private void drawRoute(final RouteStore.Route r) {
