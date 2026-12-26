@@ -10,6 +10,7 @@ import Toybox.WatchUi;
 // Screen 1 "Edge Unfucked: Route": elevation profile with the surface band, to go / to climb, the surface of the
 // next 20 km. Everything that needs no server (riding time, daylight) lives on "Daylight".
 class RouteView extends EpField {
+    private var _fL19 as Graphics.FontType = Graphics.FONT_XTINY;  // Barlow Bold 19 (pagers)
     private var _fBig as Graphics.FontType = Graphics.FONT_XTINY;   // Barlow Condensed Bold 108
     private var _fMid as Graphics.FontType = Graphics.FONT_XTINY;   // 84
     private var _fTime as Graphics.FontType = Graphics.FONT_XTINY;  // 72
@@ -838,10 +839,18 @@ class RouteView extends EpField {
 
     protected function loadFonts() as Void {
         EpField.loadFonts();
+        _fL19 = WatchUi.loadResource(Rez.Fonts.l19) as Graphics.FontType;
         _fBig = WatchUi.loadResource(Rez.Fonts.n108) as Graphics.FontType;
         _fMid = WatchUi.loadResource(Rez.Fonts.n84) as Graphics.FontType;
         _fTime = WatchUi.loadResource(Rez.Fonts.n72) as Graphics.FontType;
         _fUnit = WatchUi.loadResource(Rez.Fonts.u44) as Graphics.FontType;
+    }
+
+    // OFF ROUTE is in the tab bar (ClimbHeader); a route without climbs has none: the badge stands where the first tab would be.
+    protected function drawOff(dc as Dc) as Void {
+        if (climbs() == null && !_surfOpen) {
+            Gfx.offBadge(dc, _fLbl, RouteLayout.PILL_X + RouteLayout.TAB_INSET, RouteLayout.HDR_TOP + RouteLayout.PILL_TEXT);
+        }
     }
 
     protected function fallbackLabel() as String {
@@ -931,7 +940,7 @@ class RouteView extends EpField {
             _surfTop = tops[2];
         }
         if (rc != null) {
-            ClimbHeader.draw(dc, _fLbl, ClimbNav.ROUTE, rc, _nav);   // the tab bar that opens the climbs
+            ClimbHeader.draw(dc, _fLbl, ClimbNav.ROUTE, rc, _nav, _m.offRoute());   // the tab bar that opens the climbs
         }
     }
 
@@ -943,7 +952,7 @@ class RouteView extends EpField {
             _cv = cv;
         }
         cv.tab = _fL19;
-        ClimbHeader.draw(dc, _fLbl, mode, rc, _nav);
+        ClimbHeader.draw(dc, _fLbl, mode, rc, _nav, _m.offRoute());
         // the surface band as on Route, under the same graphic: of the climb, or of the whole route (before the graphic: the rider's
         // line runs on through it). Called from here, not from ClimbsView: short call chains (docs/findings.md)
         var surf = _surf;

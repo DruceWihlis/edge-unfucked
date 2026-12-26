@@ -7,9 +7,9 @@ import Toybox.Lang;
 class RouteLayout {
     // ONE box for the graphic of all three Route screens (profile, climbs strip, climb): it never moves when the tabs switch.
     // The room above is for the tab bar (y 45..79) and the number over the highest climb.
-    static const PROFILE_TOP = 98;
+    static const PROFILE_TOP = 79;
     static const PROFILE_H = 242;
-    static const FIELD_TOP = 46;        // first ink of Heart and Daylight: below the Off route label and line (y 18..30)
+    static const FIELD_TOP = 27;        // first ink of every screen: 14 px under Garmin's pause frame (y 2..13)
     static const STATUS_TOP = 735;      // first ink of the status row (clock + weather)
     static const BAND_GAP = 8;          // profile -> surface band
     static const BAND_H = 10;
@@ -38,7 +38,7 @@ class RouteLayout {
     // always keeps the room of the EST. FINISH flag, course or not, so the layout never depends on the ride state. phone =
     // the PHONE row exists (PhoneLink: never switches with a running timer): the battery block is two rows high. rain = there
     // has been rain data for today. null = speed, riding time and battery are all off: DaylightFull takes the screen.
-    // When the equal top gap would reach into the Off route label, the first block starts at FIELD_TOP and the rest is shared.
+    // With SPEED and RIDING TIME on (the full screen) the first block starts at FIELD_TOP like on the other screens and the rest is shared.
     static function daylightTops(speed as Boolean, ride as Boolean, bat as Boolean, phone as Boolean, rain as Boolean) as Array<Number> or Null {
         if (!speed && !ride && !bat) {
             return null;
@@ -52,7 +52,7 @@ class RouteLayout {
             }
         }
         var t = spreadAround(0, STATUS_TOP, h);
-        if (t[0] < FIELD_TOP) {
+        if ((speed && ride) || t[0] < FIELD_TOP) {
             t = spread(FIELD_TOP, STATUS_TOP, h);
         }
         var res = [-1, -1, -1, -1, -1] as Array<Number>;
@@ -154,7 +154,7 @@ class RouteLayout {
 
     // ---- Climbs screens (docs/spec-climbs.md). Same equal-gap rule (11a) on all three.
     // The tab bar ROUTE | n CLIMBS | #k, always the same on the three Route screens (docs/spec-offroute-bar.md); UP / DOWN are pills.
-    static const HDR_TOP = 45;          // top y of the tab bar: 14 px under the Off route label (ink y 18..30)
+    static const HDR_TOP = 26;          // top y of the tab bar (its outline is 1 px higher up)
     static const HDR_H = 34;            // height of the bar and of every pill
     static const PILL_X = 24;           // left x (24 px from the edge)
     static const PILL_W = 132;          // UP / DOWN
@@ -259,7 +259,7 @@ class RouteLayout {
     }
 
     // ---- The surface of the whole route (SurfaceScreen): five rows, then BACK over all the room down to the status row.
-    static const SURF_ROW0 = 182;       // top of the first row's colour square
+    static const SURF_ROW0 = 163;       // top of the first row's colour square
     static const SURF_ROW_H = 84;
     static const SURF_SQUARE = 42;
     static const SURF_BACK_GAP = 25;    // last row -> BACK -> status row

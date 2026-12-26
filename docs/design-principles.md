@@ -40,8 +40,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     One exception: "of 6.2 km" right under the number it belongs to (TO TOP, GAIN LEFT).
     Before writing any text with a number, read it back: if a word stands before the number, turn it around.
 8c. **Pills and buttons look the same everywhere** (the tab bar, ▲ UP / ▼ DOWN): same height (34 px), corner radius and
-    inner padding, and the same 24 px gap to the screen edges (rule 11). The tab bar is full width (x 24..456) and never
-    overlaps the Off route label above it (rule 25).
+    inner padding, and the same 24 px gap to the screen edges (rule 11). The tab bar is full width (x 24..456).
 8d. **A process ends with an ellipsis.** Text about something that is going on right now and ends by itself gets the single
     character … (U+2026), no space before it: connecting…, loading…, waiting for GPS…, charging…. No ellipsis for a state
     (not connected, no server), for something the rider must do (tap for QR, open the phone app), or when a number already
@@ -63,9 +62,9 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     status row. Measure from the last ink of one block to the first ink of the next (`tools/ink_rows.py`); gaps inside a
     block stay clearly smaller than the gaps between blocks. The top margin is the minimum on every screen (no extra
     black above the first block: the Edge bezel is black anyway): text from y 24 (pause frame). Exceptions: the
-    Route graphic box (rule 20a) leaves room for the tab bar above it; Heart starts at y 46
-    (`RouteLayout.FIELD_TOP`), below the Off route label (rule 25), on every state so nothing moves; Daylight
-    counts the top as one of the equal gaps (rule 26a), never above FIELD_TOP. The layout depends only on the settings (and on
+    Route graphic box (rule 20a) leaves room for the tab bar above it; all screens start at y 27
+    (`RouteLayout.FIELD_TOP`), under the pause frame; Daylight
+    with SPEED or RIDING TIME off counts the top as one of the equal gaps (rule 26a). The layout depends only on the settings (and on
     Daylight on whether the phone is in use, rule 26c), never on the ride state: the riding block keeps the room of the EST. FINISH flag also without a course.
 11b. **Label / value / note = one block with equal inner gaps.** In a block made of a label, a big value and a note
     (TO GO, TO CLIMB, ESTIMATED FINISH, BATTERY, HEART RATE, ...) the gap from the label (incl. its icon) to the cap top
@@ -140,9 +139,9 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     then the status row (rule 11a). The riding time + speed block and the daylight strip live on Daylight. Without
     surface data (no `s` for the matched route, no match) there is no SURFACE block; the profile keeps its place and the two
     remaining blocks share the space. Check with `tools/ink_rows.py shot.png`.
-20a. **No jump between ROUTE | n CLIMBS | #k.** All three screens draw the same full-width tab bar (x 24..456, y 45..79, three
+20a. **No jump between ROUTE | n CLIMBS | #k.** All three screens draw the same full-width tab bar (x 24..456, y 26..60, three
     segments of 144 px; the screen you are on is filled; tap zone = the strip above the graphic, split at x 168 / 312). The graphic of all three screens (route profile, climb wedges, one climb)
-    stands in one box, y 98..340 (`RouteLayout.PROFILE_TOP` / `PROFILE_H`), with the same base line; the route profile and
+    stands in one box, y 79..321 (`RouteLayout.PROFILE_TOP` / `PROFILE_H`), with the same base line; the route profile and
     the wedges also share the x axis (0..480), so the rider line stays put. Only what is under the box changes.
     The route profile stands for at least 200 m of height (`RouteShape.MIN_SPAN`): a flat route must look flat. Rare situations: [edge-cases.md](edge-cases.md).
 21. **Surface = colour + hatching, never grey on grey.** asphalt ultramarine `0x3d5cff`, cobbles orchid `0xb47cff`,
@@ -175,7 +174,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 20c. **One climb screen, two looks.** *Being ridden* (from 300 m before the start to the top): the ridden part grey, the
     rider line, "21% climbed" / "200 m to start" top left inside the graphic (a climb is low there; the text stands on black,
     so a steep start only loses its corner and the rider line begins under it), TO TOP (with the white flag: something on the way; cyan is the end of the
-    route) and GAIN LEFT, GRADE = the next 2 km and, as the second row of the same block (rows 72 px apart), SURFACE
+    route) and GAIN LEFT, GRADE % = the next 2 km and, as the second row of the same block (rows 72 px apart), SURFACE
     of the same 2 km on the same scale, its names under the pieces as on Route. Where the top is inside the 2 km both strips end
     there, each with its own white flag; the km in the pieces count only to the top. The 10 px band of the whole climb stays under the profile.
     *Any other climb*, ahead or done alike: full grade colours, no rider line, LENGTH / GAIN with "5.9% avg" / "9% max" under them; top
@@ -202,14 +201,17 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     `wide:2` ("123 km" + "3450 m").
     The climb screen (TO TOP / GAIN LEFT, LENGTH / GAIN) is never bigger than TO GO / TO CLIMB at that moment
     (`RouteView.togoK`), so the numbers do not jump when the tabs switch.
-25. **Off route = warning curtain + label** (`Gfx.offCurtain`, `Gfx.offLabel`). On all three full-size screens under the same
+25. **Off route = warning curtain + badge** (`Gfx.offCurtain`, `Gfx.offBadge`). On all three full-size screens under the same
     condition (`RideModel.offRoute()`, not on the setup screen or small fields). The background stays black. 45 deg yellow
     stripes (rising to the right, 6 px pen, lines `x + y = k * 22`: 11 px yellow, 11 px black along a row) are drawn under all content: at the top they are full
     yellow for y 0..18 and fade out by y 132 in 6 px bands, at the bottom full for y 794..800 and fade out by y 766 in 2 px
     bands (decoration only, so allowed in the page-dot zone). Fade: `(1 - (d - P) / (L - P)) ^ 1.6`, d = distance from the
     edge. The full-bright plateau keeps the stripe tips cut by the screen edge (a fade from the very edge looks rounded).
-    On top, "OFF ROUTE" (l19, yellow, ink y 23..35) in a black pill (y 18..40, text width + 28): both centred on y 29, the middle
-    between Garmin's pause frame (y 2..13, measured on the Edge) and the first content (y 45), so it sits right in either state. The curtain stays while the
+    **"OFF ROUTE" never stands in the stripes: it takes a place that is there anyway** (`Gfx.offBadge`: yellow, 138 x 27, radius 5,
+    black l23, the size of a filled tab). Route: the ROUTE tab becomes OFF ROUTE, filled yellow, or yellow letters while another
+    tab is open; a route without climbs has no tabs, there the badge stands where that tab would be. Heart and Daylight: at the
+    right end of the first label line; Daylight without SPEED: in the middle of the gap above the first block. Not on the screens
+    opened by a tap (RAIN, SURFACE). All screens start 14 px under Garmin's pause frame (y 2..13): `FIELD_TOP` 27. The curtain stays while the
     timer is paused. Nothing moves when the state changes. The Route screen may also say
     "<X> km to route" while the rider rides to the start.
 
@@ -294,20 +296,20 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 26a. **Daylight blocks are switchable.** SPEED, RIDING TIME and BATTERY each have a setting (default on); DAYLIGHT is
     always shown, RAIN with its data. The order never changes; hidden blocks disappear, the others are drawn exactly as
     before and share the space: N blocks get N+1 equal gaps, from the screen top (y 0) to the status row, so the top gap is
-    one of them; when that would reach above FIELD_TOP (all blocks, two batteries), the first block starts at
-    FIELD_TOP and the rest is shared (`RouteLayout.daylightTops`). **The arc screen** (`DaylightFull`): half-circle day arc
+    one of them; with SPEED and RIDING TIME on, the first block starts at FIELD_TOP like every other screen and
+    the rest is shared (`RouteLayout.daylightTops`). **The arc screen** (`DaylightFull`): half-circle day arc
     with now / finish ticks and the big "SUN LEFT", right under it grey "9h 16m of sun today" and cyan "1h 27m before
     sunset", then the four sun times in one row (colour chip, label in caps, time; past ones grey). Opened by a tap it has
     BACK; with the three settings off it is the screen itself, without BACK. No ESTIMATED FINISH block: the finish time
     belongs to RIDING TIME; only the cyan tick stays on the arc.
-26aa. **DAYLIGHT, RAIN, EDGE and PHONE are the same row:** label, 13 px, an 18 px bar; every tick reaches 4 px over the bar on both
-    sides. The level at the finish on a battery bar has the same cyan finish tick, without a label (the number is in "~34% at
-    finish"); no forecast, or empty before the finish: no tick.
-26b. **Ticks on the day strip never cover each other.** Every tick owns one half for good: upper = now (white) and Edge battery empty (red),
-    lower = finish (cyan) and phone battery empty (pink). Alone it is full height. Closer than 6 px (20 min) ticks
-    form a group: each keeps to its own half; if nobody in the group owns the other half, they stay full height. Two in the same half keep
-    6 px, the later one moves. A group splits again only from 8 px (no flicker while the forecast moves). Every tick has 2 px of black around
-    it, as the marks of the speed bar. The arc of `DaylightFull` splits the same way: now outside, finish inside. (`DayTicks`)
+26aa. **DAYLIGHT, RAIN, EDGE and PHONE are the same row:** label, 13 px, an 18 px bar; the triangles of 26b reach 5 px
+    over it. The level at the finish on a battery bar has the same cyan triangle from below, without a label (the number is in
+    "~34% at finish"); no forecast, or empty before the finish: none.
+26b. **Triangles on the day strip and the rain bar** (15 x 10 px, half inside the bar, 2 px of black around): now = white, above;
+    finish = cyan, below, so they never meet. When a battery dies before the finish, its triangle (Edge red, phone pink) takes the
+    upper side and now moves down to the finish, on both bars. Two on the same side may overlap down to 11 px between the tips
+    (`DayMarks.NEAR`), then the later one moves right; the earlier one is drawn whole. The arc of
+    `DaylightFull` keeps radial ticks: now outside, finish inside. (`DayMarks`, arc: `DayTicks`)
 26c. **Two batteries are one block, two layout modes.** *Phone not in use* (the app has never answered, five rides in a row
     without an answer, or a setting is off): one `BATTERY 71%` row, the free space shared equally. *Phone in use*: two
     identical rows, 60 px apart, `EDGE 71%` always on top and `PHONE 64%` under it, from the first frame and whatever the

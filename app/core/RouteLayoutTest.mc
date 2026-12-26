@@ -68,7 +68,7 @@ function testClimbLayouts(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(RouteLayout.tabHit(0, 0), 0, "ROUTE reaches the corner of the screen");
     Test.assertEqualMessage(RouteLayout.tabHit(167, 41), 0, "last pixel of ROUTE");
     Test.assertEqualMessage(RouteLayout.tabHit(168, 41), 1, "n CLIMBS");
-    Test.assertEqualMessage(RouteLayout.tabHit(311, 89), 1, "last pixel of n CLIMBS, down to the graphic");
+    Test.assertEqualMessage(RouteLayout.tabHit(311, RouteLayout.PROFILE_TOP - 1), 1, "last pixel of n CLIMBS, down to the graphic");
     Test.assertEqualMessage(RouteLayout.tabHit(312, 20), 2, "#k");
     Test.assertEqualMessage(RouteLayout.tabHit(479, 41), 2, "#k reaches the screen edge");
     Test.assertEqualMessage(RouteLayout.tabHit(100, RouteLayout.PROFILE_TOP), -1, "on the graphic");

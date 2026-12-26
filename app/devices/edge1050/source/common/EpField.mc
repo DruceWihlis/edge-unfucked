@@ -9,12 +9,11 @@ import Toybox.Weather;
 import Toybox.WatchUi;
 
 // Base of the three full-screen Edge Unfucked fields: feeds RideModel from Activity.Info once per second, clears the
-// screen, draws the Off route curtain under and the label over the screen's drawScreen() (480x800). Smaller fields get a
+// screen, draws the Off route curtain under and the badge over the screen's drawScreen() (480x800). Smaller fields get a
 // one-number fallback. Subclasses load their fonts in loadFonts() and draw in drawScreen().
 class EpField extends WatchUi.DataField {
     protected var _m as RideModel = new RideModel();
     protected var _fLbl as Graphics.FontType = Graphics.FONT_XTINY;  // Barlow Bold 23 (labels)
-    protected var _fL19 as Graphics.FontType = Graphics.FONT_XTINY;  // Barlow Bold 19 (Off route label, pagers, small labels)
     protected var _fSub as Graphics.FontType = Graphics.FONT_XTINY;  // Barlow Bold 22 (sub lines)
     protected var _fClock as Graphics.FontType = Graphics.FONT_XTINY; // Barlow Condensed Bold 36 (clock)
     protected var _fRange as Graphics.FontType = Graphics.FONT_XTINY; // Barlow Condensed Bold 28 (low-high)
@@ -46,7 +45,6 @@ class EpField extends WatchUi.DataField {
     // Override: load this screen's fonts (call after super).
     protected function loadFonts() as Void {
         _fLbl = WatchUi.loadResource(Rez.Fonts.l23) as Graphics.FontType;
-        _fL19 = WatchUi.loadResource(Rez.Fonts.l19) as Graphics.FontType;
         _fSub = WatchUi.loadResource(Rez.Fonts.s22) as Graphics.FontType;
         _fClock = WatchUi.loadResource(Rez.Fonts.n36) as Graphics.FontType;
         _fRange = WatchUi.loadResource(Rez.Fonts.n28) as Graphics.FontType;
@@ -205,11 +203,15 @@ class EpField extends WatchUi.DataField {
         }
         if (!overlayShown()) {
             drawStatus(dc);
-            if (_m.offRoute()) {
-                Gfx.offLabel(dc, _fL19);
+            if (_m.offRoute() && !_rainOpen) {
+                drawOff(dc);
             }
         }
         afterDraw();
+    }
+
+    // Override: the OFF ROUTE badge in this screen's own free place. Called after drawScreen().
+    protected function drawOff(dc as Dc) as Void {
     }
 
     // Override: false = something more urgent has come up, the RAIN screen closes.

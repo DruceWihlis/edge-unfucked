@@ -432,10 +432,10 @@ class RainLayout {
     static const CHART_H = 130;
     static const BAR_MIN = 6;
     static const DRY_H = 4;
-    static const TODAY_LABEL = 62;     // baselines
-    static const TODAY_BASE = 240;     // bottom of the bars
-    static const TOMORROW_LABEL = 320;
-    static const TOMORROW_BASE = 498;
+    static const TODAY_LABEL = 43;     // baselines
+    static const TODAY_BASE = 221;     // bottom of the bars
+    static const TOMORROW_LABEL = 301;
+    static const TOMORROW_BASE = 479;
     static const TEMP_GAP = 14;        // label -> temperature range of the day
     static const HOUR_DY = 33;         // hour labels under the bars (baseline)
     static const PEAK_DY = 6;          // peak number baseline above its bar

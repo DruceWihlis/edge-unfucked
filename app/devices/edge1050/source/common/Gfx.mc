@@ -2,7 +2,7 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 
-// Colours, text placement by baseline, icons and the Off route curtain and label.
+// Colours, text placement by baseline, icons and the Off route curtain and badge.
 // All layout coordinates are device pixels (480x800).
 module Gfx {
     const BG = 0x000000;
@@ -12,6 +12,7 @@ module Gfx {
     const DIST = 0x33ccff;
     const CLIMB = 0xff8f1f;
     const OFF = 0xffc21a;
+    const OFF_W = 138;              // the OFF ROUTE badge
     const NIGHT = 0x2c4fb8;
     const TWILIGHT = 0x4d94ff;
     const GOLDEN = 0xff8f1f;
@@ -260,13 +261,11 @@ module Gfx {
         }
     }
 
-    // Off route label: "OFF ROUTE" (l19, ink y 23..35) in a black pill (y 18..40) over the curtain, both centred on y 29:
-    // the middle between Garmin's pause frame (y 2..13) and the first content (y 45).
-    function offLabel(dc as Dc, font as Graphics.FontType) as Void {
-        var w = textW(dc, "OFF ROUTE", font) + 28;
-        dc.setColor(BG, BG);
-        dc.fillRoundedRectangle(240 - w / 2, 18, w, 22, 11);
-        text(dc, 240, 35, font, "OFF ROUTE", OFF, Graphics.TEXT_JUSTIFY_CENTER);
+    // "OFF ROUTE" as a yellow badge of the size of a filled tab (138 x 27), left edge x, text baseline base (rule 25).
+    function offBadge(dc as Dc, font as Graphics.FontType, x as Number, base as Number) as Void {
+        dc.setColor(OFF, BG);
+        dc.fillRoundedRectangle(x, base - 21, OFF_W, 27, 5);
+        text(dc, x + OFF_W / 2, base, font, "OFF ROUTE", BG, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Small-field fallback: one big number (+ small label) in the built-in fonts.

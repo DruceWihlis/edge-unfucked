@@ -50,6 +50,11 @@ class HeartView extends EpField {
         drawVerdict(dc, t[3]);
     }
 
+    // On the line of HEART RATE, at the right.
+    protected function drawOff(dc as Dc) as Void {
+        Gfx.offBadge(dc, _fLbl, Gfx.SAFE_R - Gfx.OFF_W, RouteLayout.FIELD_TOP + 17);
+    }
+
     // t = first ink row of the block (the heart icon). Rule 11b: label -> numeral top and numeral baseline -> note top
     // are both 16 px; the zone on the right keeps its place relative to the numeral.
     private function drawHeader(dc as Dc, hr as Number or Null, cur as Number, t as Number) as Void {

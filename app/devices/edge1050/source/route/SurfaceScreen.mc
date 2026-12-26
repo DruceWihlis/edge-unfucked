@@ -12,15 +12,15 @@ module SurfaceScreen {
         var m = surf.lengths();
         var pct = Surface.percents(m);
         var total = surf.total();
-        Gfx.text(dc, Gfx.SAFE_L, 62, lbl, "SURFACE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, Gfx.SAFE_R, 62, sub, Fmt.km1(total) + " km", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, Gfx.SAFE_L, 43, lbl, "SURFACE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, Gfx.SAFE_R, 43, sub, Fmt.km1(total) + " km", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         var x = Surface.shareWidths(m, 432);
         for (var i = 0; i < 5; i++) {
-            Gfx.surfaceRect(dc, i, 24 + x[2 * i], 84, x[2 * i + 1], 30, 256);
+            Gfx.surfaceRect(dc, i, 24 + x[2 * i], 65, x[2 * i + 1], 30, 256);
         }
-        Gfx.text(dc, Gfx.SAFE_L, 157, sub, "SMOOTH TO ROUGH", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 352, 157, sub, "LENGTH", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
-        Gfx.text(dc, Gfx.SAFE_R, 157, sub, "SHARE", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, Gfx.SAFE_L, 138, sub, "SMOOTH TO ROUGH", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 352, 138, sub, "LENGTH", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        Gfx.text(dc, Gfx.SAFE_R, 138, sub, "SHARE", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         for (var i = 0; i < 5; i++) {
             row(dc, i, m[i], pct[i], total, lbl, sub, num);
         }

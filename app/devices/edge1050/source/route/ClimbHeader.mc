@@ -34,10 +34,12 @@ module ClimbHeader {
     }
 
     // The tab bar ROUTE | n CLIMBS | #k (the whole road, all climbs, one climb) on all three Route screens: always the same
-    // three equal segments, the screen you are on filled (docs/spec-offroute-bar.md). Tabs are l23.
-    function draw(dc as Dc, font as Graphics.FontType, mode as Number, rc as RouteClimbs, nav as ClimbNav) as Void {
+    // three equal segments, the screen you are on filled (docs/spec-offroute-bar.md). Tabs are l23. off = off route: the first tab
+    // says OFF ROUTE, filled yellow, or in yellow letters while another tab is open.
+    function draw(dc as Dc, font as Graphics.FontType, mode as Number, rc as RouteClimbs, nav as ClimbNav,
+                  off as Boolean) as Void {
         var n = rc.count();
-        var labels = ["ROUTE", n.format("%d") + ((n == 1) ? " CLIMB" : " CLIMBS"), "#" + (nav.tabIndex + 1).format("%d")] as Array<String>;
+        var labels = [off ? "OFF ROUTE" : "ROUTE", n.format("%d") + ((n == 1) ? " CLIMB" : " CLIMBS"), "#" + (nav.tabIndex + 1).format("%d")] as Array<String>;
         var x0 = RouteLayout.PILL_X;
         var y = RouteLayout.HDR_TOP;
         var h = RouteLayout.HDR_H;
@@ -50,12 +52,13 @@ module ClimbHeader {
         var cur = RouteLayout.tabPos(mode);
         for (var i = 0; i < 3; i++) {
             var sx = x0 + i * RouteLayout.TAB_SEG;
+            var c = (off && i == 0) ? Gfx.OFF : Gfx.LABEL;
             if (i == cur) {
-                dc.setColor(Gfx.LABEL, Gfx.BG);
+                dc.setColor(c, Gfx.BG);
                 dc.fillRoundedRectangle(sx + RouteLayout.TAB_INSET, y + RouteLayout.TAB_INSET, RouteLayout.TAB_SEG - 2 * RouteLayout.TAB_INSET,
                                         h - 2 * RouteLayout.TAB_INSET - 1, RouteLayout.TAB_R);   // -1: the 2 px outline sits half a pixel high, so the fill keeps 2 px to it on both sides
             }
-            Gfx.text(dc, sx + RouteLayout.TAB_SEG / 2, y + RouteLayout.PILL_TEXT, font, labels[i], (i == cur) ? Gfx.BG : Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, sx + RouteLayout.TAB_SEG / 2, y + RouteLayout.PILL_TEXT, font, labels[i], (i == cur) ? Gfx.BG : c, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 

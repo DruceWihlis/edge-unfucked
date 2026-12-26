@@ -117,7 +117,7 @@ class ClimbsView {
             return;
         }
         var top = _tops[3];
-        Gfx.text(dc, Gfx.SAFE_L, top + 16, _lbl, "GRADE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, Gfx.SAFE_L, top + 16, _lbl, "GRADE %", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
         var y0 = top + (surf ? RouteLayout.PAIR_STRIP_Y : 32);
         var g = rc.bins(i);
         var n = g.size();

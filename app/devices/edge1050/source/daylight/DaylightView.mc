@@ -22,8 +22,8 @@ class DaylightView extends EpField {
     private var _phone as Battery = new Battery();       // the phone's battery, fed with the answers of the companion app
     private var _link as PhoneLink = new PhoneLink();    // when to ask it, and whether its row exists
     (:nodemo) private var _client as PhoneClient or Null = null;
-    private var _ticks as DayTicks = new DayTicks();   // the day strip's ticks (remembers which ones are split)
-    private var _rainTicks as DayTicks = new DayTicks();   // now / finish on the rain bar
+    private var _marks as DayMarks = new DayMarks();   // the triangles of the day strip and the rain bar
+    private var _offBase as Number = 43;   // baseline of the OFF ROUTE badge
     private var _rainSeen as Boolean = false;    // there has been rain data for today: the RAIN block stays
     private var _arcOpen as Boolean = false;     // the arc screen, opened with a tap on DAYLIGHT
     private var _dayTop as Number = -1;          // tops of the DAYLIGHT / RAIN blocks as drawn last, -1 = not on the screen
@@ -293,9 +293,12 @@ class DaylightView extends EpField {
         _rainTop = -1;
         if (t == null || _arcOpen) {   // all other blocks off (no BACK), or opened by a tap
             useFullScreen().draw(dc, _m, eta, _fLbl, _fSub, t != null);
+            _offBase = RouteLayout.arcTops(t != null)[0] / 2 + 8;
             return;
         }
         useBlockFonts();
+        // on the line of SPEED KM/H; without that block the right end of the first line is taken: in the middle of the gap above it
+        _offBase = _showSpeed ? t[0] + 16 : t[_showRide ? 1 : 2] / 2 + 8;
         if (_showSpeed) {
             drawSpeed(dc, t[0]);
         }
@@ -317,6 +320,10 @@ class DaylightView extends EpField {
                 drawBattery(dc, t[4], _bat, "BATTERY", known, Gfx.HEADWIND, 0x5a1410);
             }
         }
+    }
+
+    protected function drawOff(dc as Dc) as Void {
+        Gfx.offBadge(dc, _fLbl, Gfx.SAFE_R - Gfx.OFF_W, _offBase);
     }
 
     // Skeleton of the speed and riding blocks (rule 11b): label ink top t, label baseline t + 16, numeral baseline 16 + cap
@@ -480,9 +487,9 @@ class DaylightView extends EpField {
             dc.setColor(0x222222, Gfx.BG);
             dc.fillRectangle(24, by, 432, bh);
         }
-        _ticks.place([hx(_m.nowHours), _showBat ? emptyX(_bat) : -1, (phoneRow() && phoneState() == PhoneLink.FRESH) ? emptyX(_phone) : -1,
+        _marks.place([hx(_m.nowHours), _showBat ? emptyX(_bat) : -1, (phoneRow() && phoneState() == PhoneLink.FRESH) ? emptyX(_phone) : -1,
                       (eta != null) ? hx(Fmt.dayHour(eta)) : -1] as Array<Number>, Gfx.SAFE_R);
-        drawTicks(dc, _ticks, by - RouteLayout.DAY_TICK);
+        drawMarks(dc, by, true);
     }
 
     // ---- 4. RAIN: today 00:00-24:00 on a bar of the size of the day strip: wet hours in their level colour, hours without
@@ -510,8 +517,7 @@ class DaylightView extends EpField {
                 dc.fillRectangle(24 + h * 18, by, 18, 18);
             }
         }
-        _rainTicks.place([_ticks.x[DayTicks.NOW], -1, -1, _ticks.x[DayTicks.FINISH]] as Array<Number>, Gfx.SAFE_R);
-        drawTicks(dc, _rainTicks, by - RouteLayout.DAY_TICK);
+        drawMarks(dc, by, false);
     }
 
     // Where on the strip a battery runs out, -1 = it lasts to the finish (or nobody knows).
@@ -520,27 +526,27 @@ class DaylightView extends EpField {
         return (b.state == Battery.EMPTY && e != null) ? hx(Fmt.dayHour(_m.nowHours + e)) : -1;
     }
 
-    // The ticks of the day strip and the rain bar (rule 26b), y = top. All black outlines first (2 px, as the marks of the speed bar), so close ticks
-    // share one gap and none covers another. Full 26 px; halves 12 px with the 2 px gap between them.
-    private function drawTicks(dc as Dc, ticks as DayTicks, y as Number) as Void {
-        var top = [0, 0, 14] as Array<Number>;   // by DayTicks.FULL / UPPER / LOWER
-        var h = [26, 12, 12] as Array<Number>;
+    // The triangles of the day strip and the rain bar (rule 26b), by = top of the bar. all = false: only now and the finish (RAIN).
+    private function drawMarks(dc as Dc, by as Number, all as Boolean) as Void {
         var col = [Gfx.FG, Gfx.HEADWIND, Gfx.GRADE[5], Gfx.DIST] as Array<Number>;   // now, Edge empty, phone empty, finish
+        for (var k = 0; k < 4; k++) {   // from right to left: where two overlap, the earlier one is whole
+            var i = _marks.order[k];
+            if (_marks.x[i] >= 0 && (all || i == DayMarks.NOW || i == DayMarks.FINISH)) {
+                triangle(dc, _marks.x[i], by, _marks.up[i], col[i]);
+            }
+        }
+    }
+
+    // A triangle pointing at x from above or below the 18 px bar at by, 15 x 10 px, 5 of them inside the bar, 2 px of black around it.
+    private function triangle(dc as Dc, x as Number, by as Number, up as Boolean, color as Number) as Void {
+        var y = up ? by - 5 : by + 22;   // base line
+        var d = up ? 1 : -1;
+        dc.setAntiAlias(true);
         dc.setColor(Gfx.BG, Gfx.BG);
-        for (var i = 0; i < 4; i++) {
-            if (ticks.x[i] >= 0) {
-                var p = ticks.part[i];
-                var over = (p == DayTicks.FULL) ? 0 : 2;
-                dc.fillRectangle(ticks.x[i] - 4, y + top[p] - ((p == DayTicks.LOWER) ? 2 : 0), 8, h[p] + over);
-            }
-        }
-        for (var i = 0; i < 4; i++) {
-            if (ticks.x[i] >= 0) {
-                var p = ticks.part[i];
-                dc.setColor(col[i], Gfx.BG);
-                dc.fillRectangle(ticks.x[i] - 2, y + top[p], 4, h[p]);
-            }
-        }
+        dc.fillPolygon([[x - 11, y - 2 * d], [x + 11, y - 2 * d], [x, y + 13 * d]] as Array<Graphics.Point2D>);
+        dc.setColor(color, Gfx.BG);
+        dc.fillPolygon([[x - 7, y], [x + 7, y], [x, y + 9 * d]] as Array<Graphics.Point2D>);
+        dc.setAntiAlias(false);
     }
 
     // The PHONE row: a fresh reading looks like the Edge row; otherwise a grey note instead of the forecast, and either the last
@@ -609,20 +615,11 @@ class DaylightView extends EpField {
             hatch(dc, 24, by, lv - 24, Gfx.PAST, Gfx.SUBTLE);
             dc.setColor(bc, Gfx.BG);
             dc.fillRectangle(24, by, (432 * f / 100.0).toNumber(), 18);
-            finishTick(dc, 24 + (432 * f / 100.0).toNumber(), by);
+            triangle(dc, 24 + (432 * f / 100.0).toNumber(), by, false, Gfx.DIST);   // the finish, as on the strips above
         } else {
             dc.setColor(bc, Gfx.BG);
             dc.fillRectangle(24, by, lv - 24, 18);
         }
-    }
-
-    // The level at the finish on a battery bar: the cyan finish tick of the strips above it. Nothing without a forecast.
-    private function finishTick(dc as Dc, x as Number, by as Number) as Void {
-        x = (x < 26) ? 26 : x;
-        dc.setColor(Gfx.BG, Gfx.BG);
-        dc.fillRectangle(x - 4, by - RouteLayout.DAY_TICK, 8, 26);
-        dc.setColor(Gfx.DIST, Gfx.BG);
-        dc.fillRectangle(x - 2, by - RouteLayout.DAY_TICK, 4, 26);
     }
 
     // 18 px high rectangle with 45 degree stripes (3 px every 8 px) in `fg` on `bgc`, drawn with lines clipped to it.
