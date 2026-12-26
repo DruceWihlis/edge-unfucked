@@ -953,14 +953,10 @@ class RouteView extends EpField {
             }
             cv.drawClimb(dc, rc, _nav.index, _m.routePos, togoK(dc, togoTexts()), surf != null,
                          _nav.isLive(rc, _nav.index), _nav.isDone(rc, _nav.index));   // numbers as big as TO GO / TO CLIMB
-            cv.drawGrade(dc, rc, _nav.index, _m.routePos);
+            cv.drawGrade(dc, rc, _nav.index, _m.routePos, surf != null);
             var i = _nav.index;
-            if (surf != null && _nav.isLive(rc, i)) {   // the surface of the same 2 km under the grades, ending where they end
-                var q = (_m.routePos < rc.start(i)) ? rc.start(i) : _m.routePos;
-                var left = rc.start(i) + rc.len(i) - q;
-                if (left > 0) {
-                    surfaceStrip(dc, surf, q, 2000, (left < 2000) ? left : 2000, left > 2000, cv.surfaceY(), false);
-                }
+            if (surf != null && _nav.isLive(rc, i)) {
+                climbSurface(dc, surf, rc.start(i), rc.start(i) + rc.len(i), cv.surfaceTop());
             }
         } else {
             if (surf != null) {
@@ -974,6 +970,20 @@ class RouteView extends EpField {
                 drawMinMax(dc, hi, lo, cv.lineBase(), (rc.count() > ClimbNav.ROWS) ? 156 : 432);
             }
         }
+    }
+
+    // SURFACE under GRADE: the same 2 km of the climb (start .. end, m on the route), ending where GRADE ends. top = label top.
+    // Its own function: the frame of drawClimbs must stay small (docs/findings.md, call depth).
+    private function climbSurface(dc as Dc, surf as Surface, start as Number, end as Number, top as Number) as Void {
+        var q = (_m.routePos < start) ? start : _m.routePos;
+        var left = end - q;
+        if (left <= 0) {
+            return;
+        }
+        var win = (left < 2000) ? left : 2000;
+        Gfx.text(dc, 24, top + 16, _fLbl, "SURFACE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, 456, top + 16, _fSub, surf.namesIn(q, win), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        surfaceStrip(dc, surf, q, 2000, win, left > 2000, top + RouteLayout.PAIR_STRIP_Y, left);
     }
 
     // Demo builds: "climbs-list" / "climbs-list2" (second page) open the list by hand, "climbs-next" the CLIMB tab between climbs,
@@ -1225,14 +1235,15 @@ class RouteView extends EpField {
         Gfx.text(dc, 438, top + 16, _fSub, Surface.percents(m)[k].format("%d") + "% " + Surface.NAMES[k], Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         dc.setColor(Gfx.LABEL, Gfx.BG);
         dc.fillPolygon([[446, top + 1], [446, top + 15], [456, top + 8]] as Array<Graphics.Point2D>);
-        surfaceStrip(dc, surf, pos, Surface.WINDOW, Surface.WINDOW, surf.total() > pos + Surface.WINDOW, top + 32, true);
+        surfaceStrip(dc, surf, pos, Surface.WINDOW, Surface.WINDOW, surf.total() > pos + Surface.WINDOW, top + 32, 0);
     }
 
     // The pieces of the surface from pos on a 30 px strip at y0 with a scale of `scale` m on 432 px, cut after win m (SURFACE:
-    // the next 20 km; a climb: the 2 km of its grades). goesOn = fade at the right end; flag = a finish flag where the
-    // route ends inside the strip.
+    // the next 20 km; a climb: the 2 km of its grades). goesOn = fade at the right end; where the
+    // strip ends before that, a flag: cyan = the route ends, white = the top of a
+    // climb. climb = metres from pos to that top, 0 = not a climb; there the km count only to the top, no names under the pieces.
     private function surfaceStrip(dc as Dc, surf as Surface, pos as Number, scale as Number, win as Number, goesOn as Boolean,
-                                  y0 as Number, flag as Boolean) as Void {
+                                  y0 as Number, climb as Number) as Void {
         var cur = surf.runAt(pos);
         for (var i = cur; i < surf.n; i++) {
             var w = surf.clipped(i, pos, win);
@@ -1248,6 +1259,10 @@ class RouteView extends EpField {
             var xe = Gfx.stripPiece(dc, cat, xa, wd, y0, goesOn);
             // km inside: the rest of this piece, the full length of the others (also of the last one cut by the window)
             var km = (i == cur) ? surf.leftIn(pos) : surf.lengthOf(i);
+            if (climb > 0) {
+                var toTop = pos + climb - ((i == cur) ? pos : surf.startM(i));
+                km = (km > toTop) ? toTop : km;
+            }
             var s = Fmt.km1(km);
             var cx = (xa + xe) / 2 - 1;
             if (xe - xa >= Gfx.textW(dc, s, _fRange) + 10) {
@@ -1255,12 +1270,12 @@ class RouteView extends EpField {
                 Gfx.text(dc, cx, y0 + 25, _fRange, s, dark ? Gfx.BG : Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
             }
             var nm = Surface.NAMES[cat];   // the name at the left of its piece, only if it fits in the piece with >= 10 px to spare (names never touch)
-            if (Gfx.textW(dc, nm, _fSub) <= xb - xa - 10) {
+            if (climb == 0 && Gfx.textW(dc, nm, _fSub) <= xb - xa - 10) {
                 Gfx.text(dc, xa, y0 + 58, _fSub, nm, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
             }
-            if (flag && !goesOn && last && w[1] < scale) {   // the route ends here: the finish flag
+            if (!goesOn && last && (climb > 0 || w[1] < scale)) {
                 var fx = xb + 6;
-                Gfx.icon(dc, Gfx.ICON_FLAG, (fx > 428) ? 428 : fx, y0 + 1, Gfx.DIST);
+                Gfx.icon(dc, Gfx.ICON_FLAG, (fx > 428) ? 428 : fx, y0 + 1, (climb > 0) ? Gfx.FG : Gfx.DIST);
             }
         }
     }

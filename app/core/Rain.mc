@@ -440,7 +440,8 @@ class RainLayout {
     static const HOUR_DY = 33;         // hour labels under the bars (baseline)
     static const PEAK_DY = 6;          // peak number baseline above its bar
     static const PEAK_BOX = 28;        // its black backing starts this far above the bar (25 px high)
-    static const TAP_TOP = 728;        // a tap from here down opens the screen
+    static const TAP_TOP = 728;        // a tap from here down, right of the clock, opens the screen
+    static const TAP_X = 120;
 
     // x of the centre of a peak number w px wide over the bar of hour k (0..23): inside 24..456 and, when `minLeft` says
     // that the number before is at the same height, right of it. -1 = no room.
@@ -458,6 +459,6 @@ class RainLayout {
     }
 
     static function statusHit(x as Number, y as Number) as Boolean {
-        return x >= 0 && x < 480 && y >= TAP_TOP && y < 800;
+        return x >= TAP_X && x < 480 && y >= TAP_TOP && y < 800;
     }
 }

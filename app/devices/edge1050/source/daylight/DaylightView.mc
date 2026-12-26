@@ -268,14 +268,15 @@ class DaylightView extends EpField {
         if (_rainOpen || !canTap()) {
             return false;
         }
+        var hit = RouteLayout.dayHit(x, y, _dayTop, _rainTop);
         if (_arcOpen) {
             if (!RouteLayout.surfBackHit(x, y)) {
                 return false;
             }
             _arcOpen = false;
-        } else if (_dayTop >= 0 && RouteLayout.dayBlockHit(x, y, _dayTop)) {
+        } else if (hit == 1) {
             _arcOpen = true;
-        } else if (_rainTop >= 0 && RouteLayout.dayBlockHit(x, y, _rainTop)) {
+        } else if (hit == 2) {
             toggleRain();
         } else {
             return false;

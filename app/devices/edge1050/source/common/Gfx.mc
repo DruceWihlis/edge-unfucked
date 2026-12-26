@@ -19,7 +19,7 @@ module Gfx {
     const PAST = 0x4a4a4a;
     const HEART = 0xff3355;
     const SUNNY = 0xffdd00;
-    const RAIN = [0x1d86b0, 0x33ccff, 0xff2d95] as Array<Number>;   // light, rain, heavy (Rain.level)
+    const RAIN = [0x33ccff, 0x0a5cff, 0xff2d95] as Array<Number>;   // light, rain, heavy (Rain.level): the darker the stronger
     const HEADWIND = 0xff3b30;   // wind arrow against the rider (tailwind: GRADE[0])
     // Road surface (docs/design-principles.md, Route): five clearly different colours; unknown is hatched.
     const SURF = [0x3d5cff, 0xb47cff, 0xe8a58a, 0xc0612b] as Array<Number>;   // asphalt, cobbles, gravel, trail

@@ -84,7 +84,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     the block; no temperature: `--°`. No rain in the row: rain has its own places (12b). If the row would come closer than
     16 px to the clock (measured with "00:00"), low and high become a small column (high above low); data is never dropped
     and nothing overlaps (demo `wind-long`).
-12b. **RAIN screen: a tap on the status row** (y >= 728, the whole width) of Route, Daylight or Heart, or on the RAIN block
+12b. **RAIN screen: a tap on the weather in the status row** (y >= 728, x >= 120: everything right of the clock) of Route, Daylight or Heart, or on the RAIN block
     of Daylight, opens it; BACK (the button of the SURFACE screen, rule 21a) closes it; the status row stays under it. Not
     on the setup screen, not in small fields; on Route a climb screen that opens by itself closes it, and it is never open
     together with SURFACE. Little text: no title, no update time, no headline, no unit, no temperature per hour. TODAY and
@@ -93,7 +93,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     now" / "rain now" / "heavy rain now", grey "dry" when the known rest is dry. Tomorrow: cyan "6:00-11:00 rain" (the wet
     run with the most rain), grey "dry" only when the whole day is known (partly known and dry so far: nothing). Nothing
     known: "no forecast". Two charts of the same scale over the full width (18 px per hour), small ticks at 6, 12, 18 h and
-    only "00:00", "12:00", "24:00" under them. Levels: light < 2.5 mm/h `0x1d86b0`, rain < 7.5 `0x33ccff`, heavy
+    only "00:00", "12:00", "24:00" under them. Levels: light < 2.5 mm/h `0x33ccff`, rain < 7.5 `0x0a5cff`, heavy
     `0xff2d95`; under 0.1 mm is dry (a grey dash). Bar 130 px * sqrt(mm / 10), at least 6, 10 mm and more is full. The peak
     of each wet run is written above it. Hours without data are hatched with "N/A". Without real millimetres (Garmin's
     conditions only, nominal 1 / 4 / 9 mm) there are bars but no numbers.
@@ -174,8 +174,9 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 
 20c. **One climb screen, two looks.** *Being ridden* (from 300 m before the start to the top): the ridden part grey, the
     rider line, "21% climbed" / "200 m to start", TO TOP (with the white flag: something on the way; cyan is the end of the
-    route) and GAIN LEFT, GRADE = the next 2 km and, 8 px under it on the same scale, their surface (30 px, the look of
-    SURFACE, ending where GRADE ends; no label of its own; the 10 px band of the whole climb stays under the profile).
+    route) and GAIN LEFT, GRADE = the next 2 km and, as the second row of the same block (rows 72 px apart), SURFACE
+    of the same 2 km on the same scale, its names at the right of the label. Where the top is inside the 2 km both strips end
+    there, each with its own white flag; the km in the pieces count only to the top. The 10 px band of the whole climb stays under the profile.
     *Any other climb*, ahead or done alike: full grade colours, no rider line, LENGTH / GAIN, avg and max grade; on the
     left "2.5 km to start", or once done a green tick and "climbed". Grey for a done climb is for the list and its strip only.
     **Reaching the top ends the live screen**: back to the route, also when it was opened by hand; no screen of zeros.
@@ -276,14 +277,15 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     checklist step.
 
 ## Daylight screen
-26. **Five blocks**, order fixed (switching them off: rule 26a): SPEED KM/H (label, the speed in t60, a 0-60 km/h bar with the avg mark cyan and the max mark
+26. **Four blocks**, order fixed (switching them off: rule 26a): SPEED KM/H (label, the speed in t60, a 0-60 km/h bar with the avg mark cyan and the max mark
     orange, "18.5 avg" / "52.4 max" under their marks; the difference to the average right of the numeral, centred on its cap height,
     `▲ 5.8 above avg` green, `▼ 4.3 below avg` red, `at avg` grey, nothing while stopped); RIDING TIME | EST. FINISH (same skeleton:
     timer, riding bar, "89% riding · 1h 24m total" / "9m stopped"; with a course the finish time in cyan on the right, the flag left of
     its label); DAYLIGHT (the 00:00-24:00 strip 12 px under the label with the now cursor white, the cyan finish cursor and, when the
     battery dies before the finish, a red cursor at that time); BATTERY (label "BATTERY 71%" always, right a lowercase
     forecast `~34% at finish` / `~56 min left` / `~10 min to full` with a green bolt; one 18 px bar, hatched = used on the
-    way; white ok, yellow tight, red hatched when empty, green charging). Between DAYLIGHT and BATTERY stands **RAIN**, only
+    way; white ok, yellow tight, red hatched when empty, green charging). Between DAYLIGHT and BATTERY, as the second row of the DAYLIGHT block (74 px apart, like
+    the two batteries), stands **RAIN**, only
     once there is rain data for today (then it stays for the ride): label, at the right cyan "1h 36m to rain" / "rain now"
     or grey "dry" (next 12 h), and a bar of exactly the size of the day strip: wet hours in their level colours, hours
     without data hatched, the same now and finish cursors at the same x (no battery cursors). A tap on DAYLIGHT opens the
@@ -291,7 +293,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 26a. **Daylight blocks are switchable.** SPEED, RIDING TIME and BATTERY each have a setting (default on); DAYLIGHT is
     always shown, RAIN with its data. The order never changes; hidden blocks disappear, the others are drawn exactly as
     before and share the space: N blocks get N+1 equal gaps, from the screen top (y 0) to the status row, so the top gap is
-    one of them; when that would reach above FIELD_TOP (five blocks with two batteries), the first block starts at
+    one of them; when that would reach above FIELD_TOP (all blocks, two batteries), the first block starts at
     FIELD_TOP and the rest is shared (`RouteLayout.daylightTops`). **The arc screen** (`DaylightFull`): half-circle day arc
     with now / finish ticks and the big "SUN LEFT", right under it grey "9h 16m of sun today" and cyan "1h 27m before
     sunset", then the four sun times in one row (colour chip, label in caps, time; past ones grey). Opened by a tap it has

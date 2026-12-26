@@ -206,7 +206,8 @@ function testRainLayout(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(RainLayout.peakX(23, w, 24) + w / 2, 456, "right edge");
     Test.assertEqualMessage(RainLayout.peakX(23, w, 440), -1, "no room");
     Test.assertMessage(RainLayout.sameRows(70, 60) && !RainLayout.sameRows(70, 30), "only numbers at one height collide");
-    Test.assertMessage(RainLayout.statusHit(240, 728) && !RainLayout.statusHit(240, 727), "tap zone");
+    Test.assertMessage(RainLayout.statusHit(240, 728) && !RainLayout.statusHit(240, 727)
+                       && RainLayout.statusHit(120, 799) && !RainLayout.statusHit(119, 760), "tap zone: the weather, not the clock");
     return true;
 }
 

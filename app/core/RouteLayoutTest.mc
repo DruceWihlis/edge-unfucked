@@ -105,9 +105,10 @@ function testClimbLayoutsWithBand(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(c[1], RouteLayout.PROFILE_TOP, "climb: same box with the band");
     var g1 = c[2] - (c[1] + RouteLayout.firstH(true));
     var g2 = c[3] - (c[2] + RouteLayout.halvesH(76) + RouteLayout.HALVES_NOTE_H);
-    var g3 = RouteLayout.STATUS_TOP - (c[3] + RouteLayout.GRADE_SURF_H);
+    var g3 = RouteLayout.STATUS_TOP - (c[3] + RouteLayout.PAIR_H);
     Test.assertMessage(g1 > 16 && (g1 - g3).abs() <= 1 && (g2 - g3).abs() <= 1, "climb: equal gaps with band and strip");
-    Test.assertEqualMessage(RouteLayout.GRADE_SURF_Y, 32 + 30 + 8, "8 px under the grades");
+    Test.assertEqualMessage(RouteLayout.PAIR_H, RouteLayout.PAIR_ROW + RouteLayout.PAIR_STRIP_Y + 30, "two equal rows");
+    Test.assertMessage(RouteLayout.PAIR_ROW - RouteLayout.PAIR_STRIP_Y - 30 < g1, "the rows are closer than the blocks");
     var n = RouteLayout.listTops(3, false, true, true);
     var n1 = n[2] - (RouteLayout.bandTop() + RouteLayout.BAND_H);
     var n2 = n[3] - (n[2] + RouteLayout.tableH(3));
@@ -125,22 +126,27 @@ function testClimbLayoutsWithBand(logger as Test.Logger) as Boolean {
 // Daylight blocks: every on/off combination keeps the order, leaves hidden blocks out and shares the space equally.
 (:test)
 function daylightTopsAllCombinations(logger as Test.Logger) as Boolean {
-    var h = [RouteLayout.DAY_SPEED_H, RouteLayout.DAY_RIDE_H, RouteLayout.DAY_SUN_H, RouteLayout.DAY_RAIN_H, RouteLayout.DAY_BAT_H] as Array<Number>;
+    var h = [RouteLayout.DAY_SPEED_H, RouteLayout.DAY_RIDE_H, RouteLayout.DAY_SUN_H, 0, RouteLayout.DAY_BAT_H] as Array<Number>;
     Test.assertMessage(RouteLayout.daylightTops(false, false, false, false, true) == null, "daylight alone: full screen");
     for (var n = 1; n < 32; n++) {
         var phone = (n & 8) != 0;     // two rows in the battery block
         var rain = (n & 16) != 0;
-        var on = [(n & 1) != 0, (n & 2) != 0, true, rain, (n & 4) != 0] as Array<Boolean>;
+        var on = [(n & 1) != 0, (n & 2) != 0, true, false, (n & 4) != 0] as Array<Boolean>;
         if ((n & 7) == 0 || (phone && !on[4])) {
             continue;
         }
+        h[2] = RouteLayout.DAY_SUN_H + (rain ? RouteLayout.DAY_RAIN_ROW : 0);   // RAIN is the second row of the DAYLIGHT block
         h[4] = RouteLayout.DAY_BAT_H + (phone ? RouteLayout.DAY_BAT_ROW : 0);
         var t = RouteLayout.daylightTops(on[0], on[1], on[4], phone, rain) as Array<Number>;
         var first = t[on[0] ? 0 : (on[1] ? 1 : 2)];
         var end = 0;                                   // the screen top: the gap above the first block counts too
         var min = 1000;
         var max = -1000;
+        Test.assertEqualMessage(t[3], rain ? t[2] + RouteLayout.DAY_RAIN_ROW : -1, "RAIN right under DAYLIGHT");
         for (var i = 0; i < 5; i++) {
+            if (i == 3) {
+                continue;
+            }
             if (!on[i]) {
                 Test.assertEqualMessage(t[i], -1, "hidden block");
                 continue;
@@ -165,12 +171,15 @@ function daylightTopsAllCombinations(logger as Test.Logger) as Boolean {
 (:test)
 function daylightTopsTwoModes(logger as Test.Logger) as Boolean {
     var a = RouteLayout.daylightTops(true, true, true, true, true) as Array<Number>;
-    Test.assertMessage(a[0] == 46 && a[4] + RouteLayout.DAY_BAT_H + RouteLayout.DAY_BAT_ROW < RouteLayout.STATUS_TOP, "two rows, five blocks: from FIELD_TOP");
+    Test.assertMessage(a[0] == 46 && a[4] + RouteLayout.DAY_BAT_H + RouteLayout.DAY_BAT_ROW < RouteLayout.STATUS_TOP, "two double rows: from FIELD_TOP");
     var c = RouteLayout.daylightTops(true, true, false, true, true) as Array<Number>;
     var d = RouteLayout.daylightTops(true, true, false, false, true) as Array<Number>;
     Test.assertMessage(c[0] == d[0] && c[2] == d[2] && c[3] == d[3], "no battery block: the phone changes nothing");
-    Test.assertMessage(RouteLayout.dayBlockHit(240, a[2], a[2]) && !RouteLayout.dayBlockHit(240, a[3], a[2])
-                       && RouteLayout.dayBlockHit(240, a[3], a[3]), "DAYLIGHT and RAIN are separate tap zones");
+    Test.assertMessage(RouteLayout.dayHit(240, a[2] - 18, a[2], a[3]) == 1 && RouteLayout.dayHit(240, a[3] - 8, a[2], a[3]) == 1
+                       && RouteLayout.dayHit(240, a[3] - 7, a[2], a[3]) == 2 && RouteLayout.dayHit(240, a[3] + 77, a[2], a[3]) == 2,
+                       "DAYLIGHT and RAIN share the block, no dead strip between them");
+    Test.assertMessage(RouteLayout.dayHit(240, a[2] - 19, a[2], a[3]) == 0 && RouteLayout.dayHit(240, a[3] + 78, a[2], a[3]) == 0
+                       && RouteLayout.dayHit(240, a[2] + 78, a[2], -1) == 0 && RouteLayout.dayHit(240, 10, -1, -1) == 0, "outside");
     return true;
 }
 

@@ -96,9 +96,9 @@ class ClimbsView {
         }
     }
 
-    // Top of the surface strip under GRADE (after drawClimb).
-    function surfaceY() as Number {
-        return _tops[3] + RouteLayout.GRADE_SURF_Y;
+    // Label top of the SURFACE row under GRADE (after drawClimb).
+    function surfaceTop() as Number {
+        return _tops[3] + RouteLayout.PAIR_ROW;
     }
 
     // Baseline of the highest / lowest line of the list (after drawList): inside the pager, or in its own block.
@@ -110,13 +110,14 @@ class ClimbsView {
     // black between the pieces, the grade inside in black where it fits, the last 56 px fade out where the climb goes on). The first
     // piece is the rest of the part you are in (the grade now). The top inside the 2 km: the strip ends there, a white flag follows.
     // Before the climb the strip starts at its start. Called after drawClimb (which lays out the blocks).
-    function drawGrade(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric) as Void {
+    // surf = SURFACE stands under it as the second row of the block.
+    function drawGrade(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric, surf as Boolean) as Void {
         if (!_live) {
             return;
         }
         var top = _tops[3];
         Gfx.text(dc, Gfx.SAFE_L, top + 16, _lbl, "GRADE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-        var y0 = top + 32;
+        var y0 = top + (surf ? RouteLayout.PAIR_STRIP_Y : 32);
         var g = rc.bins(i);
         var n = g.size();
         var s0 = rc.start(i);

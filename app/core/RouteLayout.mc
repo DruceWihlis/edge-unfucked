@@ -25,7 +25,7 @@ class RouteLayout {
     static const DAY_SPEED_H = 133;
     static const DAY_RIDE_H = 137;
     static const DAY_SUN_H = 60;    // label cap top .. end of the ticks under it
-    static const DAY_RAIN_H = 60;   // the same skeleton
+    static const DAY_RAIN_ROW = 74;   // from DAYLIGHT to RAIN: two rows of the same skeleton = one block, 14 px apart like the batteries
     static const DAY_BAT_H = 46;
     static const DAY_BAT_ROW = 60;   // from one battery row to the next (Edge, phone): two rows = one block
     static const FLAG_UP = 4;   // the flag of EST. FINISH reaches this far above the label cap top
@@ -40,8 +40,8 @@ class RouteLayout {
         if (!speed && !ride && !bat) {
             return null;
         }
-        var on = [speed, ride, true, rain, bat] as Array<Boolean>;
-        var all = [DAY_SPEED_H, DAY_RIDE_H, DAY_SUN_H, DAY_RAIN_H, phone ? DAY_BAT_H + DAY_BAT_ROW : DAY_BAT_H] as Array<Number>;
+        var on = [speed, ride, true, bat] as Array<Boolean>;
+        var all = [DAY_SPEED_H, DAY_RIDE_H, rain ? DAY_SUN_H + DAY_RAIN_ROW : DAY_SUN_H, phone ? DAY_BAT_H + DAY_BAT_ROW : DAY_BAT_H] as Array<Number>;
         var h = [] as Array<Number>;
         for (var i = 0; i < on.size(); i++) {
             if (on[i]) {
@@ -56,16 +56,24 @@ class RouteLayout {
         var k = 0;
         for (var i = 0; i < on.size(); i++) {
             if (on[i]) {
-                res[i] = t[k];
+                res[(i == 3) ? 4 : i] = t[k];
                 k++;
             }
+        }
+        if (rain) {
+            res[3] = res[2] + DAY_RAIN_ROW;
         }
         return res;
     }
 
-    // Tap on the DAYLIGHT or RAIN block of Daylight, top = its first ink row: the whole width, 18 px around it.
-    static function dayBlockHit(x as Number, y as Number, top as Number) as Boolean {
-        return x >= 0 && x < 480 && y >= top - 18 && y < top + DAY_SUN_H + 18;
+    // Tap on the DAYLIGHT / RAIN block of Daylight: 0 = none, 1 = DAYLIGHT, 2 = RAIN. day, rain = their first ink rows (-1 = not
+    // there): the whole width, 18 px around the block, the two rows meet in the middle between them.
+    static function dayHit(x as Number, y as Number, day as Number, rain as Number) as Number {
+        var end = ((rain >= 0) ? rain : day) + DAY_SUN_H + 18;
+        if (day < 0 || x < 0 || x >= 480 || y < day - 18 || y >= end) {
+            return 0;
+        }
+        return (rain >= 0 && y >= rain - 7) ? 2 : 1;
     }
 
     static const ARC_H = 198;          // top of the day arc .. its centre
@@ -169,8 +177,10 @@ class RouteLayout {
 
     static const HALVES_NOTE_H = 33;    // numeral baseline -> baseline of the note under it, as in TO GO
     static const GRADE_H = 62;          // GRADE: label cap (16) + 16 + the 30 px strip, like SURFACE
-    static const GRADE_SURF_Y = 70;     // GRADE label top -> the surface strip of the same 2 km, 8 px under the grades
-    static const GRADE_SURF_H = 132;    // GRADE with that strip and the names under it
+    // With surface data GRADE and SURFACE (the same 2 km) are one block of two equal rows: label, 12 px, the 30 px strip.
+    static const PAIR_STRIP_Y = 28;     // label top -> strip
+    static const PAIR_ROW = 72;         // from one row to the next (14 px between them)
+    static const PAIR_H = 130;
 
     // Tops of a climbs screen: the header, then blocks with equal gaps, the first one (the graphic) in the shared box.
     static function underHeader(h as Array<Number>) as Array<Number> {
@@ -181,7 +191,7 @@ class RouteLayout {
 
     // Tops [header, climb profile (+ surface band) + grey line, TO TOP / GAIN LEFT, GRADE (+ surface strip)].
     static function climbTops(capH as Number, surf as Boolean) as Array<Number> {
-        return underHeader([firstH(surf), halvesH(capH) + HALVES_NOTE_H, surf ? GRADE_SURF_H : GRADE_H] as Array<Number>);
+        return underHeader([firstH(surf), halvesH(capH) + HALVES_NOTE_H, surf ? PAIR_H : GRADE_H] as Array<Number>);
     }
 
     // Tops [header, climb profile (+ surface band) + grey line, LENGTH / GAIN] of a climb not being ridden (no GRADE strip: its grades are in
