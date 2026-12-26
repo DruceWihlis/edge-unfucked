@@ -41,7 +41,7 @@ function testRouteTops(logger as Test.Logger) as Boolean {
 (:test)
 function testClimbLayouts(logger as Test.Logger) as Boolean {
     var c = RouteLayout.climbTops(76, false);
-    var h = [RouteLayout.HDR_H, RouteLayout.firstH(false), RouteLayout.halvesH(76), RouteLayout.GRADE_H] as Array<Number>;
+    var h = [RouteLayout.HDR_H, RouteLayout.firstH(false), RouteLayout.halvesH(76) + RouteLayout.HALVES_NOTE_H, RouteLayout.GRADE_H] as Array<Number>;
     var g2 = c[2] - (c[1] + h[1]);
     var g4 = c[3] - (c[2] + h[2]);
     var g3 = RouteLayout.STATUS_TOP - (c[3] + h[3]);
@@ -104,7 +104,7 @@ function testClimbLayoutsWithBand(logger as Test.Logger) as Boolean {
     var c = RouteLayout.climbTops(76, true);
     Test.assertEqualMessage(c[1], RouteLayout.PROFILE_TOP, "climb: same box with the band");
     var g1 = c[2] - (c[1] + RouteLayout.firstH(true));
-    var g2 = c[3] - (c[2] + RouteLayout.halvesH(76));
+    var g2 = c[3] - (c[2] + RouteLayout.halvesH(76) + RouteLayout.HALVES_NOTE_H);
     var g3 = RouteLayout.STATUS_TOP - (c[3] + RouteLayout.GRADE_H);
     Test.assertMessage(g1 > 16 && (g1 - g3).abs() <= 1 && (g2 - g3).abs() <= 1, "climb: equal gaps");
     var l = RouteLayout.listTops(4, true, true);

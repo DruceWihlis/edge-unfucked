@@ -64,11 +64,10 @@ class ClimbsView {
             l = (100.0 * (gain - left) / gain + 0.5).toNumber().format("%d") + "% climbed";
         }
         Gfx.text(dc, Gfx.SAFE_L, base, _sub, l, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-        // right: its length and gain while it is ridden; otherwise those are the big LENGTH / GAIN below (never twice), so its
-        // grades (the GRADE strip is only for the climb being ridden)
-        var r = live ? Fmt.km1(rc.len(i)) + " km · " + rc.gain(i).format("%d") + " m total"
-                     : rc.avg(i).format("%.1f") + "% avg · " + rc.maxGrade(i).format("%d") + "% max";
-        Gfx.text(dc, Gfx.SAFE_R, base, _sub, r, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        if (!live) {   // right: its grades (the GRADE strip is only for the climb being ridden)
+            Gfx.text(dc, Gfx.SAFE_R, base, _sub, rc.avg(i).format("%.1f") + "% avg · " + rc.maxGrade(i).format("%d") + "% max",
+                     Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        }
         // TO TOP / GAIN LEFT: label, numeral (label -> numeral top: 16 px, rule 11b)
         var cl = 141;
         var cr = 357;
@@ -78,6 +77,11 @@ class ClimbsView {
         var nb = top + 32 + CAPS[k];
         Gfx.valueFit(dc, cl, Gfx.SAFE_L, 232, nb, fonts[k], CAPS[k], t[0], _unit, "km", _unit, Gfx.FG, Gfx.LABEL, false);
         Gfx.valueFit(dc, cr, 244, Gfx.SAFE_R, nb, fonts[k], CAPS[k], t[1], _unit, "m", _unit, Gfx.FG, Gfx.LABEL, false);
+        if (live) {   // what is left, and under it of how much
+            nb += RouteLayout.HALVES_NOTE_H;
+            Gfx.text(dc, cl, nb, _sub, "of " + Fmt.km1(rc.len(i)) + " km", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+            Gfx.text(dc, cr, nb, _sub, "of " + rc.gain(i).format("%d") + " m", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+        }
     }
 
     // GRADE: the grades of the next 2 km of the climb as a 30 px strip like SURFACE on Route (fixed 2 km scale from the rider, 2 px

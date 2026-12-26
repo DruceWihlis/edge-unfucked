@@ -37,6 +37,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 8b. **The number always comes first, the words after it. No exceptions, in every note, line and message with a number.**
     Wrong: "starts in 38.3 km", "max 11%", "avg 18.5", "in 300 m", "next climb in 8.0 km", "empty in 56 min".
     Right: "38.3 km to start", "11% max", "18.5 avg", "300 m to start", "8.0 km to climb 4", "~56 min left".
+    One exception: "of 6.2 km" right under the number it belongs to (TO TOP, GAIN LEFT).
     Before writing any text with a number, read it back: if a word stands before the number, turn it around.
 8c. **Pills and buttons look the same everywhere** (the tab bar, ▲ UP / ▼ DOWN): same height (34 px), corner radius and
     inner padding, and the same 24 px gap to the screen edges (rule 11). The tab bar is full width (x 24..456) and never

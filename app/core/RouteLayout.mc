@@ -147,6 +147,7 @@ class RouteLayout {
         return 32 + capH;
     }
 
+    static const HALVES_NOTE_H = 33;    // numeral baseline -> baseline of the note under it, as in TO GO
     static const GRADE_H = 62;          // GRADE: label cap (16) + 16 + the 30 px strip, like SURFACE
 
     // Tops of a climbs screen: the header, then blocks with equal gaps, the first one (the graphic) in the shared box.
@@ -158,7 +159,7 @@ class RouteLayout {
 
     // Tops [header, climb profile (+ surface band) + grey line, TO TOP / GAIN LEFT, GRADE].
     static function climbTops(capH as Number, surf as Boolean) as Array<Number> {
-        return underHeader([firstH(surf), halvesH(capH), GRADE_H] as Array<Number>);
+        return underHeader([firstH(surf), halvesH(capH) + HALVES_NOTE_H, GRADE_H] as Array<Number>);
     }
 
     // Tops [header, climb profile (+ surface band) + grey line, LENGTH / GAIN] of a climb not being ridden (no GRADE strip: its grades are in
