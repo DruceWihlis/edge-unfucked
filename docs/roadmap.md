@@ -23,6 +23,13 @@ Next:
     effort right now.
   - Blocks switchable in the settings, as on Daylight. Without a power meter it stays the Heart screen of today.
   - First step: work out the structure (what fits on one page). Two or three screens only if one gets too crowded.
+- **Varia light screen: only if it can switch the light.** Mode (Solid, Peloton, Night Flash, Day Flash, Off) and battery on one
+  clear page. First ride with the [test field](varia-test.md): does the RearVue 820 answer and obey? If it does not switch, the
+  screen is dropped. The radar stays Garmin's: its side bar cannot be changed, and with secure Bluetooth a field gets no cars.
+- **Chance of rain that can be trusted.** On a sunny day Garmin gave 85-95 % as "precipitation" (likely the humidity), and we show
+  the highest value of the next 3 h.
+  - On the Edge: ignore hours that are over and the value of "now"; no drop when the chance equals the humidity hour by hour.
+  - With the Android app: the hourly chance of rain from Open-Meteo (position rounded to about 1 km), Garmin's as the fallback.
 - Batteries screen: one page with the battery of everything the Edge sees (the Edge, power meter, heart rate strap,
   radar / lights, shifting, tyre pressure; phone, watch, inReach, headphones if reachable). First check what the SDK
   can read: ANT+ sensors give a coarse status (good / low / critical) through the common battery page; phone and

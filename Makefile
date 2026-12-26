@@ -93,6 +93,18 @@ sim-demo-$(1): demo-$(1)
 endef
 $(foreach s,$(SCREENS),$(eval $(call BUILD,$(s))))
 
+# ---- Varia test field (docs/varia-test.md): never part of build-all, release or store
+.PHONY: varia demo-varia sideload-varia
+varia: check
+	@mkdir -p bin
+	$(MONKEYC) -f $(DEVDIR)/varia.jungle -d $(DEVICE) -o bin/VariaTest.prg -y $(DEV_KEY) -w -l 2
+demo-varia: check
+	@mkdir -p bin
+	$(MONKEYC) -f $(DEVDIR)/varia-demo.jungle -d $(DEVICE) -o bin/VariaTestDemo.prg -y $(DEV_KEY) -w -l 2
+sideload-varia: varia
+	@test -n "$(DEVICE_APPS)" || { echo "Edge not mounted via MTP; see README (or set DEVICE_APPS)"; exit 1; }
+	gio copy bin/VariaTest.prg "$(DEVICE_APPS)/"
+
 build-all: $(SCREENS)
 demo-all: $(addprefix demo-,$(SCREENS))
 sideload-all: $(addprefix sideload-,$(SCREENS))

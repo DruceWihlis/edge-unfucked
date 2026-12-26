@@ -1,0 +1,5 @@
+# Varia test field (see docs/varia-test.md): on its own, uses only the drawing helpers of source/common.
+project.manifest = manifest-varia.xml
+base.sourcePath = source/common/Gfx.mc;source/varia
+base.resourcePath = resources/varia
+base.excludeAnnotations = demo
