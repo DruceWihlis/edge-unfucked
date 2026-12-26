@@ -41,6 +41,7 @@ FONTS = [
     ("s22", BARL, 22, ASCII, 0),
     ("q84", COND, 84, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 3),   # setup screen: pairing code (letters + digits)
     ("b32", BARL, 32, "".join(sorted(set("Scan and add your GPX Enter this code on the site"))), 0),   # setup screen: the title
+    ("b33", BARL, 33, "".join(sorted(set("0123456789. above below at avg"))), 0),   # Daylight: difference to the average speed
     ("b40", BARL, 40, "SkipDone", 1),                                   # setup screen: the Skip and Done buttons
 ]
 

@@ -18,6 +18,7 @@ class RouteFetcher {
     private var _tok as String = "";            // token used for the routes request
     private var _stored as Boolean = false;     // it is a stored device token (not a new one)
     private var _fresh as Boolean = false;      // it was registered in this very run
+    private var _server as Boolean = true;      // the server may be asked too
     private var _known as Boolean = false;      // the rider keeps routes in the Android app
     private var _miss as Number or Null = null;
 
@@ -27,8 +28,9 @@ class RouteFetcher {
         _tag = tag;
     }
 
-    // askPhone: see PhoneApp.ask.
-    function start(askPhone as Boolean) as Void {
+    // askPhone: see PhoneApp.ask. server = false: only the app, no answer from it ends quietly with "idle".
+    function start(askPhone as Boolean, server as Boolean) as Void {
+        _server = server;
         _known = PhoneApp.stored();
         if (askPhone) {
             Communications.makeWebRequest(PhoneApp.URL, null,
@@ -49,7 +51,11 @@ class RouteFetcher {
             fail(code);
         } else {
             data = null;
-            startServer();
+            if (_server) {
+                startServer();
+            } else {
+                send({"t" => "idle"});
+            }
         }
     }
 

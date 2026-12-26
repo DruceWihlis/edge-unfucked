@@ -73,3 +73,15 @@ function testOffRoutePillOnEveryScreen(logger as Test.Logger) as Boolean {
     Test.assertMessage(!m.offRoute(), "no label on the course");
     return true;
 }
+
+(:test)
+function testFgPollAppOnly(logger as Test.Logger) as Boolean {
+    Test.assertMessage(FgPoll.appOnly(true, false, false, true, true, false), "restarted on a course, pairing lost, window over: look for the app");
+    Test.assertMessage(!FgPoll.appOnly(true, true, false, true, true, false), "the server may be asked: the usual rules");
+    Test.assertMessage(!FgPoll.appOnly(true, false, true, true, true, false), "matched");
+    Test.assertMessage(!FgPoll.appOnly(true, false, false, false, true, false), "no course");
+    Test.assertMessage(!FgPoll.appOnly(true, false, false, true, false, false), "no phone");
+    Test.assertMessage(!FgPoll.appOnly(true, false, false, true, true, true), "course skipped");
+    Test.assertMessage(!FgPoll.appOnly(false, false, false, true, true, false), "build without a server");
+    return true;
+}

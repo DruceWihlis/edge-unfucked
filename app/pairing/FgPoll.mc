@@ -43,6 +43,14 @@ module FgPoll {
         return nRoutes == 0 || uploadWaiting || awayNoMatch;
     }
 
+    // Look for the Android app although the server may not be asked (not paired, the 1 h window is over)? Only while a course without a
+    // match is on and a phone is there. The app is on the phone itself, so this bothers nobody; without it a restart of the Edge
+    // that lost our Storage left the rider with "Tap to add elevation" until a tap (docs/findings.md).
+    function appOnly(urlSet as Boolean, allowed as Boolean, matched as Boolean, active as Boolean, phone as Boolean,
+                     courseSkip as Boolean) as Boolean {
+        return urlSet && !allowed && !matched && active && phone && !courseSkip;
+    }
+
     // Wait for the surface of the matched route? The reply of the server marks a route whose surface is still being computed
     // with "sp":1 (it drops the mark when done, failed or after 10 min); a route that has its surface does not wait.
     function surfaceWait(matched as Boolean, hasSurface as Boolean, sp as Object or Null) as Boolean {

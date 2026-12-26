@@ -28,6 +28,8 @@ class DaylightView extends EpField {
     private var _arcOpen as Boolean = false;     // the arc screen, opened with a tap on DAYLIGHT
     private var _dayTop as Number = -1;          // tops of the DAYLIGHT / RAIN blocks as drawn last, -1 = not on the screen
     private var _rainTop as Number = -1;
+    private var _phoneRestored as Boolean = false;
+    private var _fDiff as Graphics.FontType = Graphics.FONT_XTINY;   // Barlow Bold 33: the difference to the average speed
     private var _blockFonts as Boolean = false;  // _fTime is loaded
     private var _full as DaylightFull or Null = null;   // the full-screen layout with its fonts, only while it shows
 
@@ -142,11 +144,34 @@ class DaylightView extends EpField {
     function onPhone(code as Number, data as Object or Null) as Void {
         var lv = PhoneLink.level(code, data);
         if (lv != null) {
-            _phone.update(Time.now().value(), lv, PhoneLink.charging(data), hoursLeft());
+            var now = Time.now().value();
+            var plugged = PhoneLink.charging(data);
+            restorePhone(now, plugged);
+            if (_phone.update(now, lv, plugged, hoursLeft())) {
+                try {
+                    Application.Storage.setValue("pbat", _phone.serialize() as Application.Storage.ValueType);
+                } catch (e) {
+                }
+            }
         }
         if (_link.answered(lv != null, System.getTimer())) {
             storeLink();
         }
+    }
+
+    // The readings from before a restart of the Edge: the forecast goes on instead of measuring for 20 min again.
+    private function restorePhone(now as Number, plugged as Boolean) as Void {
+        if (_phoneRestored) {
+            return;
+        }
+        _phoneRestored = true;
+        var d = null;
+        try {
+            d = Application.Storage.getValue("pbat");
+        } catch (e) {
+            d = null;
+        }
+        _phone.restore(d, now, plugged);
     }
 
     private function storeLink() as Void {
@@ -206,6 +231,7 @@ class DaylightView extends EpField {
         _full = null;
         if (!_blockFonts) {
             _fTime = WatchUi.loadResource(Rez.Fonts.t60) as Graphics.FontType;
+            _fDiff = WatchUi.loadResource(Rez.Fonts.b33) as Graphics.FontType;
             _blockFonts = true;
         }
     }
@@ -213,6 +239,7 @@ class DaylightView extends EpField {
     private function useFullScreen() as DaylightFull {
         if (_blockFonts) {
             _fTime = Graphics.FONT_XTINY;
+            _fDiff = Graphics.FONT_XTINY;
             _fTime2 = null;
             _blockFonts = false;
         }
@@ -310,21 +337,21 @@ class DaylightView extends EpField {
         // difference to the moving average: ▲ above (green) / ▼ below (red) / at avg (grey); nothing while stopped
         if (v != null && kavg != null && kv >= 2.0) {
             var d = kv - kavg;
-            var dy = base - 14;
+            var dy = base - 10;   // cap height 23, centred on the numeral's
             if (d > -0.05 && d < 0.05) {
-                Gfx.text(dc, 456, dy, _fSub, "at avg", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+                Gfx.text(dc, 456, dy, _fDiff, "at avg", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             } else {
                 var upw = d > 0;
                 var txt = (upw ? d : -d).format("%.1f") + (upw ? " above avg" : " below avg");
                 var col = upw ? Gfx.GRADE[0] : Gfx.HEADWIND;
-                var x = 456 - Gfx.textW(dc, txt, _fSub) - 18;
+                var x = 456 - Gfx.textW(dc, txt, _fDiff) - 26;
                 dc.setColor(col, Gfx.BG);
                 if (upw) {
-                    dc.fillPolygon([[x + 6, dy - 14], [x + 12, dy - 2], [x, dy - 2]] as Array<Graphics.Point2D>);
+                    dc.fillPolygon([[x + 9, dy - 21], [x + 18, dy - 3], [x, dy - 3]] as Array<Graphics.Point2D>);
                 } else {
-                    dc.fillPolygon([[x + 6, dy - 1], [x + 12, dy - 13], [x, dy - 13]] as Array<Graphics.Point2D>);
+                    dc.fillPolygon([[x + 9, dy - 2], [x + 18, dy - 20], [x, dy - 20]] as Array<Graphics.Point2D>);
                 }
-                Gfx.text(dc, 456, dy, _fSub, txt, col, Graphics.TEXT_JUSTIFY_RIGHT);
+                Gfx.text(dc, 456, dy, _fDiff, txt, col, Graphics.TEXT_JUSTIFY_RIGHT);
             }
         }
         // bar: scale 0..60 km/h, longer when the max is above it (next 10)

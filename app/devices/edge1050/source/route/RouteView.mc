@@ -589,10 +589,11 @@ class RouteView extends EpField {
         var off = _m.offDist;
         var away = _edge && _cur == null && ((off != null && off > RouteMatch.OFF_MIN) || (_su.phone && !_asked));
         var now = Time.now().value();
-        var want = FgPoll.wanted(_su.urlSet, _su.fetchAllowed(now), _su.paired, _cur != null, _su.nRoutes,
+        var allowed = _su.fetchAllowed(now);
+        var want = FgPoll.wanted(_su.urlSet, allowed, _su.paired, _cur != null, _su.nRoutes,
                                  SetupLogic.uploadWaiting(_su.lastDone(), now), away, _su.courseSkip,
                                  _cur != null && _surfPend, _su.show() && !_su.hasCode());
-        (Application.getApp() as RouteApp).pollTick(want);
+        (Application.getApp() as RouteApp).pollTick(want, FgPoll.appOnly(_su.urlSet, allowed, _cur != null, _active, _su.phone, _su.courseSkip));
     }
 
     (:demo)

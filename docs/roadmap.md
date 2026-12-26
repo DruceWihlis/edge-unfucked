@@ -8,6 +8,14 @@ screen; Edge battery at the finish on Daylight (setting "Show battery"); phone b
 
 Next:
 
+- **Bug: gravel shown as asphalt** (ride of 26 Dec 2026, over 1 km on the descent after the climb; the route says 99 % asphalt). Likely:
+  the road has no `surface` tag in OpenStreetMap, then Valhalla assumes paved and we show it as a fact. First step, with the GPX of
+  the ride: `python3 server/tools/surface_probe.py ride.gpx <from km> <to km>` prints what is known about each road and what is only
+  assumed. Then: ask for the raw tags of the roads as well, and never show an assumed surface of a small road as asphalt. The same
+  in the Android app (`Surface.java`).
+- **Phone signal next to the phone battery** on Daylight: network (5G, 4G, H, none) and strength, from the Android app.
+- **The Edge restarted by itself** on the ride of 26 Dec 2026. Look at `GARMIN/Apps/LOGS/CIQ_LOG.YML`: was it one of our fields?
+- README: pictures of a real ride, Garmin's own screens next to ours. Taken by the rider on 26 Dec 2026, on the same piece of road.
 - Ride with 0.8.0 on a real Edge 1050: the phone battery on Daylight and the Android app.
 - README: Garmin vs Unf*cked comparison from a real ride.
 - Confirm on a real Edge 1050: the QR is asked only once per route, the off route curtain (draw speed, pause frame), Resume near the start.

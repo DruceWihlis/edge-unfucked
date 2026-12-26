@@ -134,17 +134,20 @@ class RouteApp extends Application.AppBase {
     (:nodemo) private var _fetchN as Number = 0;
 
     (:nodemo)
-    function pollTick(wanted as Boolean) as Void {
+    function pollTick(wanted as Boolean, appOnly as Boolean) as Void {   // appOnly: FgPoll.appOnly
         _polling = wanted;
         var ms = System.getTimer();
-        if (!FgPoll.due(wanted, _flightAt, _lastAt, _fails, ms)) {
+        if (!FgPoll.due(wanted || appOnly, _flightAt, _lastAt, _fails, ms)) {
             return;
         }
         _lastAt = ms;
-        _flightAt = ms;
         var ask = PhoneApp.ask(PhoneApp.stored(), false, _phoneMiss, _fetchN);
         _fetchN += 1;
-        new RouteFetcher(method(:onFgResult), "fg").start(ask);   // the pending callback keeps the fetcher alive
+        if (!ask && !wanted) {
+            return;
+        }
+        _flightAt = ms;
+        new RouteFetcher(method(:onFgResult), "fg").start(ask, wanted);   // the pending callback keeps the fetcher alive
     }
 
     (:nodemo)
@@ -192,7 +195,7 @@ class RouteApp extends Application.AppBase {
     function pollNow() as Void {}
 
     (:demo)
-    function pollTick(wanted as Boolean) as Void {}
+    function pollTick(wanted as Boolean, appOnly as Boolean) as Void {}
 
     (:demo)
     function pollState() as Number {
@@ -304,7 +307,7 @@ class RouteServiceDelegate extends System.ServiceDelegate {
             Background.exit({"t" => "idle"});
             return;
         }
-        new RouteFetcher(method(:onResult), "bg").start(PhoneApp.ask(PhoneApp.stored(), true, 0, 0));   // the pending callback keeps the fetcher alive
+        new RouteFetcher(method(:onResult), "bg").start(PhoneApp.ask(PhoneApp.stored(), true, 0, 0), true);   // the pending callback keeps the fetcher alive
     }
 
     function onResult(data as Dictionary) as Void {

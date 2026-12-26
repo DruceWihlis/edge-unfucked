@@ -185,3 +185,11 @@ must not push the pending event back).
 - Memory with the rain data (simulator, Route, of 127424 B): about +10.6 KB on the waiting screen of a release build
   (92.6 -> 103.2 KB); demo climbs list 109.1 -> 118.5 KB. The reply parse adds a few KB for a moment. Little room is left on
   Route: measure before adding to it.
+
+## After a restart of the Edge in mid ride the profile was gone
+- Seen on 26 Dec 2026: the Edge restarted by itself, Route showed "Tap to add elevation & surface" and got everything back within seconds
+  after a tap. That line means "not paired, the 1 h window is over": what we had stored was gone (likely not written before the crash),
+  and without a pairing nobody is asked until the rider taps.
+- Now the Android app on the phone is looked for by itself while a course without a match is on (`FgPoll.appOnly`): 3 quick tries, then
+  once a minute. The server is still only asked by the old rules.
+- The readings of the phone battery are stored like those of the Edge (`pbat`), so the forecast goes on after a restart of under 10 min.
