@@ -94,6 +94,7 @@ public final class EdgeService extends Service implements BatteryServer.Source {
         Notification n = Api.quietNotification(this, CHANNEL, "Edge connected")
                 .setSmallIcon(R.drawable.status)
                 .setContentTitle(getString(R.string.app_name))
+                .setContentText(Screens.sharing(Store.prefs(this).getString("name", null)))
                 .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 .setOngoing(true).build();
         try {

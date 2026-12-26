@@ -51,6 +51,8 @@ public final class ScreensTest {
         check(Screens.connection("Edge 1050", true, 0, now).equals("Edge 1050 is connected"), "connected");
         check(Screens.connection("Edge 1050", false, now - 60000, now).equals("Edge 1050 is connected"), "asked lately");
         check(Screens.connection("Edge 1050", false, now - Screens.LATELY_MS, now).equals("Waiting for Edge 1050\u2026"), "asked long ago");
+        check(Screens.sharing("Edge 1050").equals("Sharing data with your Edge 1050"), "notification");
+        check(Screens.sharing(null).equals("Sharing data with your Edge"), "notification without a name");
         check(Screens.connection("Edge 1050", false, 0, now).equals("Waiting for Edge 1050\u2026"), "never asked");
     }
 }

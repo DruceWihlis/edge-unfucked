@@ -136,6 +136,11 @@ final class Screens {
         return found;
     }
 
+    /** The line of the silent notification: why the app is there. */
+    static String sharing(String name) {
+        return "Sharing data with your " + (looksLikeEdge(name) ? name : EDGE);
+    }
+
     /** The small line of the everyday screen. askedAt = 0: never. */
     static String connection(String name, boolean connected, long askedAt, long now) {
         boolean here = connected || askedAt > 0 && now - askedAt < LATELY_MS;
