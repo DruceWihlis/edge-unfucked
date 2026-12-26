@@ -22,7 +22,7 @@ The only paired device whose name starts with "Edge" is taken by itself, otherwi
 in Garmin Connect already.
 
 After that you never open it. Android starts it when the Edge connects and it stops about 6 minutes after the Edge is gone. While it runs
-there is a silent notification, "Sharing data with your Edge 1050". If you "Force stop" it in the settings, open it once.
+there is a silent notification, "Sharing data while you ride". If you "Force stop" it in the settings, open it once.
 
 ## Screens
 Pictures: [field guide](../docs/features.md#the-phone-app).
