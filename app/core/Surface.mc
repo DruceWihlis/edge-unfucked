@@ -159,30 +159,17 @@ class Surface {
         return k;
     }
 
-    // The strip of the shares, w px wide: x and width per category ([x0, w0, x1, w1, ...], width 0 = not there). 2 px between the
-    // pieces, a small one at least 4 px; the largest gives and takes the difference.
-    static function shareWidths(m as Array<Number>, w as Number) as Array<Number> {
-        var sum = 0;
-        for (var i = 0; i < 5; i++) {
-            sum += m[i];
-        }
-        var r = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] as Array<Number>;
-        if (sum <= 0) {
-            return r;
-        }
-        var used = -2;
-        for (var i = 0; i < 5; i++) {
-            if (m[i] > 0) {
-                var x = (w.toFloat() * m[i] / sum).toNumber() - 2;
-                r[2 * i + 1] = (x < 4) ? 4 : x;
-                used += r[2 * i + 1] + 2;
+    // The categories with the most metres first; equal ones (the absent too) stay in their own order.
+    static function order(m as Array<Number>) as Array<Number> {
+        var r = [0, 1, 2, 3, 4] as Array<Number>;
+        for (var i = 1; i < 5; i++) {
+            var k = r[i];
+            var j = i;
+            while (j > 0 && m[r[j - 1]] < m[k]) {
+                r[j] = r[j - 1];
+                j--;
             }
-        }
-        r[2 * most(m) + 1] += w - used;
-        var at = 0;
-        for (var i = 0; i < 5; i++) {
-            r[2 * i] = at;
-            at += (r[2 * i + 1] > 0) ? r[2 * i + 1] + 2 : 0;
+            r[j] = k;
         }
         return r;
     }

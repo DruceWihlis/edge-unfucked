@@ -182,10 +182,10 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     **Reaching the top ends the live screen**: back to the route, also when it was opened by hand; no screen of zeros.
     The position is held against GPS noise (50 m back changes nothing). The next climb's screen opens as usual.
 21a. **The surface of the whole route is one tap away.** The SURFACE block says what most of the route is ("99% asphalt", grey, right)
-    with a triangle; a tap anywhere on the block opens `SurfaceScreen`: a strip with the shares, then all five categories, always in the
-    same order (SMOOTH TO ROUGH: asphalt, cobbles, gravel, trail, unknown; never sorted by size), each with its colour, km, share and
-    a bar. One that is not on the route has grey text and 0 %, its colour stays. Percents add up to 100; under 1 % is "<1". BACK takes
-    all the room left (432 x 125 px). A climb that starts closes the screen. No list of the single pieces: the band shows where they are.
+    and a tap opens the SURFACE screen: the route length, one strip of the road from start to finish (in route order, the dashed rider
+    line on it), a row per category, the most first (all five stay, so the screen is also the legend of the colours; absent ones grey,
+    at the end), and BACK. SURFACE and RAIN close by themselves once the rider leaves the data page. Under the surface band of the
+    climbs screens the names stand by the rule of SURFACE (where they fit).
 22. **Time left:** grey "~1h 26m left" right-aligned in the "49% done" line = shown finish minus shown clock (including
     stops). Hidden while the finish is unknown. Between the two stands only the way to the rain (12c).
 22a. **Highest / lowest point of the route** ("▲400 ▼4 m": drawn triangles 12 px, 3 px to the number, 8 px between the two

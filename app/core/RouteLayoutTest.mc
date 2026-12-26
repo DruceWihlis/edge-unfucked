@@ -64,7 +64,7 @@ function testClimbLayouts(logger as Test.Logger) as Boolean {
         var fe = RouteLayout.STATUS_TOP - (f[2] + RouteLayout.tableH(n));
         Test.assertMessage(fb > 16 && (fb - fe).abs() <= 1, "no pager: equal gaps (rule 11a)");
     }
-    Test.assertEqualMessage(RouteLayout.rowTop(100, 2) - RouteLayout.rowTop(100, 1), 70, "row pitch");
+    Test.assertEqualMessage(RouteLayout.rowTop(100, 2) - RouteLayout.rowTop(100, 1), 66, "row pitch");
     Test.assertEqualMessage(RouteLayout.tabHit(0, 0), 0, "ROUTE reaches the corner of the screen");
     Test.assertEqualMessage(RouteLayout.tabHit(167, 41), 0, "last pixel of ROUTE");
     Test.assertEqualMessage(RouteLayout.tabHit(168, 41), 1, "n CLIMBS");
@@ -110,13 +110,15 @@ function testClimbLayoutsWithBand(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(RouteLayout.PAIR_H, RouteLayout.PAIR_ROW + RouteLayout.PAIR_STRIP_Y + 30 + 32, "two equal rows");
     Test.assertMessage(RouteLayout.PAIR_ROW - RouteLayout.PAIR_STRIP_Y - 30 < g1, "the rows are closer than the blocks");
     var n = RouteLayout.listTops(3, false, true, true);
-    var n1 = n[2] - (RouteLayout.bandTop() + RouteLayout.BAND_H);
-    var n2 = n[3] - (n[2] + RouteLayout.tableH(3));
-    var n3 = RouteLayout.STATUS_TOP - (n[3] + RouteLayout.LINE_H);
-    Test.assertMessage(n.size() == 4 && (n1 - n3).abs() <= 1 && (n2 - n3).abs() <= 1, "list without a pager: the line is a block");
+    var n1 = n[2] - (n[1] + RouteLayout.stripH(true) + RouteLayout.MINMAX_H);
+    var n2 = RouteLayout.STATUS_TOP - (n[2] + RouteLayout.tableH(3));
+    Test.assertMessage(n.size() == 3 && n1 > 16 && (n1 - n2).abs() <= 1, "list without a pager: the line is part of the graphic");
+    var full = RouteLayout.listTops(4, true, true, true);
+    Test.assertMessage(full[2] > full[1] + RouteLayout.stripH(true) + RouteLayout.MINMAX_H, "a full page with everything still fits");
+    Test.assertMessage(RouteLayout.STATUS_TOP > full[3] + RouteLayout.PAGER_H, "... above the status row");
     var l = RouteLayout.listTops(4, true, true, false);
     Test.assertEqualMessage(l[1], RouteLayout.PROFILE_TOP, "list: same box with the band");
-    var b = l[2] - (RouteLayout.bandTop() + RouteLayout.BAND_H);
+    var b = l[2] - (l[1] + RouteLayout.stripH(true));
     var d = l[3] - (l[2] + RouteLayout.tableH(4));
     var e = RouteLayout.STATUS_TOP - (l[3] + RouteLayout.PAGER_H);
     Test.assertMessage(b > 16 && (b - e).abs() <= 1 && (d - e).abs() <= 1, "list: equal gaps");

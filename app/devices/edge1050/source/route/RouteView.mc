@@ -346,6 +346,11 @@ class RouteView extends EpField {
         }
     }
 
+    protected function closeOverlays() as Void {
+        EpField.closeOverlays();
+        _surfOpen = false;
+    }
+
     // A climb screen that opens by itself closes RAIN, as it closes SURFACE (no tap can change the screen while RAIN is up).
     protected function rainKeeps() as Boolean {
         var was = _nav.mode();
@@ -908,7 +913,7 @@ class RouteView extends EpField {
         demoSurfOpen();
         _surfOpen = _surfOpen && surf != null;
         if (_surfOpen && surf != null) {
-            SurfaceScreen.draw(dc, surf, _fLbl, _fSub, _fClock);
+            SurfaceScreen.draw(dc, surf, (_cur != null) ? _m.routePos : 0, _fLbl, _fSub, _fClock);
             return;
         }
         var tt = togoTexts();
@@ -959,6 +964,7 @@ class RouteView extends EpField {
         if (mode == ClimbNav.CLIMB) {
             if (surf != null) {
                 drawBand(dc, surf, rc.start(_nav.index), rc.len(_nav.index), 24, 432);
+                drawBandNames(dc, surf, rc.start(_nav.index), rc.len(_nav.index), 24, 432);
             }
             cv.drawClimb(dc, rc, _nav.index, _m.routePos, togoK(dc, togoTexts()), surf != null,
                          _nav.isLive(rc, _nav.index), _nav.isDone(rc, _nav.index));   // numbers as big as TO GO / TO CLIMB
@@ -970,13 +976,13 @@ class RouteView extends EpField {
         } else {
             if (surf != null) {
                 drawBand(dc, surf, 0, surf.total(), 0, 480);
+                drawBandNames(dc, surf, 0, surf.total(), 0, 480);
             }
             var hi = _m.routeHi;
             var lo = _m.routeLo;
             cv.drawList(dc, rc, _m.routePos, _m.profile.length(), _nav.first, surf != null, hi != null);
             if (hi != null && lo != null) {
-                // between UP and DOWN (168 px, 6 px to each at least: two four-digit heights must fit), else a line of its own
-                drawMinMax(dc, hi, lo, cv.lineBase(), (rc.count() > ClimbNav.ROWS) ? 156 : 432);
+                drawMinMax(dc, hi, lo, cv.lineBase(), 432);
             }
         }
     }
@@ -1227,6 +1233,23 @@ class RouteView extends EpField {
             var s = surf.span(i, from, len, w);
             if (s != null) {
                 Gfx.surfaceRect(dc, surf.cat[i], x0 + s[0], y, s[1] - s[0], RouteLayout.BAND_H, 256);
+            }
+        }
+    }
+
+    // The names under the band of the climbs screens, by the rule of SURFACE: at the left of its piece, only where it fits.
+    private function drawBandNames(dc as Dc, surf as Surface, from as Number, len as Number, x0 as Number, w as Number) as Void {
+        var base = RouteLayout.bandTop() + RouteLayout.BAND_H + RouteLayout.NAMES_H - 4;
+        for (var i = 0; i < surf.n; i++) {
+            var s = surf.span(i, from, len, w);
+            if (s == null) {
+                continue;
+            }
+            var x = (x0 + s[0] < Gfx.SAFE_L) ? Gfx.SAFE_L : x0 + s[0];
+            var nm = Surface.NAMES[surf.cat[i]];
+            var end = (x0 + s[1] > Gfx.SAFE_R) ? Gfx.SAFE_R : x0 + s[1];
+            if (Gfx.textW(dc, nm, _fSub) <= end - x - 10) {
+                Gfx.text(dc, x, base, _fSub, nm, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
             }
         }
     }

@@ -17,7 +17,7 @@ class ClimbsView {
     private var _range as Graphics.FontType; // n28: the grades inside the GRADE strip
     private var _live as Boolean = true;   // the climb drawn last is the one being ridden (set by drawClimb)
     private var _tops as Array<Number> = [] as Array<Number>;   // block tops of the screen drawn last
-    private var _pager as Boolean = false;                     // the list drawn last has a pager
+    private var _band as Boolean = false;                      // the list drawn last has the surface band
     private const CAPS = [76, 59, 51] as Array<Number>;   // numeral cap heights of n108 / n84 / n72
     private const COL = [128, 184, 284, 376, 456] as Array<Number>;   // list columns: number left edge, right edges of the others
 
@@ -102,9 +102,9 @@ class ClimbsView {
         return _tops[3] + RouteLayout.PAIR_ROW;
     }
 
-    // Baseline of the highest / lowest line of the list (after drawList): inside the pager, or in its own block.
+    // Baseline of the highest / lowest line of the list (after drawList): right under the graphic.
     function lineBase() as Number {
-        return _tops[3] + (_pager ? 25 : RouteLayout.LINE_H);
+        return _tops[1] + RouteLayout.stripH(_band) + RouteLayout.MINMAX_H;
     }
 
     // GRADE: the grades of the next 2 km of the climb as a 30 px strip like SURFACE on Route (fixed 2 km scale from the rider, 2 px
@@ -224,7 +224,7 @@ class ClimbsView {
         var pager = count > ClimbNav.ROWS;
         var tops = RouteLayout.listTops(rows, pager, band, line);
         _tops = tops;
-        _pager = pager;
+        _band = band;
         drawStrip(dc, rc, pos, total, tops[1], RouteLayout.PROFILE_H, band);
         var th = tops[2] + RouteLayout.HEAD_CAP;   // baseline of the column heads
         Gfx.text(dc, COL[0] - 104, th, _sub, "#", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);

@@ -82,19 +82,14 @@ function testSurfaceShares(logger as Test.Logger) as Boolean {
     var sets = [m, [32900, 1760, 4990, 6170, 1170], [46400, 200, 400, 0, 0], [1, 1, 1, 0, 0], [0, 0, 0, 0, 9]] as Array<Array<Number> >;
     for (var k = 0; k < sets.size(); k++) {
         var p = Surface.percents(sets[k]);
-        var w = Surface.shareWidths(sets[k], 432);
+        var o = Surface.order(sets[k]);
         var sum = 0;
-        var end = 0;
         for (var i = 0; i < 5; i++) {
             sum += p[i];
-            Test.assertMessage((w[2 * i + 1] > 0) == (sets[k][i] > 0), "a piece for each category that is there");
-            if (w[2 * i + 1] > 0) {
-                Test.assertMessage(w[2 * i + 1] >= 4 && w[2 * i] == ((end > 0) ? end + 2 : 0), "2 px apart, at least 4 px");
-                end = w[2 * i] + w[2 * i + 1];
-            }
+            Test.assertMessage(i == 0 || sets[k][o[i - 1]] > sets[k][o[i]] || (sets[k][o[i - 1]] == sets[k][o[i]] && o[i - 1] < o[i]),
+                               "the most first, equal ones in their own order");
         }
         Test.assertEqualMessage(sum, 100, "percents add up");
-        Test.assertEqualMessage(end, 432, "the strip is full");
     }
     var q = Surface.percents([99700, 0, 300, 0, 0] as Array<Number>);
     Test.assertMessage(q[0] == 99 && q[2] == 0, "never 100 while there is something else");

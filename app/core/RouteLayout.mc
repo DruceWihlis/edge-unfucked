@@ -168,9 +168,11 @@ class RouteLayout {
     static const HIT_PAD = 16;          // pager tap zones are the buttons grown by this much
     static const HEAD_CAP = 15;         // cap height of the column heads (s22)
     static const HEAD_GAP = 16;         // heads baseline -> first row's ink
-    static const ROW_H = 70;
+    static const ROW_H = 66;
     static const BAR_H = 42;            // ink height of one row (the colour bar)
     static const PAGER_H = 34;
+    static const NAMES_H = 27;          // surface band -> names of the surface under it (climbs screens)
+    static const MINMAX_H = 28;         // graphic (with its names) -> baseline of the highest / lowest line
     static const ROWS_PAGE = 4;         // rows of a full page of the list
 
     // Height of the TO TOP / GAIN LEFT block for a numeral of cap height capH: label cap (16) + 16 + numeral (no notes).
@@ -210,18 +212,16 @@ class RouteLayout {
 
     // Height of the graphic of the list: the strip, with the surface band under it when surf.
     static function stripH(surf as Boolean) as Number {
-        return PROFILE_H + (surf ? BAND_GAP + BAND_H : 0);
+        return PROFILE_H + (surf ? BAND_GAP + BAND_H + NAMES_H : 0);
     }
 
-    // Tops [header, strip (+ surface band), table, pager or highest / lowest line]; the pager only when there is more than
-    // one page (4 entries then, else 3). With a pager the table is always laid out as a full page and the line stands in
-    // the pager, otherwise it is a block of its own (line = there is one).
+    // Tops [header, strip (+ surface band, its names and the highest / lowest line), table, pager]; the pager only when there
+    // is more than one page (4 entries then, else 3). With a pager the table is always laid out as a full page. line = there
+    // is a highest / lowest line.
     static function listTops(rows as Number, pager as Boolean, surf as Boolean, line as Boolean) as Array<Number> {
-        var h = [stripH(surf), tableH(pager ? ROWS_PAGE : rows)] as Array<Number>;
+        var h = [stripH(surf) + (line ? MINMAX_H : 0), tableH(pager ? ROWS_PAGE : rows)] as Array<Number>;
         if (pager) {
             h.add(PAGER_H);
-        } else if (line) {
-            h.add(LINE_H);
         }
         return underHeader(h);
     }

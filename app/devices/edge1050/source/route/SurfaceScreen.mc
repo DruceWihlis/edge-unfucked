@@ -1,36 +1,45 @@
 import Toybox.Graphics;
 import Toybox.Lang;
 
-// The surface of the whole route, opened with a tap on the SURFACE block of Route (rule 21a): one strip with the shares, a row per
-// category and BACK. All five categories always stand in the same order (Surface: asphalt .. trail, unknown last), so each
-// one keeps its place and the screen is also the legend of the colours. Pure drawing; layout numbers are in RouteLayout.
+// The surface of the whole route, opened with a tap on the SURFACE block of Route (rule 21a): the road from start to finish with the
+// rider on it, a row per category (the most first, all five, so the screen is also the legend of the colours) and BACK. Pure
+// drawing; layout numbers are in RouteLayout.
 module SurfaceScreen {
     const TRACK = 0x1c1c1c;   // the empty part of a share bar
 
     // lbl = l23, sub = s22, num = n36
-    function draw(dc as Dc, surf as Surface, lbl as Graphics.FontType, sub as Graphics.FontType, num as Graphics.FontType) as Void {
+    function draw(dc as Dc, surf as Surface, pos as Number, lbl as Graphics.FontType, sub as Graphics.FontType, num as Graphics.FontType) as Void {
         var m = surf.lengths();
         var pct = Surface.percents(m);
         var total = surf.total();
         Gfx.text(dc, Gfx.SAFE_L, 43, lbl, "SURFACE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
         Gfx.text(dc, Gfx.SAFE_R, 43, sub, Fmt.km1(total) + " km", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
-        var x = Surface.shareWidths(m, 432);
-        for (var i = 0; i < 5; i++) {
-            Gfx.surfaceRect(dc, i, 24 + x[2 * i], 65, x[2 * i + 1], 30, 256);
+        for (var i = 0; i < surf.n; i++) {
+            var s = surf.span(i, 0, total, 432);
+            if (s != null) {
+                Gfx.surfaceRect(dc, surf.cat[i], 24 + s[0], 65, s[1] - s[0], 30, 256);
+            }
         }
-        Gfx.text(dc, Gfx.SAFE_L, 138, sub, "SMOOTH TO ROUGH", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        if (pos > 0 && total > 0) {   // the rider, dashed like on Route
+            var px = 24 + 432 * ((pos < total) ? pos : total) / total;
+            dc.setColor(Gfx.FG, Gfx.BG);
+            for (var y = 93; y > 55; y -= 14) {
+                dc.fillRectangle(px - 1, y, 3, 8);
+            }
+        }
         Gfx.text(dc, 352, 138, sub, "LENGTH", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         Gfx.text(dc, Gfx.SAFE_R, 138, sub, "SHARE", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
-        for (var i = 0; i < 5; i++) {
-            row(dc, i, m[i], pct[i], total, lbl, sub, num);
+        var by = Surface.order(m);
+        for (var k = 0; k < 5; k++) {
+            var i = by[k];
+            row(dc, i, RouteLayout.surfRow(k), m[i], pct[i], total, lbl, sub, num);
         }
         BackButton.draw(dc, lbl);
     }
 
     // One category: its colour, name, km, share, and the share as a bar. Not on this route: grey text, the colour stays.
-    function row(dc as Dc, i as Number, m as Number, pct as Number, total as Number, lbl as Graphics.FontType, sub as Graphics.FontType,
+    function row(dc as Dc, i as Number, y as Number, m as Number, pct as Number, total as Number, lbl as Graphics.FontType, sub as Graphics.FontType,
                  num as Graphics.FontType) as Void {
-        var y = RouteLayout.surfRow(i);
         var base = y + 24;
         var col = (m > 0) ? Gfx.FG : Gfx.SUBTLE;
         Gfx.surfaceRect(dc, i, 24, y, 42, 42, 256);

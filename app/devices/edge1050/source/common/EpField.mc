@@ -23,6 +23,7 @@ class EpField extends WatchUi.DataField {
     private var _tick as Number = 0;
     protected var _rainOpen as Boolean = false;                  // the RAIN screen shows instead of the field's own
     private var _fullSize as Boolean = false;                    // full-size field: it can be tapped
+    private var _unseen as Number = 0;                           // computes since the last draw
     (:nodemo) private var _rain as RainClient or Null = null;
     private const X_SPEED = 0;    // status row positions (rowX)
     private const X_ARROW = 1;
@@ -70,6 +71,11 @@ class EpField extends WatchUi.DataField {
     }
 
     function compute(info as Activity.Info) as Numeric or Duration or String or Null {
+        // A data field gets no onHide: not being drawn for a few seconds means the rider is on another page.
+        _unseen++;
+        if (_unseen == 3) {
+            closeOverlays();
+        }
         if (demoCompute()) {
             return null;
         }
@@ -169,7 +175,15 @@ class EpField extends WatchUi.DataField {
                     System.getClockTime().timeZoneOffset / 3600.0);
     }
 
+    // SURFACE, RAIN: screens with a BACK button. They do not wait for the rider on another page.
+    protected function closeOverlays() as Void {
+        if (_rainOpen) {
+            closeRain();
+        }
+    }
+
     function onUpdate(dc as Dc) as Void {
+        _unseen = 0;
         var w = dc.getWidth();
         var h = dc.getHeight();
         var small = demoSmall() || w < 470 || h < 790;
