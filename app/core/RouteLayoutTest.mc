@@ -41,7 +41,7 @@ function testRouteTops(logger as Test.Logger) as Boolean {
 (:test)
 function testClimbLayouts(logger as Test.Logger) as Boolean {
     var c = RouteLayout.climbTops(76, false);
-    var h = [RouteLayout.HDR_H, RouteLayout.firstH(false), RouteLayout.halvesH(76) + RouteLayout.HALVES_NOTE_H, RouteLayout.GRADE_H] as Array<Number>;
+    var h = [RouteLayout.HDR_H, RouteLayout.stripH(false), RouteLayout.halvesH(76) + RouteLayout.HALVES_NOTE_H, RouteLayout.GRADE_H] as Array<Number>;
     var g2 = c[2] - (c[1] + h[1]);
     var g4 = c[3] - (c[2] + h[2]);
     var g3 = RouteLayout.STATUS_TOP - (c[3] + h[3]);
@@ -103,11 +103,11 @@ function testClimbLayouts(logger as Test.Logger) as Boolean {
 function testClimbLayoutsWithBand(logger as Test.Logger) as Boolean {
     var c = RouteLayout.climbTops(76, true);
     Test.assertEqualMessage(c[1], RouteLayout.PROFILE_TOP, "climb: same box with the band");
-    var g1 = c[2] - (c[1] + RouteLayout.firstH(true));
+    var g1 = c[2] - (c[1] + RouteLayout.stripH(true));
     var g2 = c[3] - (c[2] + RouteLayout.halvesH(76) + RouteLayout.HALVES_NOTE_H);
     var g3 = RouteLayout.STATUS_TOP - (c[3] + RouteLayout.PAIR_H);
     Test.assertMessage(g1 > 16 && (g1 - g3).abs() <= 1 && (g2 - g3).abs() <= 1, "climb: equal gaps with band and strip");
-    Test.assertEqualMessage(RouteLayout.PAIR_H, RouteLayout.PAIR_ROW + RouteLayout.PAIR_STRIP_Y + 30, "two equal rows");
+    Test.assertEqualMessage(RouteLayout.PAIR_H, RouteLayout.PAIR_ROW + RouteLayout.PAIR_STRIP_Y + 30 + 32, "two equal rows");
     Test.assertMessage(RouteLayout.PAIR_ROW - RouteLayout.PAIR_STRIP_Y - 30 < g1, "the rows are closer than the blocks");
     var n = RouteLayout.listTops(3, false, true, true);
     var n1 = n[2] - (RouteLayout.bandTop() + RouteLayout.BAND_H);
@@ -171,15 +171,15 @@ function daylightTopsAllCombinations(logger as Test.Logger) as Boolean {
 (:test)
 function daylightTopsTwoModes(logger as Test.Logger) as Boolean {
     var a = RouteLayout.daylightTops(true, true, true, true, true) as Array<Number>;
-    Test.assertMessage(a[0] == 46 && a[4] + RouteLayout.DAY_BAT_H + RouteLayout.DAY_BAT_ROW < RouteLayout.STATUS_TOP, "two double rows: from FIELD_TOP");
+    Test.assertMessage(a[0] >= RouteLayout.FIELD_TOP && a[4] + RouteLayout.DAY_BAT_H + RouteLayout.DAY_BAT_ROW < RouteLayout.STATUS_TOP, "two double rows fit");
     var c = RouteLayout.daylightTops(true, true, false, true, true) as Array<Number>;
     var d = RouteLayout.daylightTops(true, true, false, false, true) as Array<Number>;
     Test.assertMessage(c[0] == d[0] && c[2] == d[2] && c[3] == d[3], "no battery block: the phone changes nothing");
     Test.assertMessage(RouteLayout.dayHit(240, a[2] - 18, a[2], a[3]) == 1 && RouteLayout.dayHit(240, a[3] - 8, a[2], a[3]) == 1
-                       && RouteLayout.dayHit(240, a[3] - 7, a[2], a[3]) == 2 && RouteLayout.dayHit(240, a[3] + 77, a[2], a[3]) == 2,
+                       && RouteLayout.dayHit(240, a[3] - 7, a[2], a[3]) == 2 && RouteLayout.dayHit(240, a[3] + 63, a[2], a[3]) == 2,
                        "DAYLIGHT and RAIN share the block, no dead strip between them");
-    Test.assertMessage(RouteLayout.dayHit(240, a[2] - 19, a[2], a[3]) == 0 && RouteLayout.dayHit(240, a[3] + 78, a[2], a[3]) == 0
-                       && RouteLayout.dayHit(240, a[2] + 78, a[2], -1) == 0 && RouteLayout.dayHit(240, 10, -1, -1) == 0, "outside");
+    Test.assertMessage(RouteLayout.dayHit(240, a[2] - 19, a[2], a[3]) == 0 && RouteLayout.dayHit(240, a[3] + 64, a[2], a[3]) == 0
+                       && RouteLayout.dayHit(240, a[2] + 64, a[2], -1) == 0 && RouteLayout.dayHit(240, 10, -1, -1) == 0, "outside");
     return true;
 }
 

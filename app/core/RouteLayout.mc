@@ -24,8 +24,11 @@ class RouteLayout {
     // Daylight screen: block heights (first ink row .. row after the last).
     static const DAY_SPEED_H = 133;
     static const DAY_RIDE_H = 137;
-    static const DAY_SUN_H = 60;    // label cap top .. end of the ticks under it
-    static const DAY_RAIN_ROW = 74;   // from DAYLIGHT to RAIN: two rows of the same skeleton = one block, 14 px apart like the batteries
+    // DAYLIGHT, RAIN, EDGE and PHONE are the same row: label (16), 13 px, the 18 px bar; its ticks reach 4 px over the bar.
+    static const DAY_SUN_H = 46;
+    static const DAY_BAR_Y = 29;
+    static const DAY_TICK = 4;
+    static const DAY_RAIN_ROW = 60;   // from DAYLIGHT to RAIN: two rows = one block, like the batteries
     static const DAY_BAT_H = 46;
     static const DAY_BAT_ROW = 60;   // from one battery row to the next (Edge, phone): two rows = one block
     static const FLAG_UP = 4;   // the flag of EST. FINISH reaches this far above the label cap top
@@ -180,7 +183,7 @@ class RouteLayout {
     // With surface data GRADE and SURFACE (the same 2 km) are one block of two equal rows: label, 12 px, the 30 px strip.
     static const PAIR_STRIP_Y = 28;     // label top -> strip
     static const PAIR_ROW = 72;         // from one row to the next (14 px between them)
-    static const PAIR_H = 130;
+    static const PAIR_H = 162;          // incl. the names under SURFACE, as on Route
 
     // Tops of a climbs screen: the header, then blocks with equal gaps, the first one (the graphic) in the shared box.
     static function underHeader(h as Array<Number>) as Array<Number> {
@@ -189,15 +192,15 @@ class RouteLayout {
         return tops;
     }
 
-    // Tops [header, climb profile (+ surface band) + grey line, TO TOP / GAIN LEFT, GRADE (+ surface strip)].
+    // Tops [header, climb profile (+ surface band), TO TOP / GAIN LEFT, GRADE (+ surface strip)].
     static function climbTops(capH as Number, surf as Boolean) as Array<Number> {
-        return underHeader([firstH(surf), halvesH(capH) + HALVES_NOTE_H, surf ? PAIR_H : GRADE_H] as Array<Number>);
+        return underHeader([stripH(surf), halvesH(capH) + HALVES_NOTE_H, surf ? PAIR_H : GRADE_H] as Array<Number>);
     }
 
-    // Tops [header, climb profile (+ surface band) + grey line, LENGTH / GAIN] of a climb not being ridden (no GRADE strip: its grades are in
-    // the grey line).
+    // Tops [header, climb profile (+ surface band), LENGTH / GAIN] of a climb not being ridden (no GRADE strip: its grades are the
+    // notes).
     static function climbTopsAhead(capH as Number, surf as Boolean) as Array<Number> {
-        return underHeader([firstH(surf), halvesH(capH)] as Array<Number>);
+        return underHeader([stripH(surf), halvesH(capH) + HALVES_NOTE_H] as Array<Number>);
     }
 
     // Height of the table (column heads + rows) of the list with n rows, first ink = head cap top.

@@ -101,13 +101,3 @@ function testSurfaceShares(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Surface.percents([5000, 0, 0, 0, 0] as Array<Number>)[0], 100, "all asphalt");
     return true;
 }
-
-(:test)
-function testSurfaceNamesIn(logger as Test.Logger) as Boolean {
-    var s = Surface.parse("s1;G100T200G50A100", 4500) as Surface;
-    Test.assertEqualMessage(s.namesIn(0, 2000), "gravel, trail", "in road order");
-    Test.assertEqualMessage(s.namesIn(1200, 1800), "trail", "a run that starts at the end of the window is not in it");
-    Test.assertEqualMessage(s.namesIn(500, 4000), "gravel, trail, asphalt", "each once");
-    Test.assertEqualMessage(s.namesIn(4400, 2000), "asphalt", "the end of the route");
-    return true;
-}

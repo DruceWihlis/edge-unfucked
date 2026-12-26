@@ -31,7 +31,7 @@ import Toybox.System;
 // "surface-asphalt" (almost all asphalt) | "surface-list" / "surface-list-asphalt" (the surface of the whole route is open).
 // "surface-short" (route start, many short pieces: A 1.2, R 0.4, A 0.8, G 2.0, U 0.3, T 6.3, A ...).
 // "offstart" (a course is loaded and the rider is off it from the start: the Off route look must show on every screen).
-// "climbs-route" (matched route with climbs: the tab bar) | "climbs-on" | "climbs-top" (the top 1.5 km ahead: the GRADE strip ends with a flag) | "climbs-approach" | "climbs-list" | "climbs-list2" (second page) | "climbs-list3" (only three climbs) | "climbs-listnow" (the list while riding climb 5: outlined "now" row) |
+// "climbs-route" (matched route with climbs: the tab bar) | "climbs-on" | "climbs-steep" (steep first, then nearly flat: the profile reaches the text at the top left) | "climbs-top" (the top 1.5 km ahead: the GRADE strip ends with a flag) | "climbs-approach" | "climbs-list" | "climbs-list2" (second page) | "climbs-list3" (only three climbs) | "climbs-listnow" (the list while riding climb 5: outlined "now" row) |
 // "climbs-next" (the CLIMB tab between climbs: NEXT 4) | "climbs-later" (climb 8 picked in the list, not reached) |
 // "climbs-done" (climb 3 picked in the list, already climbed) |
 // "climbs-off" / "climbs-offroute" (off route: the list / the Route screen) | "climbs-flat" (a route without climbs: no tab bar) | "climbs-small" (riding the only climb, 80 m at 3 %). All at a place in the first half of the route (before the detour).
@@ -122,7 +122,7 @@ class DemoRide {
             scenario = "route";
             fixed = 0.3;
             var between = cw.find("climbs-list") == 0 || cw.equals("climbs-next") || cw.equals("climbs-later") || cw.equals("climbs-done");
-            climbAt = cw.equals("climbs-top") ? 23000 : (((cw.equals("climbs-on") || cw.equals("climbs-small") || cw.equals("climbs-listnow")) ? 21200 : (cw.equals("climbs-approach") ? 18700 : (between ? 12000 : 14000))));
+            climbAt = cw.equals("climbs-top") ? 23000 : (((cw.equals("climbs-on") || cw.equals("climbs-steep") || cw.equals("climbs-small") || cw.equals("climbs-listnow")) ? 21200 : (cw.equals("climbs-approach") ? 18700 : (between ? 12000 : 14000))));
             if (cw.find("climbs-off") == 0) {   // off route: "climbs-off" shows the list, "climbs-offroute" the Route screen
                 scenario = "off";
                 climbAt = -1;
@@ -305,7 +305,8 @@ class DemoRide {
         if (label.equals("climbs-list3")) {   // only three climbs, one done: the list keeps the gaps of a full page, the strip grows
             return "c1;50;BQAqCLKPPMORPNQ;F8BaEKKLNPOMQRNLOPQ;KoA8CSIMNLOPNMN;";
         }
-        return "c1;50;AYAcBaKNQNMQR;BQAqCMKPPMORPNQ;CqAgBfJPMMQQN;EiA8C0KNLOQNMPQNORQ;F8BuFAVKKNMKLNLKNTWbRNKNQOMOQ;"
+        return "c1;50;AYAcBaKNQNMQR;BQAqCMKPPMORPNQ;CqAgBfJPMMQQN;EiA8C0KNLOQNMPQNORQ;F8BuFA"
+            + (label.equals("climbs-steep") ? "VWbWUTSPLKKKJKKJKKKJKKJ;" : "VKKNMKLNLKNTWbRNKNQOMOQ;")
             + "ISA4B4HKMNLLNNLMON;JsBGDmLNQOMPQNNQQNOSQ;LQAWBVLQQNOSR;MCCCGaKPNLOPMMQPMOQOMPQNNRQNPRPNQ;OEAgBpLPMOSPO";
     }
 

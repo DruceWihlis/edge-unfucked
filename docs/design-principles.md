@@ -173,11 +173,12 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     | 13.8 km at 8.1 % | 1120 m | pink |
 
 20c. **One climb screen, two looks.** *Being ridden* (from 300 m before the start to the top): the ridden part grey, the
-    rider line, "21% climbed" / "200 m to start", TO TOP (with the white flag: something on the way; cyan is the end of the
+    rider line, "21% climbed" / "200 m to start" top left inside the graphic (a climb is low there; the text stands on black,
+    so a steep start only loses its corner and the rider line begins under it), TO TOP (with the white flag: something on the way; cyan is the end of the
     route) and GAIN LEFT, GRADE = the next 2 km and, as the second row of the same block (rows 72 px apart), SURFACE
-    of the same 2 km on the same scale, its names at the right of the label. Where the top is inside the 2 km both strips end
+    of the same 2 km on the same scale, its names under the pieces as on Route. Where the top is inside the 2 km both strips end
     there, each with its own white flag; the km in the pieces count only to the top. The 10 px band of the whole climb stays under the profile.
-    *Any other climb*, ahead or done alike: full grade colours, no rider line, LENGTH / GAIN, avg and max grade; on the
+    *Any other climb*, ahead or done alike: full grade colours, no rider line, LENGTH / GAIN with "5.9% avg" / "9% max" under them; top
     left "2.5 km to start", or once done a green tick and "climbed". Grey for a done climb is for the list and its strip only.
     **Reaching the top ends the live screen**: back to the route, also when it was opened by hand; no screen of zeros.
     The position is held against GPS noise (50 m back changes nothing). The next climb's screen opens as usual.
@@ -281,10 +282,10 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     orange, "18.5 avg" / "52.4 max" under their marks; the difference to the average right of the numeral, centred on its cap height,
     `▲ 5.8 above avg` green, `▼ 4.3 below avg` red, `at avg` grey, nothing while stopped); RIDING TIME | EST. FINISH (same skeleton:
     timer, riding bar, "89% riding · 1h 24m total" / "9m stopped"; with a course the finish time in cyan on the right, the flag left of
-    its label); DAYLIGHT (the 00:00-24:00 strip 12 px under the label with the now cursor white, the cyan finish cursor and, when the
+    its label); DAYLIGHT (the 00:00-24:00 strip with the now cursor white, the cyan finish cursor and, when the
     battery dies before the finish, a red cursor at that time); BATTERY (label "BATTERY 71%" always, right a lowercase
     forecast `~34% at finish` / `~56 min left` / `~10 min to full` with a green bolt; one 18 px bar, hatched = used on the
-    way; white ok, yellow tight, red hatched when empty, green charging). Between DAYLIGHT and BATTERY, as the second row of the DAYLIGHT block (74 px apart, like
+    way; white ok, yellow tight, red hatched when empty, green charging). Between DAYLIGHT and BATTERY, as the second row of the DAYLIGHT block (60 px apart, like
     the two batteries), stands **RAIN**, only
     once there is rain data for today (then it stays for the ride): label, at the right cyan "1h 36m to rain" / "rain now"
     or grey "dry" (next 12 h), and a bar of exactly the size of the day strip: wet hours in their level colours, hours
@@ -299,6 +300,9 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     sunset", then the four sun times in one row (colour chip, label in caps, time; past ones grey). Opened by a tap it has
     BACK; with the three settings off it is the screen itself, without BACK. No ESTIMATED FINISH block: the finish time
     belongs to RIDING TIME; only the cyan tick stays on the arc.
+26aa. **DAYLIGHT, RAIN, EDGE and PHONE are the same row:** label, 13 px, an 18 px bar; every tick reaches 4 px over the bar on both
+    sides. The level at the finish on a battery bar has the same cyan finish tick, without a label (the number is in "~34% at
+    finish"); no forecast, or empty before the finish: no tick.
 26b. **Ticks on the day strip never cover each other.** Every tick owns one half for good: upper = now (white) and Edge battery empty (red),
     lower = finish (cyan) and phone battery empty (pink). Alone it is full height. Closer than 6 px (20 min) ticks
     form a group: each keeps to its own half; if nobody in the group owns the other half, they stay full height. Two in the same half keep

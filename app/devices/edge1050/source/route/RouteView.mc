@@ -982,7 +982,6 @@ class RouteView extends EpField {
         }
         var win = (left < 2000) ? left : 2000;
         Gfx.text(dc, 24, top + 16, _fLbl, "SURFACE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, 456, top + 16, _fSub, surf.namesIn(q, win), Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         surfaceStrip(dc, surf, q, 2000, win, left > 2000, top + RouteLayout.PAIR_STRIP_Y, left);
     }
 
@@ -1241,7 +1240,7 @@ class RouteView extends EpField {
     // The pieces of the surface from pos on a 30 px strip at y0 with a scale of `scale` m on 432 px, cut after win m (SURFACE:
     // the next 20 km; a climb: the 2 km of its grades). goesOn = fade at the right end; where the
     // strip ends before that, a flag: cyan = the route ends, white = the top of a
-    // climb. climb = metres from pos to that top, 0 = not a climb; there the km count only to the top, no names under the pieces.
+    // climb. climb = metres from pos to that top, 0 = not a climb; there the km count only to the top.
     private function surfaceStrip(dc as Dc, surf as Surface, pos as Number, scale as Number, win as Number, goesOn as Boolean,
                                   y0 as Number, climb as Number) as Void {
         var cur = surf.runAt(pos);
@@ -1270,7 +1269,7 @@ class RouteView extends EpField {
                 Gfx.text(dc, cx, y0 + 25, _fRange, s, dark ? Gfx.BG : Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
             }
             var nm = Surface.NAMES[cat];   // the name at the left of its piece, only if it fits in the piece with >= 10 px to spare (names never touch)
-            if (climb == 0 && Gfx.textW(dc, nm, _fSub) <= xb - xa - 10) {
+            if (Gfx.textW(dc, nm, _fSub) <= xb - xa - 10) {
                 Gfx.text(dc, xa, y0 + 58, _fSub, nm, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
             }
             if (!goesOn && last && (climb > 0 || w[1] < scale)) {

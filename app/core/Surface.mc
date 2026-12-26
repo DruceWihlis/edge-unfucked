@@ -107,22 +107,6 @@ class Surface {
         return endM[i] - startM(i);
     }
 
-    // The surfaces of the win metres from pos, in the order of the road, each once: "gravel, trail" (at most four: the room on screen).
-    function namesIn(pos as Number, win as Number) as String {
-        var seen = [false, false, false, false, false] as Array<Boolean>;
-        var s = "";
-        var k = 0;
-        for (var i = runAt(pos); i < n && startM(i) < pos + win && k < 4; i++) {
-            var c = cat[i];
-            if (!seen[c]) {
-                seen[c] = true;
-                k++;
-                s += ((s.length() > 0) ? ", " : "") + NAMES[c];
-            }
-        }
-        return s;
-    }
-
     // Metres of each category on the whole route (index = category).
     function lengths() as Array<Number> {
         var m = [0, 0, 0, 0, 0] as Array<Number>;

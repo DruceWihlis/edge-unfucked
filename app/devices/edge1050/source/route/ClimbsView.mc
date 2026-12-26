@@ -52,29 +52,29 @@ class ClimbsView {
         _live = live;
         // the rider's line and the ridden grey only while the climb is being ridden
         drawProfile(dc, rc, i, pos, tops[1], live, band);
-        var base = tops[1] + RouteLayout.firstH(band);
+        // where the rider stands on it: top left in the box, where a climb is still low. On black, so it stays readable over a
+        // profile that starts steep; the rider's line begins under it.
+        var base = tops[1] + 16;
         var s = rc.start(i);
-        if (done && !live) {   // a tick: climbed
+        var tick = done && !live;
+        var l = "climbed";
+        if (!tick && pos < s) {
+            var d = s - pos;
+            l = ((d >= 1000) ? Fmt.km1(d) + " km" : (((d + 5) / 10) * 10).format("%d") + " m") + " to start";
+        } else if (!tick) {
+            var gain = (rc.gain(i) > 0) ? rc.gain(i) : 1;   // by height, not by distance (the metres left are in GAIN LEFT)
+            l = (100.0 * (gain - left) / gain + 0.5).toNumber().format("%d") + "% climbed";
+        }
+        var lx = Gfx.SAFE_L + (tick ? 24 : 0);
+        dc.setColor(Gfx.BG, Gfx.BG);
+        dc.fillRectangle(22, tops[1], lx + Gfx.textW(dc, l, _sub) + 8 - 22, 25);   // 25: up to a gap between two dashes of the line
+        Gfx.text(dc, lx, base, _sub, l, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+        if (tick) {
             dc.setColor(Gfx.GRADE[0], Gfx.BG);
             dc.setPenWidth(3);
             dc.drawLine(Gfx.SAFE_L + 1, base - 8, Gfx.SAFE_L + 6, base - 3);
             dc.drawLine(Gfx.SAFE_L + 6, base - 3, Gfx.SAFE_L + 16, base - 14);
             dc.setPenWidth(1);
-            Gfx.text(dc, Gfx.SAFE_L + 24, base, _sub, "climbed", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-        } else {
-            var l = "";
-            if (pos < s) {
-                var d = s - pos;
-                l = ((d >= 1000) ? Fmt.km1(d) + " km" : (((d + 5) / 10) * 10).format("%d") + " m") + " to start";
-            } else {
-                var gain = (rc.gain(i) > 0) ? rc.gain(i) : 1;   // by height, not by distance (the metres left are in GAIN LEFT)
-                l = (100.0 * (gain - left) / gain + 0.5).toNumber().format("%d") + "% climbed";
-            }
-            Gfx.text(dc, Gfx.SAFE_L, base, _sub, l, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-        }
-        if (!live) {   // right: its grades (the GRADE strip is only for the climb being ridden)
-            Gfx.text(dc, Gfx.SAFE_R, base, _sub, rc.avg(i).format("%.1f") + "% avg · " + rc.maxGrade(i).format("%d") + "% max",
-                     Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         }
         // TO TOP / GAIN LEFT: label, numeral (label -> numeral top: 16 px, rule 11b)
         var cl = 141;
@@ -89,11 +89,12 @@ class ClimbsView {
         var nb = top + 32 + CAPS[k];
         Gfx.valueFit(dc, cl, Gfx.SAFE_L, 232, nb, fonts[k], CAPS[k], t[0], _unit, "km", _unit, Gfx.FG, Gfx.LABEL, false);
         Gfx.valueFit(dc, cr, 244, Gfx.SAFE_R, nb, fonts[k], CAPS[k], t[1], _unit, "m", _unit, Gfx.FG, Gfx.LABEL, false);
-        if (live) {   // what is left, and under it of how much
-            nb += RouteLayout.HALVES_NOTE_H;
-            Gfx.text(dc, cl, nb, _sub, "of " + Fmt.km1(rc.len(i)) + " km", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
-            Gfx.text(dc, cr, nb, _sub, "of " + rc.gain(i).format("%d") + " m", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
-        }
+        // under them: of how much; for a climb not being ridden its grades (the GRADE strip is only for the one being ridden)
+        nb += RouteLayout.HALVES_NOTE_H;
+        Gfx.text(dc, cl, nb, _sub, live ? "of " + Fmt.km1(rc.len(i)) + " km" : rc.avg(i).format("%.1f") + "% avg",
+                 Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, cr, nb, _sub, live ? "of " + rc.gain(i).format("%d") + " m" : rc.maxGrade(i).format("%d") + "% max",
+                 Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Label top of the SURFACE row under GRADE (after drawClimb).
