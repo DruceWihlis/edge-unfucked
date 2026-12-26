@@ -5,29 +5,9 @@ Temporary. Delete this file when everything here is done or has moved to [roadma
 Branch: `feature/phone-app` (pushed, not merged, `main` untouched). All unit tests pass and all three fields build; the screens were
 looked at **only in the simulator**. Nothing below "New since the ride" has run on a real Edge or phone.
 
-## 1. First: the Edge on the cable
-The Edge restarted by itself on the ride of 26 Dec 2026. Then Route lost the elevation and surface until a tap on "Tap to add elevation &
-surface", and Daylight lost the battery forecast and the phone row.
-
-1. Copy off the Edge before installing anything (an install or a new crash can change the logs): `GARMIN/Apps/LOGS/` (all of it,
-   `CIQ_LOG.*` and our own logs), the screenshots of the ride, the activity / course file of "26.12.2026".
-   Put them **outside the repository**: they hold positions. Never commit them.
-2. In `CIQ_LOG`: is there a crash of one of our fields at the time of the restart, which one, which error, which line? Compare with the
-   version that was installed on that ride (ask the rider, line numbers belong to that build).
-   First suspects, none proven: memory of Route (about 120 KB of 127.4 KB on the climbs list in the simulator), call depth
-   ([findings.md](findings.md)). No entry of ours at that time = most likely Garmin's own restart: say so, do not guess.
-3. Look at the rider's screenshots from after the restart: which state did each field show?
-
-## 2. Bug: gravel shown as asphalt (not fixed)
-Over 1 km on the descent after the climb was gravel or trail, the screen said asphalt; the route says 99 % asphalt.
-
-- Likely cause (not proven): the road has no `surface` tag in OpenStreetMap, Valhalla then answers `paved` and we show that as a fact.
-  Our Overpass fallback makes the same assumption (`osm_category`). The other possibility: matched to a parallel road.
-- Check: `python3 server/tools/surface_probe.py ride.gpx <from km> <to km>`. It lists every road with what Valhalla says and its raw OSM tags;
-  `ASSUMED` = no surface tag. It needs the internet, so it could not be run on the real track yet (tested with made-up answers only).
-- Planned fix: also ask for the raw tags, never show an assumed surface of a small road (track, path, service, unclassified) as asphalt.
-  The same change in `server/surface.py` and `android/.../Surface.java` (ports of each other, a golden test compares them), with tests.
-- The second source exists already (Valhalla, then Overpass), but only for no answer, not for a doubtful one.
+## 1-2. Done: the restart and the surface bug
+See [findings.md](findings.md). Ride files are copied to a folder outside the repository. Still open: the server on Railway runs the old
+matching until it is deployed; after installing, share the route again.
 
 ## 3. New since the ride: check on the real Edge
 Build and install at home: `make sideload-all` (own developer key), the app with `tools/build_apk.sh`. **Delete no data on the Edge first**: the

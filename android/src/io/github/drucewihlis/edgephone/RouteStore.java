@@ -20,6 +20,7 @@ import java.util.Map;
 final class RouteStore {
     static final int MAX_RESPONSE = 4500;        // bytes, as on the server: the background of the Edge takes ~8 KB
     static final int LIMIT = 8;                  // routes the Edge keeps
+    private static final int SURFACE_VERSION = 2;  // raise it when stored surface strings must not be trusted any more
     private static final long PENDING_S = 600;   // a surface not there after this long: the Edge stops waiting for it
     static final String PENDING = "pending", OK = "ok", FAILED = "failed";
 
@@ -376,6 +377,7 @@ final class RouteStore {
         m.put("t", r.t);
         m.put("c", r.c);
         m.put("s", r.s);
+        m.put("sv", SURFACE_VERSION);
         m.put("surface", r.surface);
         m.put("surfaceAt", r.surfaceAt);
         m.put("changed", r.changed);
@@ -409,6 +411,10 @@ final class RouteStore {
         r.s = (String) m.get("s");
         r.surface = (String) m.get("surface");
         r.surfaceAt = num(m, "surfaceAt").longValue();
+        if (OK.equals(r.surface) && (m.get("sv") == null || num(m, "sv").intValue() < SURFACE_VERSION)) {
+            r.surface = FAILED;     // made by the old matching, wrong: share the route again to get it
+            r.s = null;
+        }
         r.changed = num(m, "changed").longValue();
         r.added = m.get("added") != null ? num(m, "added").longValue() : r.changed;
         r.taken = Boolean.TRUE.equals(m.get("taken"));

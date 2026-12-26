@@ -14,12 +14,24 @@ from test_server import GPXS, ORIGIN, SYN, dev_routes, paired_browser, upload
 DEMO = os.path.join(os.path.dirname(SYN), "demo.gpx")
 
 
+def answer(edges, step_km=0.1112):
+    """A Valhalla answer for `edges` [(first point, last point, surface, use)] on a `line`. The edges' shape indices count
+    Valhalla's own, denser geometry, as in the real service."""
+    n = max(e[1] for e in edges) + 1
+    matched = [None] * n
+    out = []
+    for k, (b, e, s, u) in enumerate(edges):
+        out.append({"begin_shape_index": 7 * b, "end_shape_index": 7 * e, "surface": s, "use": u, "length": (e - b) * step_km})
+        for i in range(b, e + 1):
+            matched[i] = matched[i] or {"type": "matched", "edge_index": k, "distance_along_edge": (i - b) / (e - b)}
+    return {"edges": out, "matched_points": [m or {"type": "unmatched"} for m in matched]}
+
+
 def fake_valhalla(edges):
     """A _send that answers Valhalla with `edges` [(begin, end, surface, use)] and refuses Overpass."""
     def send(url, body, ct, timeout):
         if url == surface.VALHALLA_URL:
-            return 200, json.dumps({"edges": [{"begin_shape_index": b, "end_shape_index": e, "surface": s, "use": u}
-                                              for b, e, s, u in edges]}).encode()
+            return 200, json.dumps(answer(edges)).encode()
         raise OSError("overpass down")
     return send
 
@@ -131,11 +143,27 @@ def test_chunked_valhalla_covers_overlap(monkeypatch):
     def send(url, body, ct, timeout):
         n = len(json.loads(body)["shape"])
         seen.append(n)
-        return 200, json.dumps({"edges": [{"begin_shape_index": 0, "end_shape_index": n - 1, "surface": "paved_smooth",
-                                           "use": "road"}]}).encode()
+        return 200, json.dumps(answer([(0, n - 1, "paved_smooth", "road")])).encode()
     monkeypatch.setattr(surface, "_send", send)
     s, st = surface.compute(shape, cum)
     assert st == "ok" and surface.decode(s) == [("A", 122)] and len(seen) == 4 and max(seen) <= 5
+
+
+def test_edge_shape_indices_are_not_our_points(monkeypatch):
+    # the ride of 26 Dec 2026: the indices run far past our points, so the first edges were stretched over the whole route
+    shape, cum = line(31)
+    monkeypatch.setattr(surface, "_send", fake_valhalla([(0, 10, "paved_smooth", "road"), (10, 20, "dirt", "track"),
+                                                         (20, 30, "paved_smooth", "road")]))
+    assert surface.decode(surface.compute(shape, cum)[0]) == [("A", 111), ("T", 112), ("A", 111)]
+
+
+def test_several_edges_between_two_points_longest_wins():
+    edges = [{"surface": "paved", "length": 0.02}, {"surface": "gravel", "use": "road", "length": 0.09},
+             {"surface": "paved", "length": 0.01}]
+    matched = [{"type": "matched", "edge_index": 0, "distance_along_edge": 0.0},
+               {"type": "matched", "edge_index": 2, "distance_along_edge": 1.0}, {"type": "unmatched"}]
+    assert surface.match_points(3, edges, matched) == ["G", None]
+    assert surface.match_points(4, edges, matched) == [None] * 3
 
 
 # ---- retries and fallback
@@ -147,7 +175,7 @@ def test_retries_5xx_then_ok(monkeypatch):
         n.append(1)
         if len(n) < 3:
             return 503, b""
-        return 200, json.dumps({"edges": [{"begin_shape_index": 0, "end_shape_index": 4, "surface": "dirt", "use": "track"}]}).encode()
+        return 200, json.dumps(answer([(0, 4, "dirt", "track")])).encode()
     monkeypatch.setattr(surface, "_send", send)
     assert surface.compute(shape, cum)[1] == "ok" and len(n) == 3
 
@@ -253,7 +281,7 @@ def test_upload_ok_sets_s_and_does_not_wait(monkeypatch):
     def slow(url, body, ct, timeout):
         gate.wait(5)
         n = len(json.loads(body)["shape"])
-        return 200, json.dumps({"edges": [{"begin_shape_index": 0, "end_shape_index": n - 1, "surface": "paved", "use": "road"}]}).encode()
+        return 200, json.dumps(answer([(0, n - 1, "paved", "road")])).encode()
     monkeypatch.setattr(surface, "_send", slow)
     d, c = paired_browser()
     t0 = time.time()

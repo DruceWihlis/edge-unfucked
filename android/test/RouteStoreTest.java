@@ -68,6 +68,13 @@ public final class RouteStoreTest {
 
         RouteStore again = new RouteStore(dir);
         check(again.list().size() == 1 && again.reply(8, true, t).body.equals(s.reply(8, true, t).body), "the same after a restart");
+        File saved = new File(dir.listFiles()[0].getPath());
+        String json = new String(java.nio.file.Files.readAllBytes(saved.toPath()), "UTF-8");
+        java.nio.file.Files.write(saved.toPath(), json.replace("\"sv\":2,", "").getBytes("UTF-8"));
+        RouteStore.Route old = new RouteStore(dir).list().get(0);
+        check(!json.equals(new String(java.nio.file.Files.readAllBytes(saved.toPath()), "UTF-8")) && old.s == null
+                && old.surface.equals("failed"), "a surface of the old matching is dropped");
+        java.nio.file.Files.write(saved.toPath(), json.getBytes("UTF-8"));
         RouteStore.Route same = s.add(gpx("demo"), "Another name", t + 100);
         check(s.list().size() == 1 && same.id.equals(demo.id) && same.name.equals("Another name") && same.s != null, "the same track replaces the old one");
 

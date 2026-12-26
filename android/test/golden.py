@@ -102,20 +102,46 @@ TAGS = [{"highway": h} for h in ("primary", "residential", "track", "path", "foo
     {"highway": "residential", "surface": "asphalt", "smoothness": "horrible"}, {"surface": "concrete"}]
 
 
+def answer(rnd, n, pieces):
+    """Edges and matched_points for n points: `pieces` = [(first point, last point, edge or None)]; None = a gap. An edge
+    may cover only a part of its points' stretch, its shape indices count Valhalla's own geometry (not ours)."""
+    edges, matched = [], [{"type": "unmatched"} for _ in range(n)]
+    for i, j, e in pieces:
+        if e is None:
+            continue
+        k = len(edges)
+        e.update(begin_shape_index=7 * i, end_shape_index=7 * j, length=round(0.12 * (j - i) * rnd.uniform(0.5, 1.5), 3))
+        edges.append(e)
+        for p in range(i, min(j, n - 1) + 1):
+            matched[p] = {"type": rnd.choice(["matched", "interpolated"]), "edge_index": k,
+                          "distance_along_edge": round((p - i) / float(j - i), 5)}
+    return {"edges": edges, "matched_points": matched}
+
+
 def valhalla_answer(rnd, n, step):
-    edges, i = [], 0
+    pieces, i = [], 0
     while i < n - 1:
         j = i + rnd.randint(1, step)
+        e = None
         if rnd.random() > 0.08:                                          # some gaps
-            e = {"begin_shape_index": i, "end_shape_index": j, "length": 0.1}
+            e = {}
             s, u = rnd.choice(SURFACES), rnd.choice(USES)
             if s:
                 e["surface"] = s
             if u:
                 e["use"] = u
-            edges.append(e)
+        pieces.append((i, j, e))
         i = j
-    return {"edges": edges + [{"begin_shape_index": 0}]}
+    res = answer(rnd, n, pieces)
+    if rnd.random() < 0.3:                                               # short edges inside one stretch of our points
+        k = rnd.randrange(len(res["edges"]) or 1)
+        res["edges"].insert(k, {"surface": rnd.choice(["gravel", "dirt"]), "length": round(rnd.uniform(0.01, 0.3), 3)})
+        for m in res["matched_points"]:
+            if m.get("edge_index", -1) >= k:
+                m["edge_index"] += 1
+    if rnd.random() < 0.1 and res["matched_points"]:
+        res["matched_points"][rnd.randrange(n)]["edge_index"] = 18446744073709551615
+    return res
 
 
 def overpass_answer(rnd, shape, box):
@@ -172,10 +198,9 @@ def surface_case(name, mode, pts, seed):
             n = len(json.loads(body)["shape"])
             data = json.dumps(valhalla_answer(rnd, n, 1 if how in ("short", "allu") else 6))
             if how == "short":
-                data = json.dumps({"edges": [{"begin_shape_index": i, "end_shape_index": i + 1,
-                                              "surface": ["paved", "gravel", "dirt"][i % 3]} for i in range(n - 1)]})
+                data = json.dumps(answer(rnd, n, [(i, i + 1, {"surface": ["paved", "gravel", "dirt"][i % 3]}) for i in range(n - 1)]))
             if how == "allu":
-                data = json.dumps({"edges": [{"begin_shape_index": 0, "end_shape_index": n}]})
+                data = json.dumps(answer(rnd, n, [(0, n - 1, {})]))
         else:
             q = urllib.parse.unquote(body.decode()[5:])
             box = [float(v) for v in q.split("way[highway](")[1].split(")")[0].split(",")]

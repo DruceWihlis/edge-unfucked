@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -331,29 +332,77 @@ final class Surface {
                     .append(", \"lon\": ").append(coordinate(shape[i][1])).append('}');
         }
         q.append("], \"costing\": \"bicycle\", \"shape_match\": \"map_snap\", \"filters\": {\"action\": \"include\", ")
-                .append("\"attributes\": [\"edge.surface\", \"edge.use\", \"edge.length\", ")
-                .append("\"edge.begin_shape_index\", \"edge.end_shape_index\"]}}");
+                .append("\"attributes\": [\"edge.surface\", \"edge.use\", \"edge.length\", \"matched.type\", ")
+                .append("\"matched.edge_index\", \"matched.distance_along_edge\"]}}");
         Map<?, ?> res = (Map<?, ?>) requestJson(http, VALHALLA_URL, q.toString(), "application/json");
-        char[] cats = new char[to - from - 1];   // 0 = none
-        boolean any = false;
-        for (Object o : list(res.get("edges"))) {
-            Map<?, ?> e = (Map<?, ?>) o;
-            Object b = e.get("begin_shape_index");
-            Object en = e.get("end_shape_index");
-            if (!isInt(b) || !isInt(en)) {
+        char[] cats = matchPoints(to - from, list(res.get("edges")), list(res.get("matched_points")));
+        for (char c : cats) {
+            if (c != 0) {
+                return cats;
+            }
+        }
+        throw new IOException("no edges");
+    }
+
+    /**
+     * Per segment the category that covers most of the matched path between points i and i + 1, or 0. Edges are tied to
+     * our points through matched_points (one per point sent): the shape indices of an edge count the points of
+     * Valhalla's own path geometry, not ours.
+     */
+    private static char[] matchPoints(int n, List<?> edges, List<?> matched) {
+        char[] cats = new char[n - 1];
+        if (matched.size() != n) {
+            return cats;
+        }
+        double[] start = new double[edges.size() + 1];   // km along the matched path where each edge begins
+        for (int k = 0; k < edges.size(); k++) {
+            start[k + 1] = start[k] + number(((Map<?, ?>) edges.get(k)).get("length"));
+        }
+        int[] edge = new int[n];                         // -1 = not matched
+        double[] at = new double[n];                     // km along the path
+        for (int i = 0; i < n; i++) {
+            Map<?, ?> m = (Map<?, ?>) matched.get(i);
+            Object k = m.get("edge_index");
+            double d = isInt(k) ? (Double) k : -1;
+            if ("unmatched".equals(m.get("type")) || d < 0 || d >= edges.size()) {
+                edge[i] = -1;
                 continue;
             }
-            char c = valhallaCategory(e.get("surface"), e.get("use"));
-            int end = (int) Math.min(((Double) en).doubleValue(), cats.length);
-            for (int i = (int) Math.max(((Double) b).doubleValue(), 0); i < end; i++) {
-                cats[i] = c;
-                any = true;
-            }
+            edge[i] = (int) d;
+            at[i] = start[edge[i]] + number(m.get("distance_along_edge")) * number(((Map<?, ?>) edges.get(edge[i])).get("length"));
         }
-        if (!any) {
-            throw new IOException("no edges");
+        for (int i = 0; i < n - 1; i++) {
+            if (edge[i] < 0 || edge[i + 1] < 0) {
+                continue;
+            }
+            Map<Character, Double> got = new LinkedHashMap<Character, Double>();
+            for (int k = edge[i]; k <= edge[i + 1]; k++) {
+                double km = Math.min(at[i + 1], start[k + 1]) - Math.max(at[i], start[k]);
+                if (km > 0) {
+                    char c = category((Map<?, ?>) edges.get(k));
+                    Double had = got.get(c);
+                    got.put(c, (had == null ? 0 : had) + km);
+                }
+            }
+            char best = category((Map<?, ?>) edges.get(edge[i]));
+            double most = 0;
+            for (Map.Entry<Character, Double> g : got.entrySet()) {
+                if (g.getValue() > most) {
+                    most = g.getValue();
+                    best = g.getKey();
+                }
+            }
+            cats[i] = best;
         }
         return cats;
+    }
+
+    private static char category(Map<?, ?> edge) {
+        return valhallaCategory(edge.get("surface"), edge.get("use"));
+    }
+
+    private static double number(Object o) {
+        return o instanceof Double ? (Double) o : 0;
     }
 
     private static boolean isInt(Object o) {

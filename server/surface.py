@@ -200,22 +200,47 @@ def request_json(url, body, content_type):
 
 # ---- Valhalla
 def valhalla_chunk(shape):
-    """Per segment (len(shape) - 1) category letters or None, from trace_attributes."""
+    """Per segment (len(shape) - 1) category letters or None, from trace_attributes.
+
+    Edges are tied to our points through `matched_points` (one per point sent). `begin_shape_index` / `end_shape_index`
+    of an edge count the points of Valhalla's own path geometry, not ours."""
     req = {"shape": [{"lat": round(a, 6), "lon": round(b, 6)} for a, b in shape], "costing": "bicycle",
            "shape_match": "map_snap",
-           "filters": {"action": "include", "attributes": ["edge.surface", "edge.use", "edge.length",
-                                                           "edge.begin_shape_index", "edge.end_shape_index"]}}
+           "filters": {"action": "include", "attributes": ["edge.surface", "edge.use", "edge.length", "matched.type",
+                                                           "matched.edge_index", "matched.distance_along_edge"]}}
     res = request_json(VALHALLA_URL, json.dumps(req).encode(), "application/json")
-    cats = [None] * (len(shape) - 1)
-    for e in res.get("edges") or []:
-        b, en = e.get("begin_shape_index"), e.get("end_shape_index")
-        if not isinstance(b, int) or not isinstance(en, int):
-            continue
-        c = valhalla_category(e.get("surface"), e.get("use"))
-        for i in range(max(b, 0), min(en, len(cats))):
-            cats[i] = c
+    cats = match_points(len(shape), res.get("edges") or [], res.get("matched_points") or [])
     if all(c is None for c in cats):
         raise RuntimeError("no edges")
+    return cats
+
+
+def match_points(n, edges, matched):
+    """The category that covers most of the matched path between points i and i + 1, or None."""
+    if len(matched) != n:
+        return [None] * (n - 1)
+    start = [0.0]                                  # km along the matched path where each edge begins
+    for e in edges:
+        start.append(start[-1] + (e.get("length") or 0))
+    at = []                                        # per point: (edge index, km along the path) or None
+    for m in matched:
+        i = m.get("edge_index")
+        if m.get("type") == "unmatched" or not isinstance(i, int) or not 0 <= i < len(edges):
+            at.append(None)
+        else:
+            at.append((i, start[i] + (m.get("distance_along_edge") or 0) * (edges[i].get("length") or 0)))
+    cats = []
+    for a, b in zip(at, at[1:]):
+        if a is None or b is None:
+            cats.append(None)
+            continue
+        got = {}
+        for k in range(a[0], b[0] + 1):
+            km = min(b[1], start[k + 1]) - max(a[1], start[k])
+            if km > 0:
+                c = valhalla_category(edges[k].get("surface"), edges[k].get("use"))
+                got[c] = got.get(c, 0.0) + km
+        cats.append(max(got, key=got.get) if got else valhalla_category(edges[a[0]].get("surface"), edges[a[0]].get("use")))
     return cats
 
 

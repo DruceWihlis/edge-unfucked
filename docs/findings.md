@@ -193,3 +193,19 @@ must not push the pending event back).
 - Now the Android app on the phone is looked for by itself while a course without a match is on (`FgPoll.appOnly`): 3 quick tries, then
   once a minute. The server is still only asked by the old rules.
 - The readings of the phone battery are stored like those of the Edge (`pbat`), so the forecast goes on after a restart of under 10 min.
+
+## Surface was wrong on every route (fixed 26 Dec 2026)
+- Valhalla `trace_attributes`: `edge.begin_shape_index` / `end_shape_index` count the points of Valhalla's own path geometry, not the
+  points we send (a real ride: 489 points sent, indices up to 3429). Reading them as ours stretched the surface of about the first
+  seventh of the route over all of it: 100 % asphalt over 7 km of dirt. The made-up answers of the tests had matching indices.
+- Ties between our points and edges come from `matched_points` (one per point sent: `edge_index`, `distance_along_edge`).
+  `surface.match_points`, `Surface.matchPoints`.
+- The guess from the handoff (no `surface` tag, so `paved`) was not the cause: that dirt is tagged `highway=track surface=ground`.
+  Small untagged roads still come out as asphalt.
+- The phone drops strings made before the fix (`sv` in the stored route); share the route again.
+
+## The restart of 26 Dec 2026: cause unknown
+- The Edge event log has a power-on at 17:09:20 with no power-off before it, and `GARMIN/Debug/dump/ramdumpC2.zip` was written then
+  (encrypted by Garmin, unreadable for us). Where to look after a restart: `Debug/EventLogs/`, `Debug/dump/`.
+- No `CIQ_LOG` entry for any field since 12 Dec. Our Route log has its last line at 17:09:10, ordinary. Neither shows that a field
+  did it, neither rules it out.
