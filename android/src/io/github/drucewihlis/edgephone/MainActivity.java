@@ -713,12 +713,19 @@ public final class MainActivity extends Activity {
             });
             box.addView(item);
         }
-        show(box, undo ? undoBar() : button(Screens.ADD, new View.OnClickListener() {
+        View add = button(Screens.ADD, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 pickFile();
             }
-        }));
+        });
+        if (undo) {                               // above the button, never in its place
+            LinearLayout both = column();
+            both.addView(undoBar());
+            both.addView(add, at(0, 12));
+            add = both;
+        }
+        show(box, add);
     }
 
     private static String numbers(RouteStore.Route r) {
