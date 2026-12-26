@@ -6,6 +6,8 @@ pairing; surface band + SURFACE strip on Route (server: FOSSGIS Valhalla, Overpa
 screen; Edge battery at the finish on Daylight (setting "Show battery"); phone battery on Daylight with our Android app; Daylight v3 with a speed bar and one battery bar; Daylight blocks switchable in the settings; off route warning curtain;
 [field guide](features.md).
 
+Start here for the next session: [handoff.md](handoff.md).
+
 Next:
 
 - **Bug: gravel shown as asphalt** (ride of 26 Dec 2026, over 1 km on the descent after the climb; the route says 99 % asphalt). Likely:

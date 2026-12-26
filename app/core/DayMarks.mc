@@ -1,8 +1,8 @@
 import Toybox.Lang;
 
 // Triangles on the day strip and the rain bar of Daylight (design-principles 26b): where each one stands and from which side it points.
-// Normally now is above the bar and the finish below it. When a battery dies before the finish its triangle takes the upper side and
-// now moves down to the finish. Two on the same side may overlap down to NEAR px between their tips, the later one moves right.
+// Each has its side for good: now and Edge empty above the bar, the finish and phone empty below it, so now and the finish never
+// meet and nothing changes sides when a warning comes. Two on the same side may overlap down to NEAR px between their tips, the later one moves right.
 // Pure (DayMarksTest).
 class DayMarks {
     static const NOW = 0;
@@ -12,19 +12,18 @@ class DayMarks {
     static const NEAR = 11;     // px between two tips; a triangle is 15 px wide
 
     var x as Array<Number> = [-1, -1, -1, -1] as Array<Number>;   // tip, -1 = no such triangle
-    var up as Array<Boolean> = [true, true, true, false] as Array<Boolean>;   // above the bar
-    var order as Array<Number> = [FINISH, PHONE, EDGE, NOW] as Array<Number>;   // drawing order: from right to left on each side
+    var up as Array<Boolean> = [true, true, false, false] as Array<Boolean>;   // above the bar
+    var order as Array<Number> = [EDGE, NOW, FINISH, PHONE] as Array<Number>;   // drawing order: from right to left on each side
 
     // at = the true x of the four (-1 = none), maxX = right end of the bar.
     function place(at as Array<Number>, maxX as Number) as Void {
         for (var i = 0; i < 4; i++) {
             x[i] = at[i];
         }
-        up[NOW] = at[EDGE] < 0 && at[PHONE] < 0;
-        var a = apart(EDGE, PHONE, maxX);
+        var a = apart(NOW, EDGE, maxX);
         order[0] = a[1];
         order[1] = a[0];
-        var b = up[NOW] ? [NOW, FINISH] as Array<Number> : apart(NOW, FINISH, maxX);
+        var b = apart(PHONE, FINISH, maxX);
         order[2] = b[1];
         order[3] = b[0];
     }

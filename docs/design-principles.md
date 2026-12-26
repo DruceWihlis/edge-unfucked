@@ -305,9 +305,9 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 26aa. **DAYLIGHT, RAIN, EDGE and PHONE are the same row:** label, 13 px, an 18 px bar; the triangles of 26b reach 5 px
     over it. The level at the finish on a battery bar has the same cyan triangle from below, without a label (the number is in
     "~34% at finish"); no forecast, or empty before the finish: none.
-26b. **Triangles on the day strip and the rain bar** (15 x 10 px, half inside the bar, 2 px of black around): now = white, above;
-    finish = cyan, below, so they never meet. When a battery dies before the finish, its triangle (Edge red, phone pink) takes the
-    upper side and now moves down to the finish, on both bars. Two on the same side may overlap down to 11 px between the tips
+26b. **Triangles on the day strip and the rain bar** (15 x 10 px, half inside the bar, 2 px of black around): each has its side for good:
+    now (white) and Edge empty (red) above, the finish (cyan) and phone empty (pink) below. So now and the finish never meet, and
+    nothing changes sides when a warning comes. Two on the same side may overlap down to 11 px between the tips
     (`DayMarks.NEAR`), then the later one moves right; the earlier one is drawn whole. The arc of
     `DaylightFull` keeps radial ticks: now outside, finish inside. (`DayMarks`, arc: `DayTicks`)
 26c. **Two batteries are one block, two layout modes.** *Phone not in use* (the app has never answered, five rides in a row
