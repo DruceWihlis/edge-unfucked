@@ -112,6 +112,9 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     on-course position (the Off route look, rule 25). The position on the profile is the position on the matched route (length -
     distance to go), never the odometer. The marker is the point of the profile line at that fraction (y interpolated
     between the two neighbouring samples) and the ridden grey part ends exactly under it (`RouteShape.pointAt`).
+    One exception to "length - distance to go": on a road the route uses twice (out and home) the Edge may take the other pass when
+    the rider is a few metres beside it. A jump that cannot have been ridden is ignored while the rider still is where he was
+    (`RouteMatch.keepPlace`); the place then goes on with the odometer.
 20. **Route = three blocks with equal gaps:** profile (with the surface band) + done line, to go / to climb, SURFACE,
     then the status row (rule 11a). The riding time + speed block and the daylight strip live on Daylight. Without
     surface data (no `s` for the matched route, no match) there is no SURFACE block; the profile keeps its place and the two

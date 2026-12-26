@@ -141,6 +141,42 @@ module RouteMatch {
         return pos > JOINED_POS;
     }
 
+    const JUMP = 1500;            // m: the place on the route may differ by this much from last place + ridden
+
+    // Out and back on the same road (the first and the last km of a route): a few metres beside it the Edge may take the other
+    // pass and report the distance to go from there, so the place jumps to the end of the route (or back to its start).
+    // garmin = the place from that distance; last = the last place we believed, ridden = m ridden since; done = odometer.
+    // Returns the place to show instead, or null = believe the Edge. Ours is kept only when all three hold:
+    //  - the Edge's place cannot be reached: more than JUMP before `last` or beyond last + ridden,
+    //  - the rider still is where we think: near the track between `last` and last + ridden (a real shortcut or a turn for
+    //    home fails this after about a km, then the Edge is believed),
+    //  - ours fits the odometer better (so a wrong first place never sticks).
+    function keepPlace(trk as Array<Array<Float> > or Null, len as Number, lat as Float or Null, lon as Float or Null,
+                       garmin as Numeric, last as Numeric, ridden as Numeric, done as Numeric) as Number or Null {
+        if (trk == null || lat == null || lon == null || len <= 0 || last < 0 || ridden < 0) {
+            return null;
+        }
+        var place = last + ridden;
+        if (garmin >= last - JUMP && garmin <= place + JUMP) {
+            return null;
+        }
+        place = (place > len) ? len : place;
+        var tol = maxN(500, len * 0.015);   // the track is coarse: 49 points
+        var p = RouteTrack.pointAt(trk, len, place);
+        if (RouteTrack.dist(lat, lon, p[0], p[1]) > tol) {   // less far than ridden (a detour, a cafe): the nearest place on the way
+            var n = RouteTrack.nearestIn(trk, len, lat, lon, (last > JUMP) ? last - JUMP : 0, place);
+            if (n[0] > tol) {
+                return null;
+            }
+            place = n[1];
+        }
+        var ours = place - done;
+        var theirs = garmin - done;
+        ours = (ours < 0) ? -ours : ours;
+        theirs = (theirs < 0) ? -theirs : theirs;
+        return (ours < theirs) ? place.toNumber() : null;
+    }
+
     function maxN(a as Numeric, b as Numeric) as Numeric {
         return (a > b) ? a : b;
     }

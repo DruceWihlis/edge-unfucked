@@ -178,6 +178,15 @@ class RideModel {
         return _remainingLast;
     }
 
+    // The Edge gave the distance to go of the wrong pass of a road the route uses twice (RouteMatch.keepPlace): use this one
+    // instead for the sample just fed.
+    function correctDtd(dtd as Number) as Void {
+        dtdRaw = dtd;
+        remaining = dtd;
+        _remainingLast = dtd;
+        updateAscentRemaining();
+    }
+
     // The rider is not on the course after all (the route view found a "joined" sample was Garmin's path to the
     // start): forget the on-course state, as if no distance to destination had been seen.
     function unjoin() as Void {

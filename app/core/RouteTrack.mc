@@ -98,12 +98,20 @@ module RouteTrack {
 
     // Closest point of the polyline to (lat, lon): [distance m, along the route m].
     function nearest(track as Array<Array<Float> >, len as Numeric, lat as Float, lon as Float) as Array<Float> {
+        return nearestIn(track, len, lat, lon, 0, len);
+    }
+
+    // The same on the stretch [from, to] m of the route only (from <= to, inside the route).
+    function nearestIn(track as Array<Array<Float> >, len as Numeric, lat as Float, lon as Float, from as Numeric,
+                       to as Numeric) as Array<Float> {
         var lats = track[0];
         var lons = track[1];
         var segs = lats.size() - 1;
         var kx = Math.cos(lat * Math.PI / 180.0) * M_PER_DEG;
         var best = 3.0e38;
         var bestAlong = 0.0;
+        var f0 = (len > 0) ? from.toFloat() / len * segs : 0.0;   // the stretch in segments
+        var f1 = (len > 0) ? to.toFloat() / len * segs : 0.0;
         var ax = (lons[0] - lon) * kx;
         var ay = (lats[0] - lat) * M_PER_DEG;
         for (var k = 0; k < segs; k++) {
@@ -113,11 +121,13 @@ module RouteTrack {
             var dy = by - ay;
             var l2 = dx * dx + dy * dy;
             var u = (l2 > 0.0) ? -(ax * dx + ay * dy) / l2 : 0.0;
-            u = (u < 0.0) ? 0.0 : ((u > 1.0) ? 1.0 : u);
+            var lo = (f0 - k > 0.0) ? f0 - k : 0.0;
+            var hi = (f1 - k < 1.0) ? f1 - k : 1.0;
+            u = (u < lo) ? lo : ((u > hi) ? hi : u);
             var px = ax + dx * u;
             var py = ay + dy * u;
             var d2 = px * px + py * py;
-            if (d2 < best) {
+            if (lo <= hi && d2 < best) {
                 best = d2;
                 bestAlong = (k + u) / segs * len;
             }

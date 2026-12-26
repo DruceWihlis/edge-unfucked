@@ -169,3 +169,11 @@ must not push the pending event back).
   now y 34. Screenshots taken before 2026-12-22 can be 1 px off against newer ones.
 - Garmin's pause frame on the Edge 1050 (screenshots 2026-12-21): 12 px wide, at x / y 2..13 from every edge (bottom 786..797),
   colour 0xffba00; while paused Garmin also dims the whole field to about half brightness (the curtain stays, dimmer).
+
+## Out and home on the same road: the place jumped to the end
+- Seen on a ride: about 50 m beside the course on the first km of a route that comes home on the same road, Route showed the route and
+  its climbs as done. Within 100 m we trust `distanceToDestination`; the likely cause is that the Edge measured it from the way home.
+- `RouteMatch.keepPlace` compares it with the last place + km ridden since. Unreachable (more than 1.5 km off), the rider still
+  near the track there, and our place closer to the odometer: ours is kept. A shortcut or a turn for home leaves the track and the
+  Edge is believed again after about 0.5-1.5 km. Log: `JUMP ignored dtd=..` / `JUMP over dtd=..`.
+- Limits: needs the route's track and a position. Heart and Daylight have no route data, so the EST. FINISH of Daylight can still jump.

@@ -179,3 +179,69 @@ function testSameProfileData(logger as Test.Logger) as Boolean {
     Test.assertMessage(!RouteMatch.sameProfileData(a, b), "lo appeared");
     return true;
 }
+
+// Out and back: 10 km north on one road, a 30 km loop at its end, the same 10 km home (50 km, a point every km).
+module OutBack {
+    function track() as Array<Array<Float> > {
+        var la = new [51] as Array<Float>;
+        var lo = new [51] as Array<Float>;
+        for (var k = 0; k <= 50; k++) {
+            var x = 0.0;    // km east
+            var y = 10.0;   // km north
+            if (k <= 10 || k >= 40) {
+                y = (k <= 10) ? k.toFloat() : (50 - k).toFloat();
+            } else if (k <= 17) {
+                x = (k - 10).toFloat();
+            } else if (k <= 25) {
+                x = 7.0;
+                y = 10.0 + (k - 17);
+            } else if (k <= 32) {
+                x = 7.0 - (k - 25);
+                y = 18.0;
+            } else {
+                y = 18.0 - (k - 32);
+            }
+            la[k] = lat(y);
+            lo[k] = lon(x);
+        }
+        return [la, lo] as Array<Array<Float> >;
+    }
+
+    function lat(km as Float) as Float {
+        return (43.0 + km / 111.195).toFloat();
+    }
+
+    function lon(km as Float) as Float {
+        return (-3.0 + km / 81.3).toFloat();
+    }
+
+    // rider at x, y km; the rest in m
+    function keep(x as Float, y as Float, garmin as Number, last as Number, ridden as Number, done as Number) as Number or Null {
+        return RouteMatch.keepPlace(track(), 50000, lat(y), lon(x), garmin, last, ridden, done);
+    }
+}
+
+(:test)
+function testKeepPlaceOutAndBack(logger as Test.Logger) as Boolean {
+    // 6 km out, 50 m beside the road: the Edge says 6 km to go (place 44 km)
+    Test.assertEqualMessage(OutBack.keep(0.05, 6.0, 44000, 5990, 10, 6000), 6000, "way out: not at the end");
+    Test.assertEqualMessage(OutBack.keep(0.0, 8.0, 42000, 5990, 2010, 8000), 8000, "goes on with the odometer while the Edge is wrong");
+    Test.assertEqualMessage(OutBack.keep(0.05, 6.0, 6000, 43990, 10, 44000), 44000, "way home: not at the start");
+    Test.assertMessage(OutBack.keep(0.0, 8.0, 8050, 5990, 2010, 8000) == null, "the Edge is right again");
+    Test.assertEqualMessage(OutBack.keep(0.0, 6.0, 44000, 6000, 3000, 9000), 6000, "3 km detour, back at the same place");
+    // ridden from home to the start first: the odometer is 12 km ahead
+    Test.assertEqualMessage(OutBack.keep(0.0, 6.0, 44000, 5990, 10, 18000), 6000, "odometer ahead");
+    return true;
+}
+
+(:test)
+function testKeepPlaceBelievesTheEdge(logger as Test.Logger) as Boolean {
+    Test.assertMessage(OutBack.keep(0.0, 6.0, 6400, 5990, 10, 6000) == null, "small difference");
+    Test.assertMessage(OutBack.keep(0.0, 7.0, 43000, 10000, 3000, 13000) == null, "turned for home at 10 km: the loop is skipped");
+    Test.assertMessage(OutBack.keep(0.0, 14.0, 36000, 10000, 4000, 14000) == null, "shortcut into the way back of the loop");
+    Test.assertMessage(OutBack.keep(0.0, 1.0, 1000, 49000, 10, 1000) == null, "a wrong first place does not stick");
+    Test.assertMessage(OutBack.keep(0.0, 6.0, 44000, -1, 0, 6000) == null, "no place yet");
+    Test.assertMessage(RouteMatch.keepPlace(null, 50000, 43.0, -3.0, 44000, 5990, 10, 6000) == null, "no track");
+    Test.assertMessage(RouteMatch.keepPlace(OutBack.track(), 50000, null, null, 44000, 5990, 10, 6000) == null, "no position");
+    return true;
+}

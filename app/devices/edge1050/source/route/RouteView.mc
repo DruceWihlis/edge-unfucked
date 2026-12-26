@@ -25,6 +25,9 @@ class RouteView extends EpField {
     private var _how as String = "";                     // how it was matched (GEO, LEN, PROV-GEO, PROV-NAME, NAME)
     private var _prov as Boolean = false;                // provisional: rider not on the course yet
     private var _joined as Boolean = false;               // real progress on the matched route seen (see startSample)
+    private var _lastPos as Number = -1;                 // last place on the route we believed the Edge, m (-1 = none yet)
+    private var _lastDone as Numeric = 0;                // odometer there
+    private var _keeping as Boolean = false;             // our own place is shown, not the Edge's (RouteMatch.keepPlace)
     private var _ignoring as Boolean = false;            // inside a run of ignored distance-to-destination samples
     private var _failN as Number = 0;                    // consecutive failed re-validations while on the course
     private var _dirty as Boolean = true;                // new data arrived: match again at once
@@ -485,6 +488,9 @@ class RouteView extends EpField {
             System.println(Fmt.hms() + " IGNORED dtd=" + _m.dtdSeen + " off=" + _m.offDist);
         }
         _ignoring = ign;
+        if (_cur != null && onCourse && dtd != null) {
+            dtd = checkJump(dtd);
+        }
         if (!onCourse) {
             _onSince = null;
         } else if (_onSince == null) {
@@ -517,6 +523,28 @@ class RouteView extends EpField {
         logState();
         logStep();
         return r;
+    }
+
+    // The distance to go to use for this sample: the Edge's, or ours when the Edge jumped to the other pass of a road that the
+    // route uses twice (RouteMatch.keepPlace).
+    private function checkJump(dtd as Numeric) as Numeric {
+        var cur = _cur as Dictionary;
+        var len = _m.profile.length();
+        var garmin = len - dtd;
+        var own = RouteMatch.keepPlace(RouteMatch.trackOf(cur), len, _m.posLat, _m.posLon, garmin, _lastPos,
+                                       _m.done - _lastDone, _m.done);
+        if ((own != null) != _keeping) {
+            _keeping = own != null;
+            System.println(Fmt.hms() + (_keeping ? " JUMP ignored dtd=" : " JUMP over dtd=") + dtd);
+        }
+        if (own == null) {
+            _lastPos = (garmin < 0) ? 0 : garmin.toNumber();
+            _lastDone = _m.done;
+            return dtd;
+        }
+        var left = (len - own < 1) ? 1 : len - own;   // 0 would mean "not on the course"
+        _m.correctDtd(left);
+        return left;
     }
 
     // Ask the server from the foreground while something is awaited from it (rules: FgPoll.wanted; the reply is handled
@@ -677,6 +705,8 @@ class RouteView extends EpField {
         _rc = climbsOf(pick);
         _surfPend = FgPoll.surfaceWait(true, _surf != null, pick["sp"] as Object or Null);
         _joined = false;
+        _lastPos = -1;
+        _keeping = false;
         _matchKey = key;
         _how = how;
         _prov = prov;
@@ -699,6 +729,8 @@ class RouteView extends EpField {
         _how = "";
         _prov = false;
         _joined = false;
+        _lastPos = -1;
+        _keeping = false;
         _failN = 0;
         _m.loadRoute(null, null, null, null);
     }
