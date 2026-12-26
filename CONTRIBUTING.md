@@ -6,6 +6,9 @@
   [docs/platform-notes.md](docs/platform-notes.md).
 - **Another Edge model:** shared logic lives in `app/core/`; add screens, fonts and layout as a new folder next to
   `app/devices/edge1050/`.
+- **Branches:** once the work of a branch is merged into `main`, delete the branch, on GitHub too. Check first that nothing is left
+  behind: `git merge-base --is-ancestor origin/<branch> origin/main`. The `release-v*` branches stay: they hold the files of
+  the releases and are never merged.
 - Run `make test`, `make server-test` and `make build-all` before opening a pull request. Add a simulator screenshot for UI changes.
 
 ## License of contributions
