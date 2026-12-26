@@ -156,15 +156,15 @@ class RouteLayout {
         return tops;
     }
 
-    // Tops [header, climb profile + grey line, TO TOP / GAIN LEFT, GRADE].
-    static function climbTops(capH as Number) as Array<Number> {
-        return underHeader([firstH(false), halvesH(capH), GRADE_H] as Array<Number>);
+    // Tops [header, climb profile (+ surface band) + grey line, TO TOP / GAIN LEFT, GRADE].
+    static function climbTops(capH as Number, surf as Boolean) as Array<Number> {
+        return underHeader([firstH(surf), halvesH(capH), GRADE_H] as Array<Number>);
     }
 
-    // Tops [header, climb profile + grey line, LENGTH / GAIN] of a climb not being ridden (no GRADE strip: its grades are in
+    // Tops [header, climb profile (+ surface band) + grey line, LENGTH / GAIN] of a climb not being ridden (no GRADE strip: its grades are in
     // the grey line).
-    static function climbTopsAhead(capH as Number) as Array<Number> {
-        return underHeader([firstH(false), halvesH(capH)] as Array<Number>);
+    static function climbTopsAhead(capH as Number, surf as Boolean) as Array<Number> {
+        return underHeader([firstH(surf), halvesH(capH)] as Array<Number>);
     }
 
     // Height of the table (column heads + rows) of the list with n rows, first ink = head cap top.
@@ -172,10 +172,15 @@ class RouteLayout {
         return HEAD_CAP + HEAD_GAP + (n - 1) * ROW_H + BAR_H;
     }
 
-    // Tops [header, strip, table, pager]; the pager only when there is more than one page (4 entries then, else 3). With a pager
+    // Height of the graphic of the list: the strip, with the surface band under it when surf.
+    static function stripH(surf as Boolean) as Number {
+        return PROFILE_H + (surf ? BAND_GAP + BAND_H : 0);
+    }
+
+    // Tops [header, strip (+ surface band), table, pager]; the pager only when there is more than one page (4 entries then, else 3). With a pager
     // the table is always laid out as a full page.
-    static function listTops(rows as Number, pager as Boolean) as Array<Number> {
-        var h = [PROFILE_H, tableH(pager ? ROWS_PAGE : rows)] as Array<Number>;
+    static function listTops(rows as Number, pager as Boolean, surf as Boolean) as Array<Number> {
+        var h = [stripH(surf), tableH(pager ? ROWS_PAGE : rows)] as Array<Number>;
         if (pager) {
             h.add(PAGER_H);
         }

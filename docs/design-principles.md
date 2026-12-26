@@ -123,7 +123,8 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     The route profile stands for at least 200 m of height (`RouteShape.MIN_SPAN`): a flat route must look flat. Rare situations: [edge-cases.md](edge-cases.md).
 21. **Surface = colour + hatching, never grey on grey.** asphalt ultramarine `0x3d5cff`, cobbles orchid `0xb47cff`,
     gravel peach `0xe8a58a`, trail rust `0xc0612b`, unknown hatched grey. A band 10 px high under the profile (same x axis
-    as the profile, 8 px black above it) shows the whole route. The SURFACE strip (30 px, always a 20 km scale from the
+    as the profile, 8 px black above it) shows the whole route; the same band stands under the climb wedges (the whole route) and
+    under one climb (only that climb, stretched over its width), and the rider line runs on through it. The SURFACE strip (30 px, always a 20 km scale from the
     rider, 2 px black between pieces, short pieces keep their true width, at least 4 px) shows the next 20 km. The km
     inside a piece only if it fits (text + 10 px): the rest of the current piece, the full length of the others. The
     category name (s22 grey, left edge of the piece) under a piece only if it fits (name <= piece + 6 px), never

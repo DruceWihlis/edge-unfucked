@@ -352,7 +352,7 @@ class RouteView extends EpField {
         }
         if (mode == ClimbNav.LIST) {
             var rows = ClimbNav.rows(_nav.first, rc.count());
-            var tops = RouteLayout.listTops(rows, rc.count() > ClimbNav.ROWS);
+            var tops = RouteLayout.listTops(rows, rc.count() > ClimbNav.ROWS, _surf != null);
             var s = (tops.size() > 3) ? RouteLayout.pagerHit(x, y, tops[3]) : -1;
             var k = RouteLayout.rowAt(y, tops[2], rows);
             if (s >= 0) {
@@ -831,7 +831,7 @@ class RouteView extends EpField {
         var tops = RouteLayout.tops(surf != null, togoH);   // every state without a profile keeps the blocks where they are
         var base = RouteLayout.lineBase(surf != null);
         if (surf != null) {
-            drawBand(dc, surf);   // before the profile: the position line runs on through the band
+            drawBand(dc, surf, 0, surf.total(), 0, 480);   // before the profile: the position line runs on through the band
         }
         if (_cur != null) {
             var pct = _m.routeFraction();
@@ -863,11 +863,20 @@ class RouteView extends EpField {
         }
         cv.tab = _fL19;
         ClimbHeader.draw(dc, _fLbl, mode, rc, _nav);
+        // the surface band as on Route, under the same graphic: of the climb, or of the whole route (before the graphic: the rider's
+        // line runs on through it). Called from here, not from ClimbsView: short call chains (docs/findings.md)
+        var surf = _surf;
         if (mode == ClimbNav.CLIMB) {
-            cv.drawClimb(dc, rc, _nav.index, _m.routePos, togoK(dc, togoTexts()));   // numbers as big as TO GO / TO CLIMB
+            if (surf != null) {
+                drawBand(dc, surf, rc.start(_nav.index), rc.len(_nav.index), 24, 432);
+            }
+            cv.drawClimb(dc, rc, _nav.index, _m.routePos, togoK(dc, togoTexts()), surf != null);   // numbers as big as TO GO / TO CLIMB
             cv.drawGrade(dc, rc, _nav.index, _m.routePos);
         } else {
-            cv.drawList(dc, rc, _m.routePos, _m.profile.length(), _nav.first);
+            if (surf != null) {
+                drawBand(dc, surf, 0, surf.total(), 0, 480);
+            }
+            cv.drawList(dc, rc, _m.routePos, _m.profile.length(), _nav.first, surf != null);
         }
     }
 
@@ -1051,14 +1060,15 @@ class RouteView extends EpField {
                  Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    // ---- 3. surface band under the profile: one colour per run, x = fraction of the route over the full 480 px
-    private function drawBand(dc as Dc, surf as Surface) as Void {
-        var total = surf.total();
+    // ---- 3. surface band under the graphic of all three Route screens: one colour per run, the stretch [from, from + len] m of
+    // the route over the px [x0, x0 + w]
+    private function drawBand(dc as Dc, surf as Surface, from as Number, len as Number, x0 as Number, w as Number) as Void {
         var y = RouteLayout.bandTop();
         for (var i = 0; i < surf.n; i++) {
-            var x1 = surf.startM(i) * 480 / total;
-            var x2 = surf.endM[i] * 480 / total;
-            Gfx.surfaceRect(dc, surf.cat[i], x1, y, x2 - x1, RouteLayout.BAND_H, 256);
+            var s = surf.span(i, from, len, w);
+            if (s != null) {
+                Gfx.surfaceRect(dc, surf.cat[i], x0 + s[0], y, s[1] - s[0], RouteLayout.BAND_H, 256);
+            }
         }
     }
 

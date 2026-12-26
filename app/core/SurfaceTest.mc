@@ -55,3 +55,20 @@ function testSurfaceWindow(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(s.lengthOf(1), 3000, "length of a run");
     return true;
 }
+
+// The band under a climb: the runs cut to the climb and stretched over its width; the whole route = the band of Route.
+(:test)
+function testSurfaceSpan(logger as Test.Logger) as Boolean {
+    var s = Surface.parse("s1;A1200R300A1500", 30000) as Surface;   // 0..12 km A, 12..15 R, 15..30 A
+    var a = s.span(0, 10000, 4000, 400) as Array<Number>;
+    Test.assertMessage(a[0] == 0 && a[1] == 200, "run cut at the start of the climb");
+    a = s.span(1, 10000, 4000, 400) as Array<Number>;
+    Test.assertMessage(a[0] == 200 && a[1] == 400, "run cut at the top");
+    Test.assertMessage(s.span(2, 10000, 4000, 400) == null, "run after the top");
+    Test.assertMessage(s.span(0, 12000, 1000, 400) == null, "run before the climb");
+    a = s.span(2, 29000, 1200, 480) as Array<Number>;
+    Test.assertMessage(a[0] == 0 && a[1] == 480, "last run goes on to the end of the climb");
+    a = s.span(1, 0, s.total(), 480) as Array<Number>;
+    Test.assertMessage(a[0] == 192 && a[1] == 240, "whole route");
+    return true;
+}

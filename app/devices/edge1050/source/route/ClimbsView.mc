@@ -32,8 +32,9 @@ class ClimbsView {
     }
 
     // ---- one climb: i = index, pos = metres on the route, kMin = numeral size of the Route screen now (0 = big): never bigger
-    // here, so the numbers do not jump when the tabs switch
-    function drawClimb(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric, kMin as Number) as Void {
+    // here, so the numbers do not jump when the tabs switch; band = RouteView has drawn the surface band under the profile
+    function drawClimb(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric, kMin as Number,
+                       band as Boolean) as Void {
         var left = rc.gainLeft(i, pos);
         // live = the rider is on it or in its approach / just past the top: TO TOP / GAIN LEFT; otherwise (a climb picked from the
         // list, not reached or done) its LENGTH / GAIN
@@ -45,12 +46,12 @@ class ClimbsView {
         var k2 = Gfx.fitK(dc, 244, Gfx.SAFE_R, fonts, t[1], _unit, "m", _unit, false);
         var k = (k1 > k2) ? k1 : k2;
         k = (k < kMin) ? kMin : k;
-        var tops = live ? RouteLayout.climbTops(CAPS[k]) : RouteLayout.climbTopsAhead(CAPS[k]);
+        var tops = live ? RouteLayout.climbTops(CAPS[k], band) : RouteLayout.climbTopsAhead(CAPS[k], band);
         _tops = tops;
         _live = live;
         // the rider's line only from the approach (300 m before the start) to 200 m after the top
-        drawProfile(dc, rc, i, pos, tops[1], live);
-        var base = tops[1] + RouteLayout.firstH(false);
+        drawProfile(dc, rc, i, pos, tops[1], live, band);
+        var base = tops[1] + RouteLayout.firstH(band);
         var s = rc.start(i);
         var l = "";
         if (pos >= s + rc.len(i)) {
@@ -130,7 +131,8 @@ class ClimbsView {
 
     // The climb as a profile of its bins: elevation = the grades added up, each bin in its grade colour, the ridden part
     // grey, the dashed position line as on the route profile (never scaled). 432 wide from x 24, h = PROFILE_H.
-    private function drawProfile(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric, top as Number, mark as Boolean) as Void {
+    private function drawProfile(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric, top as Number, mark as Boolean,
+                                 band as Boolean) as Void {
         var g = rc.bins(i);
         var n = g.size();
         var h = RouteLayout.PROFILE_H;
@@ -172,18 +174,28 @@ class ClimbsView {
             return;
         }
         dc.setColor(Gfx.FG, Gfx.BG);
+        if (band) {   // as on Route: one line down through the surface band, 3 px past it, dashes counted from the bottom
+            for (var y = RouteLayout.bandTop() + RouteLayout.BAND_H - 5; y > top - 8; y -= 14) {
+                var t0 = (y < top) ? top : y;
+                if (y + 8 - t0 >= 3) {
+                    dc.fillRectangle(mx - 1, t0, 3, y + 8 - t0);
+                }
+            }
+            return;
+        }
         for (var y = top; y < bottom; y += 14) {
             dc.fillRectangle(mx - 1, y, 3, (y + 8 > bottom) ? bottom - y : 8);
         }
     }
 
     // ---- the list: first = first climb on the page, pos / total = metres on the route / route length
-    function drawList(dc as Dc, rc as RouteClimbs, pos as Numeric, total as Number, first as Number) as Void {
+    function drawList(dc as Dc, rc as RouteClimbs, pos as Numeric, total as Number, first as Number,
+                      band as Boolean) as Void {
         var count = rc.count();
         var rows = ClimbNav.rows(first, count);
         var pager = count > ClimbNav.ROWS;
-        var tops = RouteLayout.listTops(rows, pager);
-        drawStrip(dc, rc, pos, total, tops[1], RouteLayout.PROFILE_H);
+        var tops = RouteLayout.listTops(rows, pager, band);
+        drawStrip(dc, rc, pos, total, tops[1], RouteLayout.PROFILE_H, band);
         var th = tops[2] + RouteLayout.HEAD_CAP;   // baseline of the column heads
         Gfx.text(dc, COL[0] - 104, th, _sub, "#", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         Gfx.text(dc, COL[1], th, _sub, "TO START", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
@@ -239,7 +251,8 @@ class ClimbsView {
     // Whole route: every climb a wedge (a steep side, then a slope a quarter as long) at its place (height by gain), upcoming in the colour of its avg grade, done grey,
     // the dashed rider line. In the box and on the x axis (0..480) of the Route profile, so nothing moves when the tabs switch;
     // the numbers stand over the wedges, the one over the highest above the box.
-    private function drawStrip(dc as Dc, rc as RouteClimbs, pos as Numeric, total as Number, top as Number, h as Number) as Void {
+    private function drawStrip(dc as Dc, rc as RouteClimbs, pos as Numeric, total as Number, top as Number, h as Number,
+                               band as Boolean) as Void {
         var bottom = top + h;
         dc.setColor(Gfx.OFF_LINE, Gfx.BG);
         dc.fillRectangle(0, bottom - 3, 480, 4);   // the base line ends on the same row as the wedges
@@ -268,8 +281,8 @@ class ClimbsView {
         }
         var rx = (480.0 * pos / len + 0.5).toNumber();
         dc.setColor(Gfx.FG, Gfx.BG);
-        // the rider line like on the Route profile: dashes counted from the bottom, ending 3 px below the base line
-        var end = bottom + 4;
+        // the rider line like on the Route profile: dashes counted from the bottom, ending 3 px below the base line, or below the surface band
+        var end = band ? RouteLayout.bandTop() + RouteLayout.BAND_H + 3 : bottom + 4;
         for (var y = end - 8; y > top - 8; y -= 14) {
             var t0 = (y < top) ? top : y;
             if (y + 8 - t0 >= 3) {

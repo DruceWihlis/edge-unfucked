@@ -107,6 +107,19 @@ class Surface {
         return endM[i] - startM(i);
     }
 
+    // Run i on a band of w px that shows the stretch [from, from + len] of the route: [x1, x2] in px from its left end, null when
+    // outside. The last run goes on to the end of the stretch (the runs may add up to a little less than the route).
+    function span(i as Number, from as Number, len as Number, w as Number) as Array<Number> or Null {
+        var a = startM(i) - from;
+        var b = (i == n - 1 && endM[i] - from < len) ? len : endM[i] - from;
+        a = (a < 0) ? 0 : a;
+        b = (b > len) ? len : b;
+        if (len <= 0 || b <= a) {
+            return null;
+        }
+        return [a * w / len, b * w / len] as Array<Number>;
+    }
+
     // Run i clipped to the window [pos, pos + WINDOW]: [from, to] in m from pos, null when outside.
     function clipped(i as Number, pos as Number) as Array<Number> or Null {
         var a = startM(i);
