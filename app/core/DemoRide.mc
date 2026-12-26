@@ -25,6 +25,7 @@ import Toybox.System;
 // ":nospeed", ":noride", ":nobattery" (Daylight, combinable) after any scenario switch "Show speed" / "Show riding time" / "Show battery" off.
 // "surface-none" (the ride of route:0.47 without surface data: no band, no NEXT 20 KM) | "surface-end" (the last 8 km of the route: the
 // window is cut at the route end) | "surface-off" (the ride of "off": off route, the strip stays at the last on-course position).
+// "surface-asphalt" (almost all asphalt) | "surface-list" / "surface-list-asphalt" (the surface of the whole route is open).
 // "surface-short" (route start, many short pieces: A 1.2, R 0.4, A 0.8, G 2.0, U 0.3, T 6.3, A ...).
 // "offstart" (a course is loaded and the rider is off it from the start: the Off route look must show on every screen).
 // "climbs-route" (matched route with climbs: the tab bar) | "climbs-on" | "climbs-top" (the top 1.5 km ahead: the GRADE strip ends with a flag) | "climbs-approach" | "climbs-list" | "climbs-list2" (second page) | "climbs-list3" (only three climbs) | "climbs-listnow" (the list while riding climb 5: outlined "now" row) |
@@ -62,6 +63,7 @@ class DemoRide {
     var noSurface as Boolean = false;   // "surface-none"
     var endMode as Boolean = false;     // "surface-end"
     var offStart as Boolean = false;    // "offstart": a course is loaded, the rider is off it and never was on it
+    var asphaltMode as Boolean = false; // "surface-asphalt", "surface-list-asphalt"
     var shortMode as Boolean = false;   // "surface-short"
     var speedMs as Float = 6.75;        // current speed of the replayed ride (24.3 km/h; "slow", "stopped")
     var phoneMode as String = "";   // ":phone-<mode>" after a scenario (Daylight: the PHONE row), "" = no row
@@ -93,6 +95,10 @@ class DemoRide {
             endMode = !noSurface;
             scenario = "route";
             fixed = 0.47;
+        } else if (scenario.equals("surface-asphalt") || scenario.find("surface-list") == 0) {
+            asphaltMode = scenario.find("asphalt") != null;
+            scenario = "route";
+            fixed = 0.3;
         } else if (scenario.equals("offstart")) {
             offStart = true;
             scenario = "route";
@@ -218,6 +224,9 @@ class DemoRide {
         if (shortMode) {   // A 1.2, R 0.4, A 0.8, G 2.0, U 0.3, T 6.3 km, then asphalt to the end
             var sh = "s1;A120R40A80G200U30T630A";
             return sh + (len / 10 - 1100).format("%d");
+        }
+        if (asphaltMode) {   // A 21.3, R 0.2, A 17.1, G 0.4 km, then asphalt to the end
+            return "s1;A2130R20A1710G40A" + (len / 10 - 3900).format("%d");
         }
         var cats = "ARAGTGAUA";
         var ends = [12.0, 15.0, 30.0, 33.5, 44.0, 49.0, 62.0, 64.0, 80.0] as Array<Float>;

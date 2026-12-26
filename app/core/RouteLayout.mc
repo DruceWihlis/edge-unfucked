@@ -219,6 +219,33 @@ class RouteLayout {
         return (x < PILL_X + TAB_SEG) ? 0 : ((x < PILL_X + 2 * TAB_SEG) ? 1 : 2);
     }
 
+    // ---- The surface of the whole route (SurfaceScreen): five rows, then BACK over all the room down to the status row.
+    static const SURF_ROW0 = 182;       // top of the first row's colour square
+    static const SURF_ROW_H = 84;
+    static const SURF_SQUARE = 42;
+    static const SURF_BACK_GAP = 25;    // last row -> BACK -> status row
+
+    static function surfRow(i as Number) as Number {
+        return SURF_ROW0 + i * SURF_ROW_H;
+    }
+
+    // [x, y, w, h] of BACK.
+    static function surfBack() as Array<Number> {
+        var y = surfRow(4) + SURF_SQUARE + SURF_BACK_GAP;
+        return [24, y, 432, STATUS_TOP - SURF_BACK_GAP - y] as Array<Number>;
+    }
+
+    // Tap on BACK, a few px around it included.
+    static function surfBackHit(x as Number, y as Number) as Boolean {
+        var r = surfBack();
+        return x >= 0 && x < 480 && y >= r[1] - 12 && y < r[1] + r[3] + 12;
+    }
+
+    // Tap on the SURFACE block of Route, top = its first ink row: the whole width.
+    static function surfBlockHit(x as Number, y as Number, top as Number) as Boolean {
+        return x >= 0 && x < 480 && y >= top - 12 && y < top + NEXT_H + 8;
+    }
+
     // Row (0-based on the page) at screen y of a table with `rows` rows, -1 = none. A row spans its 70 px pitch (the
     // separator is in the middle of the gap between two rows' ink).
     static function rowAt(y as Number, tableTop as Number, rows as Number) as Number {

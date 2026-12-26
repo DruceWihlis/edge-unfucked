@@ -25,6 +25,8 @@ class RouteView extends EpField {
     private var _how as String = "";                     // how it was matched (GEO, LEN, PROV-GEO, PROV-NAME, NAME)
     private var _prov as Boolean = false;                // provisional: rider not on the course yet
     private var _joined as Boolean = false;               // real progress on the matched route seen (see startSample)
+    private var _surfOpen as Boolean = false;            // the surface of the whole route is shown (SurfaceScreen)
+    private var _surfTop as Number = -1;                 // top of the SURFACE block as drawn last, -1 = not on the screen
     private var _lastPos as Number = -1;                 // last place on the route we believed the Edge, m (-1 = none yet)
     private var _lastDone as Numeric = 0;                // odometer there
     private var _keeping as Boolean = false;             // our own place is shown, not the Edge's (RouteMatch.keepPlace)
@@ -290,7 +292,7 @@ class RouteView extends EpField {
     function onTapAt(x as Number, y as Number) as Boolean {
         var t = System.getTimer();
         var act = !_lock.blocked(t);
-        if (climbsTap(x, y, act)) {
+        if (surfaceTap(x, y, act) || (!_surfOpen && climbsTap(x, y, act))) {
             if (act) {
                 _lock.arm(t);
                 WatchUi.requestUpdate();
@@ -336,6 +338,20 @@ class RouteView extends EpField {
     private function climbs() as RouteClimbs or Null {
         var rc = _rc;
         return (_cur != null && rc != null && rc.count() > 0) ? rc : null;
+    }
+
+    // The SURFACE block of Route opens the surface of the whole route, BACK closes it. true = in one of the two zones.
+    private function surfaceTap(x as Number, y as Number, act as Boolean) as Boolean {
+        if (_su.show()) {
+            return false;
+        }
+        if (_surfOpen ? !RouteLayout.surfBackHit(x, y) : (_surfTop < 0 || !RouteLayout.surfBlockHit(x, y, _surfTop))) {
+            return false;
+        }
+        if (act) {
+            _surfOpen = !_surfOpen;
+        }
+        return true;
     }
 
     // Taps of the climbs screens: the header (ClimbHeader), the rows and the pager of the list. true = in one of our zones; the
@@ -834,7 +850,9 @@ class RouteView extends EpField {
     }
 
     protected function drawScreen(dc as Dc) as Void {
+        _surfTop = -1;
         if (_su.show()) {
+            _surfOpen = false;
             drawSetup(dc);
             return;
         }
@@ -849,6 +867,7 @@ class RouteView extends EpField {
         var mode = _nav.resolve(rc, _m.routePos, _m.preStart, _m.offRoute());
         demoNav(false);
         if (rc != null && mode != ClimbNav.ROUTE) {
+            _surfOpen = false;   // a climb has started: it comes first
             drawClimbs(dc, rc, mode);
             return;
         }
@@ -856,6 +875,12 @@ class RouteView extends EpField {
             _cv = null;
         }
         var surf = (_cur != null) ? _surf : null;   // surface band + NEXT 20 KM only with a matched route and its data
+        demoSurfOpen();
+        _surfOpen = _surfOpen && surf != null;
+        if (_surfOpen && surf != null) {
+            SurfaceScreen.draw(dc, surf, _fLbl, _fSub, _fClock);
+            return;
+        }
         var tt = togoTexts();
         var tk = togoK(dc, tt);
         var togoH = RouteLayout.TOGO_H - (CAPS[0] - CAPS[tk]);
@@ -880,6 +905,7 @@ class RouteView extends EpField {
         drawToGo(dc, tops[1], tt, tk);
         if (surf != null) {
             drawNext(dc, surf, tops[2]);
+            _surfTop = tops[2];
         }
         if (rc != null) {
             ClimbHeader.draw(dc, _fLbl, ClimbNav.ROUTE, rc, _nav);   // the tab bar that opens the climbs
@@ -935,6 +961,20 @@ class RouteView extends EpField {
 
     (:nodemo)
     private function demoNav(before as Boolean) as Void {}
+
+    // Demo builds: "surface-list" / "surface-list-asphalt" start with the surface screen open (BACK works).
+    (:demo)
+    private function demoSurfOpen() as Void {
+        if (!_demoSurf && demoScenario().find("surface-list") == 0) {
+            _demoSurf = true;
+            _surfOpen = true;
+        }
+    }
+
+    (:demo) private var _demoSurf as Boolean = false;
+
+    (:nodemo)
+    private function demoSurfOpen() as Void {}
 
     // Top of the plain progress bar: the middle of the profile area.
     private function barY() as Number {
@@ -1110,6 +1150,12 @@ class RouteView extends EpField {
     private function drawNext(dc as Dc, surf as Surface, top as Number) as Void {
         var pos = _m.routePos;
         Gfx.text(dc, 24, top + 16, _fLbl, "SURFACE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        // what most of the route is; the triangle says that a tap shows more
+        var m = surf.lengths();
+        var k = Surface.most(m);
+        Gfx.text(dc, 438, top + 16, _fSub, Surface.percents(m)[k].format("%d") + "% " + Surface.NAMES[k], Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        dc.setColor(Gfx.LABEL, Gfx.BG);
+        dc.fillPolygon([[446, top + 1], [446, top + 15], [456, top + 8]] as Array<Graphics.Point2D>);
         var y0 = top + 32;
         var cur = surf.runAt(pos);
         var goesOn = surf.total() > pos + Surface.WINDOW;

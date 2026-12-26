@@ -164,3 +164,16 @@ function daylightTopsTwoModes(logger as Test.Logger) as Boolean {
     Test.assertMessage(c[0] == d[0] && c[1] == d[1] && c[2] == d[2], "no battery block: the phone changes nothing");
     return true;
 }
+
+(:test)
+function testSurfaceScreenLayout(logger as Test.Logger) as Boolean {
+    var r = RouteLayout.surfBack();
+    var above = r[1] - (RouteLayout.surfRow(4) + RouteLayout.SURF_SQUARE);
+    Test.assertMessage(above > 16 && above == RouteLayout.STATUS_TOP - (r[1] + r[3]), "BACK: equal gaps");
+    Test.assertMessage(r[3] >= 100, "BACK is big");
+    Test.assertMessage(RouteLayout.surfBackHit(240, r[1] + 5) && !RouteLayout.surfBackHit(240, RouteLayout.surfRow(4)), "BACK tap");
+    var top = RouteLayout.tops(true, RouteLayout.TOGO_H)[2];
+    Test.assertMessage(RouteLayout.surfBlockHit(5, top + 40, top) && !RouteLayout.surfBlockHit(5, top - 20, top), "SURFACE tap");
+    Test.assertMessage(top + RouteLayout.NEXT_H + 8 <= RouteLayout.STATUS_TOP, "the zone ends above the status row");
+    return true;
+}

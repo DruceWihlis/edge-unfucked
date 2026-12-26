@@ -107,6 +107,86 @@ class Surface {
         return endM[i] - startM(i);
     }
 
+    // Metres of each category on the whole route (index = category).
+    function lengths() as Array<Number> {
+        var m = [0, 0, 0, 0, 0] as Array<Number>;
+        for (var i = 0; i < n; i++) {
+            m[cat[i]] += lengthOf(i);
+        }
+        return m;
+    }
+
+    // Whole percents of these lengths that add up to 100 (the largest remainders are rounded up). Never 100 while there is anything
+    // else; a category that is there with 0 is shown as "<1".
+    static function percents(m as Array<Number>) as Array<Number> {
+        var sum = 0;
+        for (var i = 0; i < m.size(); i++) {
+            sum += m[i];
+        }
+        var p = [0, 0, 0, 0, 0] as Array<Number>;
+        if (sum <= 0) {
+            return p;
+        }
+        var rest = [0.0, 0.0, 0.0, 0.0, 0.0] as Array<Float>;
+        var left = 100;
+        for (var i = 0; i < 5; i++) {
+            var x = 100.0 * m[i] / sum;
+            p[i] = x.toNumber();
+            rest[i] = x - p[i];
+            left -= p[i];
+        }
+        while (left > 0) {
+            var k = 0;
+            for (var i = 1; i < 5; i++) {
+                k = (rest[i] > rest[k]) ? i : k;
+            }
+            p[k]++;
+            rest[k] = -1.0;
+            left--;
+        }
+        for (var i = 0; i < 5; i++) {
+            p[i] = (p[i] == 100 && m[i] < sum) ? 99 : p[i];
+        }
+        return p;
+    }
+
+    // Category with the most metres.
+    static function most(m as Array<Number>) as Number {
+        var k = 0;
+        for (var i = 1; i < m.size(); i++) {
+            k = (m[i] > m[k]) ? i : k;
+        }
+        return k;
+    }
+
+    // The strip of the shares, w px wide: x and width per category ([x0, w0, x1, w1, ...], width 0 = not there). 2 px between the
+    // pieces, a small one at least 4 px; the largest gives and takes the difference.
+    static function shareWidths(m as Array<Number>, w as Number) as Array<Number> {
+        var sum = 0;
+        for (var i = 0; i < 5; i++) {
+            sum += m[i];
+        }
+        var r = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] as Array<Number>;
+        if (sum <= 0) {
+            return r;
+        }
+        var used = -2;
+        for (var i = 0; i < 5; i++) {
+            if (m[i] > 0) {
+                var x = (w.toFloat() * m[i] / sum).toNumber() - 2;
+                r[2 * i + 1] = (x < 4) ? 4 : x;
+                used += r[2 * i + 1] + 2;
+            }
+        }
+        r[2 * most(m) + 1] += w - used;
+        var at = 0;
+        for (var i = 0; i < 5; i++) {
+            r[2 * i] = at;
+            at += (r[2 * i + 1] > 0) ? r[2 * i + 1] + 2 : 0;
+        }
+        return r;
+    }
+
     // Run i on a band of w px that shows the stretch [from, from + len] of the route: [x1, x2] in px from its left end, null when
     // outside. The last run goes on to the end of the stretch (the runs may add up to a little less than the route).
     function span(i as Number, from as Number, len as Number, w as Number) as Array<Number> or Null {

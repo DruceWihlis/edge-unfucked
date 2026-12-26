@@ -134,6 +134,11 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     overflowing. Where the road goes on, the last 56 px fade to black (slices, no alpha on the Edge); where the route
     ends inside the window the strip stops there and a cyan finish flag follows. Names in text: asphalt, cobbles,
     gravel, trail, unknown.
+21a. **The surface of the whole route is one tap away.** The SURFACE block says what most of the route is ("99% asphalt", grey, right)
+    with a triangle; a tap anywhere on the block opens `SurfaceScreen`: a strip with the shares, then all five categories, always in the
+    same order (SMOOTH TO ROUGH: asphalt, cobbles, gravel, trail, unknown; never sorted by size), each with its colour, km, share and
+    a bar. One that is not on the route has grey text and 0 %, its colour stays. Percents add up to 100; under 1 % is "<1". BACK takes
+    all the room left (432 x 125 px). A climb that starts closes the screen. No list of the single pieces: the band shows where they are.
 22. **Time left:** grey "~1h 26m left" right-aligned in the "49% done" line = shown finish minus shown clock (including
     stops). Hidden while the finish is unknown. Its neighbour in the same line is the highest / lowest point of the
     route, "▲400 ▼4 m" (drawn triangles 12 px, 3 px to the number, 8 px between the two numbers; sub font, the one
@@ -216,7 +221,8 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     a route gets matched (a matched profile is never hidden) and never opens by itself. For a paired rider opening and
     Done write no skip / done / seen acknowledgement (those belong to pairing) and fetching never stops; it closes by
     itself only at the moment the state changes from unpaired to paired.
-32. **Only our own taps.** Handle only taps on the Skip / Done buttons  and on the profile area while it is tappable (not a matched profile)
+32. **Only our own taps.** Handle only taps on the Skip / Done buttons  and on the profile area while it is tappable (not a matched profile), the
+    tab bar, rows and pager of the climbs, the SURFACE block and BACK of its screen
     (return true); everything else returns
     false so Garmin's page controls keep working.
 33. **Never log secrets or places.** No device token, pairing code, position or course name in any log line of a normal
