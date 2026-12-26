@@ -261,6 +261,12 @@ module Gfx {
         }
     }
 
+    // Off route: black backing for text that sits on the stripes.
+    function plate(dc as Dc, x as Number, y as Number, w as Number, h as Number) as Void {
+        dc.setColor(BG, BG);
+        dc.fillRoundedRectangle(x, y, w, h, 5);
+    }
+
     // "OFF ROUTE" as a yellow badge of the size of a filled tab (138 x 27), left edge x, text baseline base (rule 25).
     function offBadge(dc as Dc, font as Graphics.FontType, x as Number, base as Number) as Void {
         dc.setColor(OFF, BG);

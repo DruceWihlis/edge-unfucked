@@ -269,7 +269,7 @@ class EpField extends WatchUi.DataField {
     }
 
     private function drawRain(dc as Dc) as Void {
-        RainScreen.draw(dc, _m.rain, _m.nowHours, _fLbl, _fSub, _fRange);
+        RainScreen.draw(dc, _m.rain, _m.nowHours, _fLbl, _fSub, _fRange, _m.offRoute() && !overlayShown());
     }
 
     (:nodemo)

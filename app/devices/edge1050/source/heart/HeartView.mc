@@ -58,6 +58,9 @@ class HeartView extends EpField {
     // t = first ink row of the block (the heart icon). Rule 11b: label -> numeral top and numeral baseline -> note top
     // are both 16 px; the zone on the right keeps its place relative to the numeral.
     private function drawHeader(dc as Dc, hr as Number or Null, cur as Number, t as Number) as Void {
+        if (_m.offRoute()) {   // only the title: the numbers are big enough to read on the stripes
+            Gfx.plate(dc, 14, t - 3, Gfx.ICON_SIZE + Gfx.ICON_GAP + Gfx.textW(dc, "HEART RATE", _fLbl) + 20, 27);
+        }
         Gfx.iconLabel(dc, 24, t - 5, _fLbl, Gfx.ICON_HEART, "HEART RATE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
         Gfx.value(dc, 24, t + 126, _fHr, (hr != null) ? hr.format("%d") : "--", _fUnit, "bpm", Gfx.FG, Gfx.LABEL, false, 0,
                   Graphics.TEXT_JUSTIFY_LEFT);

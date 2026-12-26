@@ -338,7 +338,8 @@ module Rain {
         return [known ? "dry" : "no forecast", false];
     }
 
-    // The one fact about tomorrow: the hours of its wet run with the most rain; "dry" only when the whole day is known.
+    // The one fact about tomorrow: the hours of its wet run, or with several runs how many hours are wet ("rain 15 of
+    // 24 h"); "dry" only when the whole day is known.
     function tomorrowFact(d as RainData or Null) as [String, Boolean] {
         var from = -1;
         var to = -1;
@@ -346,6 +347,8 @@ module Rain {
         var start = -1;
         var sum = 0;
         var known = 0;
+        var runs = 0;
+        var wetH = 0;
         for (var h = 24; d != null && h <= HOURS; h++) {
             var v = (h < HOURS) ? d.mm[h] : NONE;
             known += (v != NONE) ? 1 : 0;
@@ -353,8 +356,10 @@ module Rain {
                 if (start < 0) {
                     start = h;
                     sum = 0;
+                    runs++;
                 }
                 sum += v;
+                wetH++;
             } else if (start >= 0) {
                 if (sum > most) {
                     most = sum;
@@ -363,6 +368,9 @@ module Rain {
                 }
                 start = -1;
             }
+        }
+        if (runs > 1) {
+            return ["rain " + wetH.format("%d") + " of 24 h", true];
         }
         if (from >= 0) {
             var end = (to == HOURS) ? "24:00" : hourText(to);

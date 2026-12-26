@@ -12,16 +12,22 @@ module RainScreen {
     // lbl = l23, sub = s22, num = n28; now = hours from local midnight. Per day: label, temperature range, the one fact at
     // the right, the chart.
     function draw(dc as Dc, d as RainData or Null, now as Float, lbl as Graphics.FontType, sub as Graphics.FontType,
-                  num as Graphics.FontType) as Void {
+                  num as Graphics.FontType, off as Boolean) as Void {
         var data = (d != null) ? d : new RainData(0, 0, false);   // no data: both days unknown
         for (var day = 0; day < 2; day++) {
             var y = (day == 0) ? RainLayout.TODAY_LABEL : RainLayout.TOMORROW_LABEL;
             var base = (day == 0) ? RainLayout.TODAY_BASE : RainLayout.TOMORROW_BASE;
             var name = (day == 0) ? "TODAY" : "TOMORROW";
-            Gfx.text(dc, Gfx.SAFE_L, y, lbl, name, Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-            Gfx.text(dc, Gfx.SAFE_L + Gfx.textW(dc, name, lbl) + RainLayout.TEMP_GAP, y + 1, num, Rain.tempRange(d, day * 24),
-                     Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+            var temp = Rain.tempRange(d, day * 24);
+            var tempX = Gfx.SAFE_L + Gfx.textW(dc, name, lbl) + RainLayout.TEMP_GAP;
             var fact = (day == 0) ? Rain.todayFact(d, now, false) : Rain.tomorrowFact(d);
+            if (off && day == 0) {   // only today's row lies on the stripes
+                Gfx.plate(dc, Gfx.SAFE_L - 10, y - 23, tempX + Gfx.textW(dc, temp, num) - Gfx.SAFE_L + 20, 33);
+                var w = Gfx.textW(dc, fact[0], sub);
+                Gfx.plate(dc, Gfx.SAFE_R - w - 8, y - 20, w + 16, 29);
+            }
+            Gfx.text(dc, Gfx.SAFE_L, y, lbl, name, Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+            Gfx.text(dc, tempX, y + 1, num, temp, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
             Gfx.text(dc, Gfx.SAFE_R, y, sub, fact[0], fact[1] ? Gfx.DIST : Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             bars(dc, data, day * 24, base, sub);
             axis(dc, base, num);
@@ -29,7 +35,7 @@ module RainScreen {
                 nowLine(dc, RainLayout.X0 + (now * RainLayout.STEP).toNumber(), base - RainLayout.CHART_H - 4, base + 4);
             }
             if (data.exact) {
-                numbers(dc, data, day * 24, base, num);
+                numbers(dc, data, day * 24, base, num, off && day == 0);
             }
         }
         BackButton.draw(dc, lbl);
@@ -101,7 +107,8 @@ module RainScreen {
     }
 
     // The peak of each wet run above its bar, on black.
-    function numbers(dc as Dc, d as RainData, off as Number, base as Number, num as Graphics.FontType) as Void {
+    function numbers(dc as Dc, d as RainData, off as Number, base as Number, num as Graphics.FontType,
+                     striped as Boolean) as Void {
         var pk = Rain.peaks(d.mm, off, off + 24);
         var right = RainLayout.X0;   // end of the number before
         var lastH = 0;
@@ -116,8 +123,12 @@ module RainScreen {
             }
             right = cx + (w + 1) / 2 + 3;
             lastH = h;
-            dc.setColor(Gfx.BG, Gfx.BG);
-            dc.fillRectangle(cx - w / 2 - 3, base - h - RainLayout.PEAK_BOX, w + 6, RainLayout.PEAK_BOX - 3);
+            if (striped) {   // a roomier plate on the off route stripes
+                Gfx.plate(dc, cx - w / 2 - 6, base - h - RainLayout.PEAK_BOX - 2, w + 12, RainLayout.PEAK_BOX);
+            } else {
+                dc.setColor(Gfx.BG, Gfx.BG);
+                dc.fillRectangle(cx - w / 2 - 3, base - h - RainLayout.PEAK_BOX, w + 6, RainLayout.PEAK_BOX - 3);
+            }
             var l = Rain.level(v);
             Gfx.text(dc, cx, base - h - RainLayout.PEAK_DY, num, s, (l == Rain.LIGHT) ? Gfx.FG : Gfx.RAIN[l],
                      Graphics.TEXT_JUSTIFY_CENTER);

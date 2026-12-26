@@ -89,8 +89,8 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     together with SURFACE. Little text: no title, no update time, no headline, no unit, no temperature per hour. TODAY and
     TOMORROW, each: the label, 14 px after it the day's temperature range in grey ("7–11°", nothing when unknown), and at
     the right the one fact about that day. Today, over the next 12 h: cyan "~4 h to rain" / "<1 h to rain" / "light rain
-    now" / "rain now" / "heavy rain now", grey "dry" when the known rest is dry. Tomorrow: cyan "6:00-11:00 rain" (the wet
-    run with the most rain), grey "dry" only when the whole day is known (partly known and dry so far: nothing). Nothing
+    now" / "rain now" / "heavy rain now", grey "dry" when the known rest is dry. Tomorrow: cyan "6:00-11:00 rain" (one wet
+    run) or "rain 15 of 24 h" (several runs: the wet hours), grey "dry" only when the whole day is known (partly known and dry so far: nothing). Nothing
     known: "no forecast". Two charts of the same scale over the full width (18 px per hour), small ticks at 6, 12, 18 h and
     only "00:00", "12:00", "24:00" under them. Levels: light < 2.5 mm/h `0x33ccff`, rain < 7.5 `0x0a5cff`, heavy
     `0xff2d95`; under 0.1 mm is dry (a grey dash). Bar 130 px * sqrt(mm / 10), at least 6, 10 mm and more is full. The peak
@@ -207,6 +207,8 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     yellow for y 0..18 and fade out by y 132 in 6 px bands, at the bottom full for y 794..800 and fade out by y 766 in 2 px
     bands (decoration only, so allowed in the page-dot zone). Fade: `(1 - (d - P) / (L - P)) ^ 1.6`, d = distance from the
     edge. The full-bright plateau keeps the stripe tips cut by the screen edge (a fade from the very edge looks rounded).
+    Small text that lies in the stripes gets a black backing (`Gfx.plate`, radius 5), only there: "HEART RATE" on Heart
+    (not the big numbers or the zone), TODAY + temperature range, the fact at the right and the peak numbers of today on RAIN.
     **"OFF ROUTE" never stands in the stripes: it takes a place that is there anyway** (`Gfx.offBadge`: yellow, 138 x 27, radius 5,
     black l23, the size of a filled tab). Route: the ROUTE tab becomes OFF ROUTE, filled yellow, or yellow letters while another
     tab is open; a route without climbs has no tabs, there the badge stands where that tab would be. Heart and Daylight: at the

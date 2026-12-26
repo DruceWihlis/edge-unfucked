@@ -128,7 +128,7 @@ function testRainTodayFact(logger as Test.Logger) as Boolean {
 function testRainTomorrowFact(logger as Test.Logger) as Boolean {
     var f = Rain.tomorrowFact(rainData({30 => 5, 31 => 9, 32 => 28, 33 => 31, 34 => 7}));
     Test.assertMessage(f[0].equals("6:00-11:00 rain") && f[1], f[0]);
-    Test.assertEqualMessage(Rain.tomorrowFact(rainData({26 => 5, 40 => 30, 41 => 30}))[0], "16:00-18:00 rain", "the run with most rain");
+    Test.assertEqualMessage(Rain.tomorrowFact(rainData({26 => 5, 40 => 30, 41 => 30}))[0], "rain 3 of 24 h", "several runs: the wet hours");
     Test.assertEqualMessage(Rain.tomorrowFact(rainData({47 => 5}))[0], "23:00-24:00 rain", "to the end of the day");
     f = Rain.tomorrowFact(rainData({3 => 50}));
     Test.assertMessage(f[0].equals("dry") && !f[1], "today's rain is not tomorrow's");
