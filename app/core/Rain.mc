@@ -2,7 +2,7 @@ import Toybox.Lang;
 import Toybox.Math;
 import Toybox.Weather;
 
-// Rain forecast of today and tomorrow, pure logic (RainTest): parsing, levels, headline, peaks, day change, storage.
+// Rain forecast of today and tomorrow, pure logic (RainTest): parsing, levels, the facts in words, the rain ahead on a route, peaks, day change, storage.
 // Hour h of the 48 is h:00..h+1:00 counted from local midnight today.
 class RainData {
     var day as Number;                 // epoch s of local midnight today
@@ -31,7 +31,8 @@ module Rain {
     const LIGHT = 0;
     const MID = 1;
     const HEAVY = 2;
-    const AHEAD_H = 12;               // the headline looks this far
+    const AHEAD_H = 12;               // "dry" / "to rain" about today looks this far
+    const SPEED_UNKNOWN = 5.0;        // m/s for the rain ahead while the average is not known yet
     const STALE_S = 6 * 3600;         // Open-Meteo data older than this gives way to Garmin's
     const OK_S = 3600;
     const GIVE_UP_MS = 45000;
@@ -258,7 +259,7 @@ module Rain {
         return onDay(d, day0);
     }
 
-    // Is anything known about today? (the corner of the status row)
+    // Is anything known about today? (the RAIN block of Daylight)
     function hasToday(d as RainData or Null) as Boolean {
         if (d == null) {
             return false;
@@ -309,77 +310,136 @@ module Rain {
         return (h % 24).format("%d") + ":00";
     }
 
-    // [title, note] from `now` (hours from local midnight) over the next AHEAD_H hours; numbers first (rule 8b).
-    function headline(d as RainData or Null, now as Float) as Array<String> {
-        var none = ["no forecast", ""] as Array<String>;
+    function nowText(mm10 as Number) as String {
+        var l = level(mm10);
+        return (l == LIGHT) ? "light rain now" : ((l == MID) ? "rain now" : "heavy rain now");
+    }
+
+    // The one fact about today over the next AHEAD_H hours from `now` (hours from local midnight): [text, is there rain].
+    // Numbers first (rule 8b). exact = hours and minutes to the rain (RAIN block of Daylight), else whole hours (RAIN screen).
+    function todayFact(d as RainData or Null, now as Float, exact as Boolean) as [String, Boolean] {
         var hc = now.toNumber();
-        if (d == null || hc < 0 || hc >= HOURS) {
-            return none;
-        }
-        var end = (hc + AHEAD_H > HOURS) ? HOURS : hc + AHEAD_H;
-        var mm = d.mm;
-        var s = hc;
-        while (s < end && !wet(mm[s])) {
-            s++;
-        }
-        if (s < end) {
-            var e = s;
-            while (e < HOURS && wet(mm[e])) {
-                e++;
+        var known = false;
+        if (d != null && hc >= 0 && hc < HOURS) {
+            if (wet(d.mm[hc])) {
+                return [nowText(d.mm[hc]), true];
             }
-            var len = (e - s).format("%d") + " h long";
-            if (s == hc) {
-                var l = level(mm[hc]);
-                var title = (l == LIGHT) ? "light rain now" : ((l == MID) ? "rain now" : "heavy rain now");
-                if (e < HOURS && mm[e] != NONE) {
-                    len += ", dry after " + hourText(e);
+            for (var i = hc; i < HOURS && i < hc + AHEAD_H; i++) {
+                if (wet(d.mm[i])) {
+                    var w = i - now;
+                    if (exact) {
+                        return [Fmt.durTxt(w) + " to rain", true];
+                    }
+                    return [((w < 0.5) ? "<1" : "~" + (w + 0.5).toNumber().format("%d")) + " h to rain", true];
                 }
-                return [title, len] as Array<String>;
+                known = known || d.mm[i] != NONE;
             }
-            var w = s - now;
-            var t = (w < 0.5) ? "<1 h to rain" : "~" + (w + 0.5).toNumber().format("%d") + " h to rain";
-            for (var i = s; i < e; i++) {
-                if (level(mm[i]) == HEAVY) {
-                    len += ", heavy at " + hourText(i);
-                    break;
+        }
+        return [known ? "dry" : "no forecast", false];
+    }
+
+    // The one fact about tomorrow: the hours of its wet run with the most rain; "dry" only when the whole day is known.
+    function tomorrowFact(d as RainData or Null) as [String, Boolean] {
+        var from = -1;
+        var to = -1;
+        var most = 0;
+        var start = -1;
+        var sum = 0;
+        var known = 0;
+        for (var h = 24; d != null && h <= HOURS; h++) {
+            var v = (h < HOURS) ? d.mm[h] : NONE;
+            known += (v != NONE) ? 1 : 0;
+            if (wet(v)) {
+                if (start < 0) {
+                    start = h;
+                    sum = 0;
+                }
+                sum += v;
+            } else if (start >= 0) {
+                if (sum > most) {
+                    most = sum;
+                    from = start;
+                    to = h;
+                }
+                start = -1;
+            }
+        }
+        if (from >= 0) {
+            var end = (to == HOURS) ? "24:00" : hourText(to);
+            return [hourText(from) + "-" + end + " rain", true];
+        }
+        return [(known == 24) ? "dry" : ((known == 0) ? "no forecast" : ""), false];
+    }
+
+    // "7–11°": the known temperatures of the day that starts at hour off; "" when there are none.
+    function tempRange(d as RainData or Null, off as Number) as String {
+        var lo = NO_TEMP;
+        var hi = NO_TEMP;
+        for (var h = off; d != null && h < off + 24; h++) {
+            var t = d.temp[h];
+            if (t != NO_TEMP) {
+                lo = (lo == NO_TEMP || t < lo) ? t : lo;
+                hi = (hi == NO_TEMP || t > hi) ? t : hi;
+            }
+        }
+        return (lo == NO_TEMP) ? "" : ((lo == hi) ? "" : lo.format("%d") + "–") + hi.format("%d") + "°";
+    }
+
+    // Where the rider will meet rain on a route of len m drawn over w px: per stretch of one level [x0, x1, level, metres
+    // ahead of the rider]. The hour of a place = now + its distance at v (average incl. stops, m/s); the forecast is the
+    // one of where the rider is now.
+    function ahead(d as RainData or Null, pos as Numeric, len as Number, v as Float or Null, now as Float, w as Number) as Array<Array<Number>> {
+        var res = [] as Array<Array<Number>>;
+        if (d == null || len <= 0 || now < 0.0) {
+            return res;
+        }
+        var mps = (v == null || v <= 0.0) ? SPEED_UNKNOWN : v;
+        var from = pos.toFloat();
+        for (var h = now.toNumber(); h < HOURS && from < len; h++) {
+            var to = pos + (h + 1 - now) * 3600.0 * mps;
+            to = (to > len) ? len.toFloat() : to;
+            var x0 = (from * w / len).toNumber();
+            var x1 = (to * w / len).toNumber();
+            if (wet(d.mm[h]) && x1 > x0) {
+                var l = level(d.mm[h]);
+                var last = (res.size() > 0) ? res[res.size() - 1] : null;
+                if (last != null && last[1] == x0 && last[2] == l) {
+                    last[1] = x1;
+                } else {
+                    res.add([x0, x1, l, (from - pos).toNumber()] as Array<Number>);
                 }
             }
-            return [t, len] as Array<String>;
+            from = to;
         }
-        var i = hc;
-        while (i < end && mm[i] == NONE) {   // Garmin's forecast has no current hour
-            i++;
+        return res;
+    }
+
+    // "8 km to rain" for the stretches of ahead(); null when there is none, or it rains where the rider is.
+    function aheadText(d as RainData or Null, spans as Array<Array<Number>>, now as Float) as String or Null {
+        if (d == null || spans.size() == 0 || wet(d.mm[now.toNumber()])) {
+            return null;
         }
-        var n = 0;
-        while (i < end && mm[i] != NONE) {
-            n++;
-            i++;
-        }
-        return (n == 0) ? none : [n.format("%d") + " h dry", ""] as Array<String>;
+        var m = spans[0][3];
+        return ((m < 1000) ? "<1" : ((m + 500) / 1000).format("%d")) + " km to rain";
     }
 }
 
-// Where things stand on the RAIN screen (480x800) and in the corner of the status row.
+// Where things stand on the RAIN screen (480x800).
 class RainLayout {
     static const X0 = 24;
     static const STEP = 18;            // one hour of a day chart (24 h = 432 px)
     static const BAR_W = 15;
-    static const CHART_H = 70;
+    static const CHART_H = 130;
+    static const BAR_MIN = 6;
     static const DRY_H = 4;
-    static const TODAY_LABEL = 190;    // baselines
-    static const TODAY_BASE = 296;     // bottom of the bars
-    static const TOMORROW_LABEL = 390;
-    static const TOMORROW_BASE = 496;
-    static const HOUR_DY = 27;         // hour numbers / temperatures under the bars (baselines)
-    static const TEMP_DY = 54;
+    static const TODAY_LABEL = 62;     // baselines
+    static const TODAY_BASE = 240;     // bottom of the bars
+    static const TOMORROW_LABEL = 320;
+    static const TOMORROW_BASE = 498;
+    static const TEMP_GAP = 14;        // label -> temperature range of the day
+    static const HOUR_DY = 33;         // hour labels under the bars (baseline)
     static const PEAK_DY = 6;          // peak number baseline above its bar
     static const PEAK_BOX = 28;        // its black backing starts this far above the bar (25 px high)
-    static const CORNER_X = 384;
-    static const CORNER_STEP = 3;
-    static const CORNER_W = 72;
-    static const CORNER_H = 27;
-    static const CORNER_TOP = 734;
-    static const CORNER_BOTTOM = 768;
     static const TAP_TOP = 728;        // a tap from here down opens the screen
 
     // x of the centre of a peak number w px wide over the bar of hour k (0..23): inside 24..456 and, when `minLeft` says

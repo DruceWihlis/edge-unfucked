@@ -8,8 +8,8 @@ function testClimbNavWindow(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(ClimbNav.windowAt(rc, 2899, -1), -1, "before the approach");
     Test.assertEqualMessage(ClimbNav.windowAt(rc, 2900, -1), 0, "300 m before the start");
     Test.assertEqualMessage(ClimbNav.windowAt(rc, 4000, -1), 0, "on the climb");
-    Test.assertEqualMessage(ClimbNav.windowAt(rc, 5499, -1), 0, "200 m after the top");
-    Test.assertEqualMessage(ClimbNav.windowAt(rc, 5500, -1), -1, "back to the route");
+    Test.assertEqualMessage(ClimbNav.windowAt(rc, 5299, -1), 0, "just under the top");
+    Test.assertEqualMessage(ClimbNav.windowAt(rc, 5300, -1), -1, "at the top: back to the route");
     Test.assertEqualMessage(ClimbNav.windowAt(rc, 4000, 0), -1, "dismissed climb");
     Test.assertEqualMessage(ClimbNav.windowAt(rc, 12600, -1), 1, "second approach");
     return true;
@@ -50,7 +50,9 @@ function testClimbNavManual(logger as Test.Logger) as Boolean {
     n.go(ClimbNav.CLIMB);
     Test.assertEqualMessage(n.resolve(rc, 4000, false, false), ClimbNav.CLIMB, "the right tab on a climb: its screen");
     Test.assertEqualMessage(n.index, 0, "the climb ridden");
-    Test.assertEqualMessage(n.resolve(rc, 8000, false, false), ClimbNav.CLIMB, "by hand: no auto-return");
+    Test.assertEqualMessage(n.resolve(rc, 8000, false, false), ClimbNav.ROUTE, "over its top: the route again");
+    n.go(ClimbNav.CLIMB);
+    Test.assertEqualMessage(n.resolve(rc, 8000, false, false), ClimbNav.CLIMB, "opened between climbs: stays");
     Test.assertEqualMessage(n.index, 1, "between climbs: the next one");
     Test.assertEqualMessage(n.tabIndex, 1, "the tab says #2 between climbs");
     Test.assertEqualMessage(n.resolve(rc, 17000, false, true), ClimbNav.CLIMB, "also off route; all behind: the last");
@@ -109,5 +111,46 @@ function testClimbNavPaging(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(ClimbNav.gradeIdx(15.0), 4, "15 %: red");
     Test.assertEqualMessage(ClimbNav.gradeIdx(18.0), 5, "pink");
     Test.assertEqualMessage(ClimbNav.gradeIdx(25.0), 5, "25 %: pink");
+    return true;
+}
+
+// The top ends the live screen, opened by itself or by hand; GPS noise there does not bring it back.
+(:test)
+function testClimbNavTop(logger as Test.Logger) as Boolean {
+    var rc = RouteClimbs.parse(GOLDEN_CLIMBS) as RouteClimbs;
+    var n = new ClimbNav();
+    Test.assertEqualMessage(n.resolve(rc, 5290, false, false), ClimbNav.CLIMB, "near the top");
+    Test.assertEqualMessage(n.resolve(rc, 5300, false, false), ClimbNav.ROUTE, "the top");
+    Test.assertEqualMessage(n.resolve(rc, 5270, false, false), ClimbNav.ROUTE, "a few metres back: stays done");
+    Test.assertMessage(n.isDone(rc, 0) && !n.isLive(rc, 0), "done");
+    Test.assertEqualMessage(n.resolve(rc, 5200, false, false), ClimbNav.CLIMB, "really turned back: live again");
+    n.go(ClimbNav.ROUTE);
+    n.resolve(rc, 5200, false, false);
+    n.go(ClimbNav.CLIMB);
+    Test.assertEqualMessage(n.resolve(rc, 5250, false, false), ClimbNav.CLIMB, "opened by hand while riding it");
+    Test.assertEqualMessage(n.resolve(rc, 5310, false, false), ClimbNav.ROUTE, "closed at the top too");
+    Test.assertEqualMessage(n.resolve(rc, 5250, false, false), ClimbNav.ROUTE, "and not reopened by noise");
+    n.pick(0);
+    Test.assertEqualMessage(n.resolve(rc, 5400, false, false), ClimbNav.CLIMB, "a done climb can be looked at");
+    Test.assertEqualMessage(n.resolve(rc, 6000, false, false), ClimbNav.CLIMB, "and stays");
+    Test.assertMessage(n.isDone(rc, 0) && !n.isDone(rc, 1) && !n.isLive(rc, 1), "one done, one ahead");
+    n.go(ClimbNav.ROUTE);
+    Test.assertEqualMessage(n.resolve(rc, 12500, false, false), ClimbNav.CLIMB, "the next approach opens as usual");
+    Test.assertEqualMessage(n.index, 1, "climb 1");
+    return true;
+}
+
+// The table of design-principles 20b.
+(:test)
+function testClimbColour(logger as Test.Logger) as Boolean {
+    var gain = [114, 120, 80, 180, 374, 666, 800, 1120] as Array<Number>;
+    var avg = [19.0, 11.0, 3.0, 6.0, 6.0, 7.4, 4.0, 8.1] as Array<Float>;
+    var col = [5, 3, 1, 2, 3, 4, 4, 5] as Array<Number>;   // pink, orange, lime, yellow, orange, red, red, pink
+    for (var i = 0; i < gain.size(); i++) {
+        Test.assertEqualMessage(ClimbNav.climbIdx(gain[i], avg[i]), col[i], "row " + i);
+    }
+    Test.assertEqualMessage(ClimbNav.climbIdx(80, 1.9), 0, "8000 is not above 8000");
+    Test.assertEqualMessage(ClimbNav.climbIdx(81, 1.9), 1, "above it");
+    Test.assertEqualMessage(ClimbNav.climbIdx(801, 1.9), 5, "above 80000");
     return true;
 }

@@ -12,7 +12,7 @@ import Toybox.System;
 // "rain" | "rain-light" | "rain-dry" | "rain-garmin" (Garmin's fallback: first 15 h unknown, 12 h known, no mm): the ride of route:0.47
 // with that rain data at fixed hours of today and tomorrow; "-open" at the end starts with the RAIN screen. Every other
 // scenario has the "rain-light" data.
-// "minmax-big": the ride of route:0.47 with the highest / lowest point 4808 / 1035 m and a time left of about 12 h 45 m.
+// "minmax-big": the climbs list with the highest / lowest point 4808 / 1035 m (its widest text).
 // "loading": course selected, the Edge is not ready (0 m to go, off 0, name "--") -> the checklist ("Edge is loading the course").
 // "toroute": rider 1.1 km from the course start, route matched provisionally by name -> "1.1 km to route".
 // "steps-phone" | "steps-code" | "steps-done" | "steps-upload" | "steps-error" | "steps-gps" | "steps-course" | "steps-away" | "steps-upload-new" (paired, the server has answered: "Elevation: tap for QR") | "steps-waiting-new" (the same after Done on the QR: "Elevation: waiting for GPX…") | "steps-match" (paired, Edge ready, server not asked yet: "Elevation: loading…"): one state of the checklist each (the view sets pairing and course details).
@@ -33,6 +33,7 @@ import Toybox.System;
 // "offstart" (a course is loaded and the rider is off it from the start: the Off route look must show on every screen).
 // "climbs-route" (matched route with climbs: the tab bar) | "climbs-on" | "climbs-top" (the top 1.5 km ahead: the GRADE strip ends with a flag) | "climbs-approach" | "climbs-list" | "climbs-list2" (second page) | "climbs-list3" (only three climbs) | "climbs-listnow" (the list while riding climb 5: outlined "now" row) |
 // "climbs-next" (the CLIMB tab between climbs: NEXT 4) | "climbs-later" (climb 8 picked in the list, not reached) |
+// "climbs-done" (climb 3 picked in the list, already climbed) |
 // "climbs-off" / "climbs-offroute" (off route: the list / the Route screen) | "climbs-flat" (a route without climbs: no tab bar) | "climbs-small" (riding the only climb, 80 m at 3 %). All at a place in the first half of the route (before the detour).
 // "slow" (the ride of route:0.47 at 14.2 km/h, below the 18.5 average: red note on Daylight) | "stopped" (0.3 km/h).
 // Every other scenario has a synthetic surface string covering all five categories (see surface()).
@@ -120,7 +121,7 @@ class DemoRide {
             var cw = scenario;
             scenario = "route";
             fixed = 0.3;
-            var between = cw.find("climbs-list") == 0 || cw.equals("climbs-next") || cw.equals("climbs-later");
+            var between = cw.find("climbs-list") == 0 || cw.equals("climbs-next") || cw.equals("climbs-later") || cw.equals("climbs-done");
             climbAt = cw.equals("climbs-top") ? 23000 : (((cw.equals("climbs-on") || cw.equals("climbs-small") || cw.equals("climbs-listnow")) ? 21200 : (cw.equals("climbs-approach") ? 18700 : (between ? 12000 : 14000))));
             if (cw.find("climbs-off") == 0) {   // off route: "climbs-off" shows the list, "climbs-offroute" the Route screen
                 scenario = "off";
@@ -129,9 +130,10 @@ class DemoRide {
         } else if (scenario.equals("surface-off")) {
             scenario = "off";
         } else if (scenario.equals("minmax-big")) {
-            bigMinMax = true;
+            bigMinMax = true;   // the climbs list of "climbs-list": between UP and DOWN is the narrowest place
             scenario = "route";
-            fixed = 0.47;
+            fixed = 0.3;
+            climbAt = 12000;
         } else if (scenario.equals("batt")) {
             battMode = (parts.size() > 1) ? parts[1] : "ok";
             scenario = battMode.equals("noroute") ? "noroute" : "route";
@@ -140,6 +142,11 @@ class DemoRide {
                 hide += "nobattery";
                 battMode = "ok";
             }
+        } else if (scenario.equals("rain-route")) {   // the place of "climbs-route" with rain ahead on the route
+            rainMode = scenario;
+            scenario = "route";
+            fixed = 0.3;
+            climbAt = 14000;
         } else if (scenario.find("rain") == 0) {
             rainOpen = scenario.find("-open") != null;
             rainMode = rainOpen ? scenario.substring(0, scenario.length() - 5) as String : scenario;
@@ -238,6 +245,9 @@ class DemoRide {
         } else if (rainMode.equals("rain-light")) {
             hours = [9, 10, 14, 15, 16] as Array<Number>;
             mm = [2, 3, 3, 4, 2] as Array<Number>;
+        } else if (rainMode.equals("rain-route")) {
+            hours = [15, 16, 17] as Array<Number>;
+            mm = [10, 90, 40] as Array<Number>;
         } else if (garmin) {
             hours = [18, 19, 20, 21] as Array<Number>;
             mm = [10, 40, 90, 40] as Array<Number>;
@@ -286,7 +296,7 @@ class DemoRide {
         if (label.equals("climbs-flat")) {
             return "c1;50;";
         }
-        if (label.find("climbs-") != 0) {
+        if (label.find("climbs-") != 0 && !label.equals("rain-route") && !label.equals("minmax-big")) {
             return null;
         }
         if (label.equals("climbs-small")) {   // one climb just over the limit: 80 m in 2.7 km at 20 km
@@ -404,10 +414,12 @@ class DemoRide {
         m.wFrom = none ? null : windFrom;
         m.wHead = windMode.equals("wind-nohead") ? null : 0;
         m.windRefresh();
+        if (label.equals("rain-route")) {   // a slow average, stops included: an hour is short enough for three levels
+            m.elapsedMs = (m.done / 1.93 * 1000).toNumber();
+        }
         if (bigMinMax) {
             m.routeHi = 4808;
             m.routeLo = 1035;
-            m.remaining = 211000.0;
         }
         if (isScenario("wide")) {
             m.approx = (wideV == 1);

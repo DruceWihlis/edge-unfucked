@@ -23,15 +23,13 @@ class EpField extends WatchUi.DataField {
     private var _windSrc as String = "";
     private var _tick as Number = 0;
     protected var _rainOpen as Boolean = false;                  // the RAIN screen shows instead of the field's own
-    private var _fBigRain as Graphics.FontType or Null = null;   // its headline, loaded only while it shows
-    private var _full as Boolean = false;                        // full-size field: the status row can be tapped
+    private var _fullSize as Boolean = false;                    // full-size field: it can be tapped
     (:nodemo) private var _rain as RainClient or Null = null;
     private const X_SPEED = 0;    // status row positions (rowX)
     private const X_ARROW = 1;
     private const X_RANGE = 2;
     private const X_TEMP = 3;
     private const X_LEFT = 4;
-    private const BLOCK_GAP = 17;  // wind -> rain corner
     private const ROW_GAP = 16;   // least distance between the clock and the row
     private var _placeIsFallback as Boolean = false;  // sun place comes from Storage, a real fix is still awaited
 
@@ -177,7 +175,7 @@ class EpField extends WatchUi.DataField {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var small = demoSmall() || w < 470 || h < 790;
-        _full = !small;
+        _fullSize = !small;
         dc.setColor(Gfx.FG, Gfx.BG);
         dc.clear();
         if (demoSmall()) {
@@ -219,9 +217,14 @@ class EpField extends WatchUi.DataField {
         return true;
     }
 
+    // Are taps on the field's own content ours at all (full size, no overlay)?
+    protected function canTap() as Boolean {
+        return _fullSize && !overlayShown();
+    }
+
     // Is (x, y) our tap zone for the RAIN screen: BACK while it is open, else the status row.
     protected function rainZone(x as Number, y as Number) as Boolean {
-        if (!_full || overlayShown()) {
+        if (!canTap()) {
             return false;
         }
         return _rainOpen ? RouteLayout.surfBackHit(x, y) : RainLayout.statusHit(x, y);
@@ -237,7 +240,6 @@ class EpField extends WatchUi.DataField {
 
     private function closeRain() as Void {
         _rainOpen = false;
-        _fBigRain = null;   // the graphics pool entry is freed
     }
 
     // Tap at (x, y). true = handled; everything else stays with Garmin (rule 32). Route overrides it.
@@ -251,12 +253,7 @@ class EpField extends WatchUi.DataField {
     }
 
     private function drawRain(dc as Dc) as Void {
-        var f = _fBigRain;
-        if (f == null) {
-            f = WatchUi.loadResource(Rez.Fonts.b40r) as Graphics.FontType;
-            _fBigRain = f;
-        }
-        RainScreen.draw(dc, _m.rain, _m.nowHours, _fLbl, _fSub, _fRange, f);
+        RainScreen.draw(dc, _m.rain, _m.nowHours, _fLbl, _fSub, _fRange);
     }
 
     (:nodemo)
@@ -289,7 +286,7 @@ class EpField extends WatchUi.DataField {
     }
 
     // Bottom status row: clock left (white = now); right, built right to left from SAFE_R as in the mockup:
-    // icon + temperature now (white) / low-high (grey) / wind arrow + km/h (white) / today's rain, 24 small bars.
+    // icon + temperature now (white) / low-high (grey) / wind arrow + km/h (white).
     // Too close to the clock: low and high become a small column (high above low). Nothing is ever dropped.
     private function drawStatus(dc as Dc) as Void {
         var y = Gfx.CLOCK_BASE;
@@ -302,10 +299,6 @@ class EpField extends WatchUi.DataField {
             px = rowX(dc, stack);
         }
         var f = _fClock;
-        var r = _m.rain;
-        if (r != null && Rain.hasToday(r)) {
-            RainScreen.corner(dc, r, _m.nowHours);
-        }
         var w = _m.wWind;
         if (w != null) {
             Gfx.text(dc, px[X_SPEED], y, f, windText(w), Gfx.FG, Graphics.TEXT_JUSTIFY_RIGHT);
@@ -334,9 +327,6 @@ class EpField extends WatchUi.DataField {
     private function rowX(dc as Dc, stack as Boolean) as Array<Number> {
         var x = Gfx.SAFE_R;
         var px = [0, 0, 0, 0, 0] as Array<Number>;
-        if (Rain.hasToday(_m.rain)) {
-            x -= RainLayout.CORNER_W + BLOCK_GAP;
-        }
         var w = _m.wWind;
         if (w != null) {
             px[X_SPEED] = x;

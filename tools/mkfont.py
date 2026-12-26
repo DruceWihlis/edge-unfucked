@@ -30,7 +30,6 @@ FONTS = [
     ("n60", COND, 60, "".join(sorted(set("PunchyThresholdTempoRecoveryEnduranceride —"))), 0),
     ("n52", COND, 52, "Z" + NUM, 0),   # Heart zone code + Daylight avg / max
     ("t60", COND, 60, NUM, -1),
-    ("t52", COND, 52, NUM, 0),
     ("n32", COND, 32, NUM, 0),
     ("n36", COND, 36, "0123456789hm—: °%–·-.", 0),   # "." for the climbs list
     ("n28", COND, 28, NUM + "–°", 0),   # status row: today's low-high (minus = "-" as formatted by the code)
@@ -43,7 +42,6 @@ FONTS = [
     ("q84", COND, 84, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 3),   # setup screen: pairing code (letters + digits)
     ("b32", BARL, 32, "".join(sorted(set("Scan and add your GPX Enter this code on the site"))), 0),   # setup screen: the title
     ("b40", BARL, 40, "SkipDone", 1),                                   # setup screen: the Skip and Done buttons
-    ("b40r", BARL, 40, "0123456789~<> " + "".join(sorted(set("lightheavyrainnowtodrynoforecast"))), 0),   # RAIN screen: the headline
 ]
 
 

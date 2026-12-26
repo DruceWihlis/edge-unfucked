@@ -200,12 +200,12 @@ class Surface {
         return [a * w / len, b * w / len] as Array<Number>;
     }
 
-    // Run i clipped to the window [pos, pos + WINDOW]: [from, to] in m from pos, null when outside.
-    function clipped(i as Number, pos as Number) as Array<Number> or Null {
+    // Run i clipped to the window [pos, pos + win]: [from, to] in m from pos, null when outside.
+    function clipped(i as Number, pos as Number, win as Number) as Array<Number> or Null {
         var a = startM(i);
         var b = endM[i];
         a = (a < pos) ? pos : a;
-        b = (b > pos + WINDOW) ? pos + WINDOW : b;
+        b = (b > pos + win) ? pos + win : b;
         if (b <= a) {
             return null;
         }

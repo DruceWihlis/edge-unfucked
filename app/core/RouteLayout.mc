@@ -24,37 +24,57 @@ class RouteLayout {
     // Daylight screen: block heights (first ink row .. row after the last).
     static const DAY_SPEED_H = 133;
     static const DAY_RIDE_H = 137;
-    static const DAY_SUN_H = 127;
+    static const DAY_SUN_H = 60;    // label cap top .. end of the ticks under it
+    static const DAY_RAIN_H = 60;   // the same skeleton
     static const DAY_BAT_H = 46;
     static const DAY_BAT_ROW = 60;   // from one battery row to the next (Edge, phone): two rows = one block
     static const FLAG_UP = 4;   // the flag of EST. FINISH reaches this far above the label cap top
 
-    // Daylight screen (rule 26a: N blocks, N+1 equal gaps from the screen top to the status row): the first ink rows of [speed, riding time, daylight, battery], -1 for a switched-off block; the order is
-    // fixed and the blocks that are on share the space. The riding block always keeps the room of the EST. FINISH flag,
-    // course or not, so the layout never depends on the ride state. phone = the PHONE row exists (the phone is in use,
-    // PhoneLink: never switches with a running timer): the battery block is two rows high. null = daylight is the only block: it takes the whole screen.
-    static function daylightTops(speed as Boolean, ride as Boolean, bat as Boolean, phone as Boolean) as Array<Number> or Null {
+    // Daylight screen (rule 26a: N blocks, N+1 equal gaps from the screen top to the status row): the first ink rows of
+    // [speed, riding time, daylight, rain, battery], -1 for a block that is not there; the order is fixed. The riding block
+    // always keeps the room of the EST. FINISH flag, course or not, so the layout never depends on the ride state. phone =
+    // the PHONE row exists (PhoneLink: never switches with a running timer): the battery block is two rows high. rain = there
+    // has been rain data for today. null = speed, riding time and battery are all off: DaylightFull takes the screen.
+    // When the equal top gap would reach into the Off route label, the first block starts at FIELD_TOP and the rest is shared.
+    static function daylightTops(speed as Boolean, ride as Boolean, bat as Boolean, phone as Boolean, rain as Boolean) as Array<Number> or Null {
         if (!speed && !ride && !bat) {
             return null;
         }
-        var on = [speed, ride, true, bat] as Array<Boolean>;
-        var all = [DAY_SPEED_H, DAY_RIDE_H, DAY_SUN_H, phone ? DAY_BAT_H + DAY_BAT_ROW : DAY_BAT_H] as Array<Number>;   // always with room for the flag: nothing moves
+        var on = [speed, ride, true, rain, bat] as Array<Boolean>;
+        var all = [DAY_SPEED_H, DAY_RIDE_H, DAY_SUN_H, DAY_RAIN_H, phone ? DAY_BAT_H + DAY_BAT_ROW : DAY_BAT_H] as Array<Number>;
         var h = [] as Array<Number>;
-        for (var i = 0; i < 4; i++) {
+        for (var i = 0; i < on.size(); i++) {
             if (on[i]) {
                 h.add(all[i]);
             }
         }
         var t = spreadAround(0, STATUS_TOP, h);
-        var res = [-1, -1, -1, -1] as Array<Number>;
+        if (t[0] < FIELD_TOP) {
+            t = spread(FIELD_TOP, STATUS_TOP, h);
+        }
+        var res = [-1, -1, -1, -1, -1] as Array<Number>;
         var k = 0;
-        for (var i = 0; i < 4; i++) {
+        for (var i = 0; i < on.size(); i++) {
             if (on[i]) {
                 res[i] = t[k];
                 k++;
             }
         }
         return res;
+    }
+
+    // Tap on the DAYLIGHT or RAIN block of Daylight, top = its first ink row: the whole width, 18 px around it.
+    static function dayBlockHit(x as Number, y as Number, top as Number) as Boolean {
+        return x >= 0 && x < 480 && y >= top - 18 && y < top + DAY_SUN_H + 18;
+    }
+
+    static const ARC_H = 198;          // top of the day arc .. its centre
+    static const ARC_LINE = 48;        // arc centre -> baseline of the sun line right under it
+    static const SUN_ROW_H = 58;       // the four sun times
+
+    // Arc screen of Daylight: tops of [arc with its line, four sun times]; back = with the BACK button under them.
+    static function arcTops(back as Boolean) as Array<Number> {
+        return spreadAround(0, back ? surfBack()[1] : STATUS_TOP, [ARC_H + ARC_LINE, SUN_ROW_H] as Array<Number>);
     }
 
     // Like spread, plus a gap above the first block: N blocks get N+1 equal gaps (screen top, between, above end).
@@ -149,6 +169,8 @@ class RouteLayout {
 
     static const HALVES_NOTE_H = 33;    // numeral baseline -> baseline of the note under it, as in TO GO
     static const GRADE_H = 62;          // GRADE: label cap (16) + 16 + the 30 px strip, like SURFACE
+    static const GRADE_SURF_Y = 70;     // GRADE label top -> the surface strip of the same 2 km, 8 px under the grades
+    static const GRADE_SURF_H = 132;    // GRADE with that strip and the names under it
 
     // Tops of a climbs screen: the header, then blocks with equal gaps, the first one (the graphic) in the shared box.
     static function underHeader(h as Array<Number>) as Array<Number> {
@@ -157,9 +179,9 @@ class RouteLayout {
         return tops;
     }
 
-    // Tops [header, climb profile (+ surface band) + grey line, TO TOP / GAIN LEFT, GRADE].
+    // Tops [header, climb profile (+ surface band) + grey line, TO TOP / GAIN LEFT, GRADE (+ surface strip)].
     static function climbTops(capH as Number, surf as Boolean) as Array<Number> {
-        return underHeader([firstH(surf), halvesH(capH) + HALVES_NOTE_H, GRADE_H] as Array<Number>);
+        return underHeader([firstH(surf), halvesH(capH) + HALVES_NOTE_H, surf ? GRADE_SURF_H : GRADE_H] as Array<Number>);
     }
 
     // Tops [header, climb profile (+ surface band) + grey line, LENGTH / GAIN] of a climb not being ridden (no GRADE strip: its grades are in
@@ -178,12 +200,15 @@ class RouteLayout {
         return PROFILE_H + (surf ? BAND_GAP + BAND_H : 0);
     }
 
-    // Tops [header, strip (+ surface band), table, pager]; the pager only when there is more than one page (4 entries then, else 3). With a pager
-    // the table is always laid out as a full page.
-    static function listTops(rows as Number, pager as Boolean, surf as Boolean) as Array<Number> {
+    // Tops [header, strip (+ surface band), table, pager or highest / lowest line]; the pager only when there is more than
+    // one page (4 entries then, else 3). With a pager the table is always laid out as a full page and the line stands in
+    // the pager, otherwise it is a block of its own (line = there is one).
+    static function listTops(rows as Number, pager as Boolean, surf as Boolean, line as Boolean) as Array<Number> {
         var h = [stripH(surf), tableH(pager ? ROWS_PAGE : rows)] as Array<Number>;
         if (pager) {
             h.add(PAGER_H);
+        } else if (line) {
+            h.add(LINE_H);
         }
         return underHeader(h);
     }

@@ -61,7 +61,7 @@ Build one with `make demo-<screen> DEMO=<scenario>`; screenshots and the full li
 | Three climbs | The list keeps its row spacing, no UP / DOWN | route | `climbs-list3` |
 | More than four climbs | UP / DOWN under the list | route | `climbs-list2` |
 | Near the top | The GRADE strip ends with a flag | route | `climbs-top` |
-| High mountains (4808 m) | Big numbers fit, nothing overlaps | route | `minmax-big` |
+| High mountains (4808 m) | The highest / lowest point fits between UP and DOWN | route | `minmax-big` |
 | On the way to the start | "1.1 km to route" | route | `toroute` |
 | Off route from the start | Brown, OFF ROUTE | all | `offstart` |
 | Course without an uploaded GPX | "Tap to add elevation & surface", the rest works | route | `noprofile` |

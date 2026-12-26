@@ -7,14 +7,12 @@ import Toybox.Time;
 import Toybox.WatchUi;
 
 // Screen 3 "Edge Unfucked: Daylight": speed (bar with avg / max marks), riding time | estimated finish, the day strip
-// 00:00-24:00 (now, battery-empty and finish cursors) with the four sun times, battery bar. Speed, riding time and battery can
+// 00:00-24:00 (now, battery-empty and finish cursors), today's rain on the same scale, battery bar. Speed, riding time and battery can
 // be switched off in the settings: the other blocks keep their look and share the space with equal black gaps (rule 11a).
-// DAYLIGHT is always there; left alone it takes the whole screen (DaylightFull).
+// DAYLIGHT is always there; left alone it takes the whole screen (DaylightFull), which a tap on DAYLIGHT also opens.
 class DaylightView extends EpField {
     private var _fTime as Graphics.FontType = Graphics.FONT_XTINY;  // Barlow Condensed Bold t60 (digits; speed, riding time, finish)
     private var _fTime2 as Graphics.FontType or Null = null;        // 52, loaded only when timer and finish would touch
-    private var _fSun as Graphics.FontType = Graphics.FONT_XTINY;   // 40 (sun times)
-    private var _fLbl17 as Graphics.FontType = Graphics.FONT_XTINY; // Barlow Bold 17 (sun-time labels)
     private var _bat as Battery = new Battery();
     private var _showSpeed as Boolean = true;    // setting "Show speed"
     private var _showRide as Boolean = true;     // setting "Show riding time"
@@ -25,7 +23,12 @@ class DaylightView extends EpField {
     private var _link as PhoneLink = new PhoneLink();    // when to ask it, and whether its row exists
     (:nodemo) private var _client as PhoneClient or Null = null;
     private var _ticks as DayTicks = new DayTicks();   // the day strip's ticks (remembers which ones are split)
-    private var _blockFonts as Boolean = false;  // _fTime, _fSun, _fLbl17 are loaded
+    private var _rainTicks as DayTicks = new DayTicks();   // now / finish on the rain bar
+    private var _rainSeen as Boolean = false;    // there has been rain data for today: the RAIN block stays
+    private var _arcOpen as Boolean = false;     // the arc screen, opened with a tap on DAYLIGHT
+    private var _dayTop as Number = -1;          // tops of the DAYLIGHT / RAIN blocks as drawn last, -1 = not on the screen
+    private var _rainTop as Number = -1;
+    private var _blockFonts as Boolean = false;  // _fTime is loaded
     private var _full as DaylightFull or Null = null;   // the full-screen layout with its fonts, only while it shows
 
     function initialize() {
@@ -203,8 +206,6 @@ class DaylightView extends EpField {
         _full = null;
         if (!_blockFonts) {
             _fTime = WatchUi.loadResource(Rez.Fonts.t60) as Graphics.FontType;
-            _fSun = WatchUi.loadResource(Rez.Fonts.n40) as Graphics.FontType;
-            _fLbl17 = WatchUi.loadResource(Rez.Fonts.l17) as Graphics.FontType;
             _blockFonts = true;
         }
     }
@@ -213,8 +214,6 @@ class DaylightView extends EpField {
         if (_blockFonts) {
             _fTime = Graphics.FONT_XTINY;
             _fTime2 = null;
-            _fSun = Graphics.FONT_XTINY;
-            _fLbl17 = Graphics.FONT_XTINY;
             _blockFonts = false;
         }
         var full = _full;
@@ -234,11 +233,38 @@ class DaylightView extends EpField {
         return (e != null) ? Fmt.hm(e) : "--";
     }
 
+    // The DAYLIGHT block opens the arc screen (BACK closes it), the RAIN block the RAIN screen; the status row is EpField's.
+    function onTapAt(x as Number, y as Number) as Boolean {
+        if (rainZone(x, y)) {
+            return EpField.onTapAt(x, y);
+        }
+        if (_rainOpen || !canTap()) {
+            return false;
+        }
+        if (_arcOpen) {
+            if (!RouteLayout.surfBackHit(x, y)) {
+                return false;
+            }
+            _arcOpen = false;
+        } else if (_dayTop >= 0 && RouteLayout.dayBlockHit(x, y, _dayTop)) {
+            _arcOpen = true;
+        } else if (_rainTop >= 0 && RouteLayout.dayBlockHit(x, y, _rainTop)) {
+            toggleRain();
+        } else {
+            return false;
+        }
+        WatchUi.requestUpdate();
+        return true;
+    }
+
     protected function drawScreen(dc as Dc) as Void {
         var eta = _m.finishEta();
-        var t = RouteLayout.daylightTops(_showSpeed, _showRide, _showBat, phoneRow());
-        if (t == null) {   // DAYLIGHT alone
-            useFullScreen().draw(dc, _m, eta, _fLbl);
+        _rainSeen = _rainSeen || Rain.hasToday(_m.rain);
+        var t = RouteLayout.daylightTops(_showSpeed, _showRide, _showBat, phoneRow(), _rainSeen);
+        _dayTop = -1;
+        _rainTop = -1;
+        if (t == null || _arcOpen) {   // all other blocks off (no BACK), or opened by a tap
+            useFullScreen().draw(dc, _m, eta, _fLbl, _fSub, t != null);
             return;
         }
         useBlockFonts();
@@ -249,13 +275,18 @@ class DaylightView extends EpField {
             drawTime(dc, t[1], eta);
         }
         drawStrip(dc, t[2], eta);
+        _dayTop = t[2];
+        if (_rainSeen) {
+            drawRainBar(dc, t[3]);
+            _rainTop = t[3];
+        }
         if (_showBat) {
             var known = _bat.samples() > 0;   // never a made-up 0 %
             if (phoneRow()) {   // one block of two identical rows, the Edge always on top
-                drawBattery(dc, t[3], _bat, "EDGE", known, Gfx.HEADWIND, 0x5a1410);
-                drawPhone(dc, t[3] + RouteLayout.DAY_BAT_ROW, phoneState());
+                drawBattery(dc, t[4], _bat, "EDGE", known, Gfx.HEADWIND, 0x5a1410);
+                drawPhone(dc, t[4] + RouteLayout.DAY_BAT_ROW, phoneState());
             } else {
-                drawBattery(dc, t[3], _bat, "BATTERY", known, Gfx.HEADWIND, 0x5a1410);
+                drawBattery(dc, t[4], _bat, "BATTERY", known, Gfx.HEADWIND, 0x5a1410);
             }
         }
     }
@@ -396,7 +427,7 @@ class DaylightView extends EpField {
     }
 
     // ---- 3. DAYLIGHT: the day strip 00:00-24:00 with the now cursor (white), the battery-empty cursor (red) and the finish cursor
-    // (cyan), the finish's sun line (cyan) right of the label, and the four sun times in one row under it. top = first ink row.
+    // (cyan), the finish's sun line (cyan) right of the label. top = first ink row.
     private function drawStrip(dc as Dc, top as Number, eta as Float or Null) as Void {
         Gfx.text(dc, 24, top + 16, _fLbl, "DAYLIGHT", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
         if (eta != null && _m.hasCourse && _m.sun.valid) {   // only looks ahead: time left before sunset / sunrise
@@ -424,32 +455,36 @@ class DaylightView extends EpField {
         }
         _ticks.place([hx(_m.nowHours), _showBat ? emptyX(_bat) : -1, (phoneRow() && phoneState() == PhoneLink.FRESH) ? emptyX(_phone) : -1,
                       (eta != null) ? hx(Fmt.dayHour(eta)) : -1] as Array<Number>, Gfx.SAFE_R);
-        drawTicks(dc, by - 8);
+        drawTicks(dc, _ticks, by - 8);
+    }
 
-        // four columns in time order: colour chip, label, time; past ones grey. Column widths are fixed (label or "00:00"),
-        // the free width is shared equally between the columns, so nothing jumps and nothing leaves x 24..456.
-        var ev = [sun.dawn, sun.rise, sun.set, sun.dusk] as Array<Float>;
-        var names = ["FIRST LIGHT", "SUNRISE", "SUNSET", "LAST LIGHT"] as Array<String>;
-        var chip = [Gfx.TWILIGHT, Gfx.GOLDEN, Gfx.GOLDEN, Gfx.TWILIGHT] as Array<Number>;
-        var tw = Gfx.textW(dc, "00:00", _fSun);
-        var w = new [4] as Array<Number>;
-        var sum = 0;
-        for (var i = 0; i < 4; i++) {
-            var lw = Gfx.textW(dc, names[i], _fLbl17);
-            w[i] = 14 + ((lw > tw) ? lw : tw);
-            sum += w[i];
+    // ---- 4. RAIN: today 00:00-24:00 on a bar of the size of the day strip: wet hours in their level colour, hours without
+    // data hatched, the same now and finish ticks at the same x. top = first ink row.
+    private function drawRainBar(dc as Dc, top as Number) as Void {
+        var d = _m.rain;
+        Gfx.text(dc, 24, top + 16, _fLbl, "RAIN", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+        var note = Rain.todayFact(d, _m.nowHours, true);
+        Gfx.text(dc, 456, top + 16, _fSub, note[0], note[1] ? Gfx.DIST : Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        var by = top + 36;
+        dc.setColor(0x2a2a2a, Gfx.BG);
+        dc.fillRectangle(24, by, 432, 16);
+        var from = 0;   // first hour of the run without data, 24 h of 18 px
+        for (var h = 0; h <= 24; h++) {
+            var v = (h == 24) ? 0 : ((d != null) ? d.mm[h] : Rain.NONE);
+            if (v == Rain.NONE) {
+                continue;
+            }
+            if (h > from) {
+                RainScreen.hatch(dc, 24 + from * 18, by, (h - from) * 18, 16, null);
+            }
+            from = h + 1;
+            if (Rain.wet(v)) {
+                dc.setColor(Gfx.RAIN[Rain.level(v)], Gfx.BG);
+                dc.fillRectangle(24 + h * 18, by, 18, 16);
+            }
         }
-        var x = 24;
-        var y = t + 42;   // the four times right under the strip
-        for (var i = 0; i < 4; i++) {
-            var past = sun.valid && ev[i] < _m.nowHours;
-            dc.setColor(chip[i], Gfx.BG);
-            dc.fillRoundedRectangle(x, y, 6, 58, 3);
-            Gfx.text(dc, x + 14, y + 17, _fLbl17, names[i], past ? Gfx.SUBTLE : Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-            Gfx.text(dc, x + 14, y + 56, _fSun, sun.valid ? Fmt.hm(ev[i]) : "--", past ? Gfx.SUBTLE : Gfx.FG,
-                     Graphics.TEXT_JUSTIFY_LEFT);
-            x += w[i] + (432 - sum) / 3;
-        }
+        _rainTicks.place([_ticks.x[DayTicks.NOW], -1, -1, _ticks.x[DayTicks.FINISH]] as Array<Number>, Gfx.SAFE_R);
+        drawTicks(dc, _rainTicks, by - 8);
     }
 
     // Where on the strip a battery runs out, -1 = it lasts to the finish (or nobody knows).
@@ -458,25 +493,25 @@ class DaylightView extends EpField {
         return (b.state == Battery.EMPTY && e != null) ? hx(Fmt.dayHour(_m.nowHours + e)) : -1;
     }
 
-    // The ticks of the day strip (rule 26b), y = top. All black outlines first (2 px, as the marks of the speed bar), so close ticks
+    // The ticks of the day strip and the rain bar (rule 26b), y = top. All black outlines first (2 px, as the marks of the speed bar), so close ticks
     // share one gap and none covers another. Full 32 px; halves 15 px with the 2 px gap between them.
-    private function drawTicks(dc as Dc, y as Number) as Void {
+    private function drawTicks(dc as Dc, ticks as DayTicks, y as Number) as Void {
         var top = [0, 0, 17] as Array<Number>;   // by DayTicks.FULL / UPPER / LOWER
         var h = [32, 15, 15] as Array<Number>;
         var col = [Gfx.FG, Gfx.HEADWIND, Gfx.GRADE[5], Gfx.DIST] as Array<Number>;   // now, Edge empty, phone empty, finish
         dc.setColor(Gfx.BG, Gfx.BG);
         for (var i = 0; i < 4; i++) {
-            if (_ticks.x[i] >= 0) {
-                var p = _ticks.part[i];
+            if (ticks.x[i] >= 0) {
+                var p = ticks.part[i];
                 var over = (p == DayTicks.FULL) ? 0 : 2;
-                dc.fillRectangle(_ticks.x[i] - 4, y + top[p] - ((p == DayTicks.LOWER) ? 2 : 0), 8, h[p] + over);
+                dc.fillRectangle(ticks.x[i] - 4, y + top[p] - ((p == DayTicks.LOWER) ? 2 : 0), 8, h[p] + over);
             }
         }
         for (var i = 0; i < 4; i++) {
-            if (_ticks.x[i] >= 0) {
-                var p = _ticks.part[i];
+            if (ticks.x[i] >= 0) {
+                var p = ticks.part[i];
                 dc.setColor(col[i], Gfx.BG);
-                dc.fillRectangle(_ticks.x[i] - 2, y + top[p], 4, h[p]);
+                dc.fillRectangle(ticks.x[i] - 2, y + top[p], 4, h[p]);
             }
         }
     }
@@ -507,7 +542,7 @@ class DaylightView extends EpField {
         }
     }
 
-    // ---- 4. BATTERY: label with the level now, the forecast on the right, one bar (hatched = used on the way). t = first ink row.
+    // ---- 5. BATTERY: label with the level now, the forecast on the right, one bar (hatched = used on the way). t = first ink row.
     // known = false: no reading yet ("BATTERY --", empty bar). dead / deadBg = the colours of "dies before the finish", dead is also its tick.
     private function drawBattery(dc as Dc, t as Number, b as Battery, name as String, known as Boolean, dead as Number,
                                  deadBg as Number) as Void {

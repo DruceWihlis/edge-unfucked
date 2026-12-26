@@ -3,21 +3,23 @@ import Toybox.Lang;
 import Toybox.Math;
 import Toybox.WatchUi;
 
-// Daylight screen when DAYLIGHT is the only block: half-circle day arc 00:00-24:00 with now tick and finish tick, sun left,
-// chronological list of the four sun times (design-principles 26a); no ESTIMATED FINISH block, only the cyan tick. Holds its own big fonts,
-// so they are in memory only while this layout shows. The status row and the Off route look come from EpField.
+// The arc screen of Daylight (tap on DAYLIGHT, or DAYLIGHT as the only block): half-circle day arc 00:00-24:00 with now tick
+// and finish tick, sun left, the day's sun hours and the finish's sun line right under it, the four sun times in one row,
+// BACK when a tap opened it (design-principles 26a). Holds its own fonts, so they are in memory only while this layout
+// shows. The status row and the Off route look come from EpField.
 class DaylightFull {
     private const CX = 240;
-    private const DY = 4;          // whole layout: a tick at 12:00 stays at FIELD_TOP, clear of the Off route label
-    private const CY = 254;        // 250 + DY
+    private var _cy as Number = 0;  // centre of the arc (RouteLayout.arcTops)
     private const R = 186;
     private var _fBig as Graphics.FontType;   // Barlow Condensed Bold 120
-    private var _fRow as Graphics.FontType;   // 52
+    private var _fSun as Graphics.FontType;   // 40 (sun times)
+    private var _fLbl17 as Graphics.FontType; // Barlow Bold 17 (sun-time labels)
     private var _ticks as DayTicks = new DayTicks();
 
     function initialize() {
         _fBig = WatchUi.loadResource(Rez.Fonts.n120) as Graphics.FontType;
-        _fRow = WatchUi.loadResource(Rez.Fonts.t52) as Graphics.FontType;
+        _fSun = WatchUi.loadResource(Rez.Fonts.n40) as Graphics.FontType;
+        _fLbl17 = WatchUi.loadResource(Rez.Fonts.l17) as Graphics.FontType;
     }
 
     // Angle (radians) of clock time t on the half circle: 00:00 = left, 12:00 = top, 24:00 = right.
@@ -36,7 +38,7 @@ class DaylightFull {
     }
 
     private function py(t as Float, r as Number) as Number {
-        return CY - (r * Math.sin(ang(t))).toNumber();
+        return _cy - (r * Math.sin(ang(t))).toNumber();
     }
 
     private function arc(dc as Dc, a as Float, b as Float, color as Number) as Void {
@@ -47,7 +49,7 @@ class DaylightFull {
         var da = (180.0 * (1.0 - a / 24.0)).toNumber();
         var db = (180.0 * (1.0 - b / 24.0)).toNumber();
         if (da > db) {
-            dc.drawArc(CX, CY, R, Graphics.ARC_CLOCKWISE, da, db);
+            dc.drawArc(CX, _cy, R, Graphics.ARC_CLOCKWISE, da, db);
         }
     }
 
@@ -66,7 +68,10 @@ class DaylightFull {
         dc.setPenWidth(1);
     }
 
-    function draw(dc as Dc, m as RideModel, eta as Float or Null, fLbl as Graphics.FontType) as Void {
+    function draw(dc as Dc, m as RideModel, eta as Float or Null, fLbl as Graphics.FontType, fSub as Graphics.FontType,
+                  back as Boolean) as Void {
+        var tops = RouteLayout.arcTops(back);
+        _cy = tops[0] + RouteLayout.ARC_H;
         var sun = m.sun;
         var nowH = m.nowHours;
         var fc = Gfx.DIST;   // the finish is always cyan, also after sunset / midnight
@@ -108,32 +113,46 @@ class DaylightFull {
                 big = Fmt.dur(-left);
             }
         }
-        Gfx.text(dc, CX, CY - 120, fLbl, lbl, Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
-        Gfx.text(dc, CX, CY - 2, _fBig, big, Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, CX, _cy - 120, fLbl, lbl, Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+        Gfx.text(dc, CX, _cy - 2, _fBig, big, Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
 
-        // ---- four sun times in time order; past grey, next one highlighted
+        if (sun.valid) {
+            var base = _cy + RouteLayout.ARC_LINE;
+            Gfx.text(dc, 24, base, fSub, Fmt.durTxt(sun.set - sun.rise) + " of sun today", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
+            if (eta != null && m.hasCourse) {
+                Gfx.text(dc, 456, base, fSub, sun.beforeText(eta), Gfx.DIST, Graphics.TEXT_JUSTIFY_RIGHT);
+            }
+        }
+        sunRow(dc, m, tops[1]);
+        if (back) {
+            BackButton.draw(dc, fLbl);
+        }
+    }
+
+    // Four columns in time order: colour chip, label, time; past ones grey. Column widths are fixed (label or "00:00"), the
+    // free width is shared equally between the columns, so nothing jumps and nothing leaves x 24..456.
+    private function sunRow(dc as Dc, m as RideModel, y as Number) as Void {
+        var sun = m.sun;
         var ev = [sun.dawn, sun.rise, sun.set, sun.dusk] as Array<Float>;
         var names = ["FIRST LIGHT", "SUNRISE", "SUNSET", "LAST LIGHT"] as Array<String>;
         var chip = [Gfx.TWILIGHT, Gfx.GOLDEN, Gfx.GOLDEN, Gfx.TWILIGHT] as Array<Number>;
-        var next = -1;
-        if (sun.valid) {
-            for (var i = 3; i >= 0; i--) {
-                if (ev[i] >= nowH) {
-                    next = i;
-                }
-            }
-        }
+        var tw = Gfx.textW(dc, "00:00", _fSun);
+        var w = new [4] as Array<Number>;
+        var sum = 0;
         for (var i = 0; i < 4; i++) {
-            var top = 288 + DY + i * 55;
-            var tc = (sun.valid && ev[i] < nowH) ? Gfx.SUBTLE : Gfx.FG;
-            if (i == next) {
-                dc.setColor(0x222222, Gfx.BG);
-                dc.fillRoundedRectangle(10, top, 460, 52, 10);
-            }
+            var lw = Gfx.textW(dc, names[i], _fLbl17);
+            w[i] = 14 + ((lw > tw) ? lw : tw);
+            sum += w[i];
+        }
+        var x = 24;
+        for (var i = 0; i < 4; i++) {
+            var past = sun.valid && ev[i] < m.nowHours;
             dc.setColor(chip[i], Gfx.BG);
-            dc.fillRoundedRectangle(24, top + 8, 10, 36, 3);
-            Gfx.text(dc, 50, top + 36, fLbl, names[i], tc, Graphics.TEXT_JUSTIFY_LEFT);
-            Gfx.text(dc, 456, top + 40, _fRow, sun.valid ? Fmt.hm(ev[i]) : "--", tc, Graphics.TEXT_JUSTIFY_RIGHT);
+            dc.fillRoundedRectangle(x, y, 6, RouteLayout.SUN_ROW_H, 3);
+            Gfx.text(dc, x + 14, y + 17, _fLbl17, names[i], past ? Gfx.SUBTLE : Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
+            Gfx.text(dc, x + 14, y + 56, _fSun, sun.valid ? Fmt.hm(ev[i]) : "--", past ? Gfx.SUBTLE : Gfx.FG,
+                     Graphics.TEXT_JUSTIFY_LEFT);
+            x += w[i] + (432 - sum) / 3;
         }
     }
 }

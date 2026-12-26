@@ -17,7 +17,6 @@ module Gfx {
     const GOLDEN = 0xff8f1f;
     const DAY = 0xfff3b0;
     const PAST = 0x4a4a4a;
-    const MOON = 0xa8c4ff;
     const HEART = 0xff3355;
     const SUNNY = 0xffdd00;
     const RAIN = [0x1d86b0, 0x33ccff, 0xff2d95] as Array<Number>;   // light, rain, heavy (Rain.level)
@@ -41,8 +40,6 @@ module Gfx {
     const ICON_FLAG = 0;
     const ICON_MOUNTAIN = 1;
     const ICON_HEART = 2;
-    const ICON_SUN = 3;
-    const ICON_MOON = 4;
     const ICON_SIZE = 28;
     const ICON_GAP = 8;
 
@@ -197,15 +194,11 @@ module Gfx {
     }
 
     // Icons drawn from primitives in a 28x28 box at (x, y).
-    // Heart, sun and moon have their own colours; flag and mountain take `color`.
+    // The heart has its own colour; flag and mountain take `color`.
     function icon(dc as Dc, kind as Number, x as Number, y as Number, color as Number) as Void {
         var c = color;
         if (kind == ICON_HEART) {
             c = HEART;
-        } else if (kind == ICON_SUN) {
-            c = SUNNY;
-        } else if (kind == ICON_MOON) {
-            c = MOON;
         }
         dc.setColor(c, BG);
         dc.setPenWidth(3);
@@ -223,22 +216,6 @@ module Gfx {
             dc.fillCircle(p(x, 8.2), p(y, 9.3), 5);
             dc.fillCircle(p(x, 15.8), p(y, 9.3), 5);
             dc.fillPolygon([[p(x, 3.8), p(y, 11.0)], [p(x, 20.2), p(y, 11.0)], [p(x, 12.0), p(y, 21.0)]] as Array<Graphics.Point2D>);
-        } else if (kind == ICON_SUN) {
-            dc.fillCircle(p(x, 12.0), p(y, 12.0), 5);
-            dc.setPenWidth(3);
-            // 8 rays at radius 7.5..10 (x1.1667)
-            dc.drawLine(p(x, 12.0), p(y, 2.0), p(x, 12.0), p(y, 4.5));
-            dc.drawLine(p(x, 12.0), p(y, 19.5), p(x, 12.0), p(y, 22.0));
-            dc.drawLine(p(x, 2.0), p(y, 12.0), p(x, 4.5), p(y, 12.0));
-            dc.drawLine(p(x, 19.5), p(y, 12.0), p(x, 22.0), p(y, 12.0));
-            dc.drawLine(p(x, 4.9), p(y, 4.9), p(x, 6.7), p(y, 6.7));
-            dc.drawLine(p(x, 17.3), p(y, 17.3), p(x, 19.1), p(y, 19.1));
-            dc.drawLine(p(x, 4.9), p(y, 19.1), p(x, 6.7), p(y, 17.3));
-            dc.drawLine(p(x, 17.3), p(y, 6.7), p(x, 19.1), p(y, 4.9));
-        } else {
-            dc.fillCircle(p(x, 12.0), p(y, 12.5), 9);
-            dc.setColor(BG, BG);
-            dc.fillCircle(p(x, 17.0), p(y, 8.0), 8);
         }
         dc.setPenWidth(1);
     }

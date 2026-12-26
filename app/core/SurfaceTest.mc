@@ -42,14 +42,14 @@ function testSurfaceInvalid(logger as Test.Logger) as Boolean {
 (:test)
 function testSurfaceWindow(logger as Test.Logger) as Boolean {
     var s = Surface.parse("s1;A1200R300A1500", 30000) as Surface;   // 0..12 km A, 12..15 R, 15..30 A
-    var w = s.clipped(0, 10000) as Array<Number>;
+    var w = s.clipped(0, 10000, Surface.WINDOW) as Array<Number>;
     Test.assertEqualMessage(w[0], 0, "first run starts at the window start");
     Test.assertEqualMessage(w[1], 2000, "first run clipped to the rest");
-    w = s.clipped(2, 10000) as Array<Number>;
+    w = s.clipped(2, 10000, Surface.WINDOW) as Array<Number>;
     Test.assertEqualMessage(w[0], 5000, "third run");
     Test.assertEqualMessage(w[1], 20000, "clipped at 20 km");
-    Test.assertMessage(s.clipped(0, 13000) == null, "run behind the rider");
-    w = s.clipped(2, 20000) as Array<Number>;
+    Test.assertMessage(s.clipped(0, 13000, Surface.WINDOW) == null, "run behind the rider");
+    w = s.clipped(2, 20000, Surface.WINDOW) as Array<Number>;
     Test.assertEqualMessage(w[1], 10000, "window cut at the route end");
     Test.assertEqualMessage(s.leftIn(10000), 2000, "left");
     Test.assertEqualMessage(s.lengthOf(1), 3000, "length of a run");

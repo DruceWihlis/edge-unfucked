@@ -2,8 +2,10 @@ import Toybox.Lang;
 
 // Which screen of the Route field shows: ROUTE (the profile), CLIMB (one climb) or LIST (all climbs). Pure state + decisions,
 // no drawing (docs/spec-climbs.md). The tab bar (ClimbHeader) only calls go() / pick(); everything else stays when it changes.
-// Auto-switch: from APPROACH_M before a climb's start to AFTER_M after its top the CLIMB screen shows by itself, then ROUTE
-// comes back; go(ROUTE) inside that window dismisses it for that climb only. Never automatic off route / before the start.
+// Auto-switch: from APPROACH_M before a climb's start to its top the CLIMB screen shows by itself, then ROUTE comes back;
+// go(ROUTE) inside that window dismisses it for that climb only. Never automatic off route / before the start. Reaching the
+// top of a climb shown live also closes the screen that was opened by hand. The position is held: falling back up to
+// BACK_M (GPS noise at a top) changes nothing.
 // Opened by hand (go(CLIMB) / go(LIST)) the screen stays until ROUTE is chosen. CLIMB shows, in this order: the
 // climb picked in the list, the climb the rider is on (or 300 m from), the next climb, the last one. Memory only (not stored).
 class ClimbNav {
@@ -11,7 +13,7 @@ class ClimbNav {
     static const CLIMB = 1;
     static const LIST = 2;
     static const APPROACH_M = 300;
-    static const AFTER_M = 200;
+    static const BACK_M = 50;
     static const ROWS = 4;            // climbs per page of the list
 
     var want as Number = ROUTE;       // opened by hand: CLIMB / LIST, ROUTE = not opened
@@ -22,10 +24,35 @@ class ClimbNav {
     var tabIndex as Number = -1;      // climb named by the right tab (#k) (set by resolve)
     private var _mode as Number = ROUTE;
     private var _focus as Number = -1;
+    private var _held as Numeric = 0;     // the position, not following small steps back
+    private var _liveShown as Number = -1;   // the climb the CLIMB screen showed live last time
 
     // Grade colour index 0..5 for a grade in % (2 / 5 / 8 / 12 / 18: red = hard, pink = brutal; the one place for these thresholds).
     static function gradeIdx(g as Float) as Number {
         return (g < 2.0) ? 0 : ((g < 5.0) ? 1 : ((g < 8.0) ? 2 : ((g < 12.0) ? 3 : ((g < 18.0) ? 4 : 5))));
+    }
+
+    // Colour of a WHOLE climb: the harder of its average grade and its size (length x average grade = gain x 100, the
+    // score of ClimbPro and Strava), index into Gfx.GRADE: a long gentle climb is hard too (design-principles 20b).
+    static function climbIdx(gain as Number, avg as Float) as Number {
+        var s = gain * 100;
+        var size = (s > 80000) ? 5 : ((s > 64000) ? 4 : ((s > 32000) ? 3 : ((s > 16000) ? 2 : ((s > 8000) ? 1 : 0))));
+        var g = gradeIdx(avg);
+        return (g > size) ? g : size;
+    }
+
+    // Is climb i ridden at pos (in its approach or on it, the top not reached)?
+    static function live(rc as RouteClimbs, i as Number, pos as Numeric) as Boolean {
+        return pos >= rc.start(i) - APPROACH_M && pos < rc.start(i) + rc.len(i);
+    }
+
+    // The same, and "top reached", at the held position of the last resolve().
+    function isLive(rc as RouteClimbs, i as Number) as Boolean {
+        return live(rc, i, _held);
+    }
+
+    function isDone(rc as RouteClimbs, i as Number) as Boolean {
+        return _held >= rc.start(i) + rc.len(i);
     }
 
     // The climb whose window contains pos (the climb the rider is on first, then the first window), never `skip`; -1 = none.
@@ -35,7 +62,7 @@ class ClimbNav {
             return a;
         }
         for (var i = 0; i < rc.count(); i++) {
-            if (i != skip && pos >= rc.start(i) - APPROACH_M && pos < rc.start(i) + rc.len(i) + AFTER_M) {
+            if (i != skip && live(rc, i, pos)) {
                 return i;
             }
         }
@@ -76,9 +103,18 @@ class ClimbNav {
         index = -1;
         tabIndex = -1;
         _focus = -1;
+        if (pos > _held || pos < _held - BACK_M) {
+            _held = pos;
+        }
+        var shown = _liveShown;
+        _liveShown = -1;
         if (rc != null && rc.count() > 0) {
-            _focus = windowAt(rc, pos, -1);
-            var nx = rc.next(pos);
+            if (shown >= 0 && shown < rc.count() && isDone(rc, shown) && want == CLIMB) {   // at the top: back to the route
+                want = ROUTE;
+                picked = -1;
+            }
+            _focus = windowAt(rc, _held, -1);
+            var nx = rc.next(_held);
             // what the middle tab names: the climb the rider is on, else the next one, else the last
             tabIndex = (_focus >= 0) ? _focus : ((nx >= 0) ? nx : rc.count() - 1);
             if (want == CLIMB) {
@@ -87,7 +123,7 @@ class ClimbNav {
             } else if (want == LIST) {
                 m = LIST;
             } else if (!pre && !off) {
-                var a = windowAt(rc, pos, dismissed);
+                var a = windowAt(rc, _held, dismissed);
                 if (a >= 0) {
                     m = CLIMB;
                     index = a;
@@ -95,9 +131,10 @@ class ClimbNav {
             }
             if (m == CLIMB) {
                 tabIndex = index;
+                _liveShown = isLive(rc, index) ? index : -1;
             }
             if (m == LIST && _mode != LIST) {
-                first = initialFirst(rc.done(pos), rc.count());
+                first = initialFirst(rc.done(_held), rc.count());
             }
         }
         _mode = m;

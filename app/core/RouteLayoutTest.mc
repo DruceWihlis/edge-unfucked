@@ -27,8 +27,8 @@ function testRouteTops(logger as Test.Logger) as Boolean {
     Test.assertMessage(735 - (b[1] + RouteLayout.TOGO_H) >= 0, "no surface: fits");
     Test.assertEqualMessage(b[0], a[0], "no surface: same box");
     // no jump between the tabs: the graphic of all three screens starts at the same y (its height is the one PROFILE_H)
-    Test.assertEqualMessage(RouteLayout.listTops(3, false, false)[1], a[0], "list, few climbs: same box");
-    Test.assertEqualMessage(RouteLayout.listTops(4, true, false)[1], a[0], "list with a pager: same box");
+    Test.assertEqualMessage(RouteLayout.listTops(3, false, false, false)[1], a[0], "list, few climbs: same box");
+    Test.assertEqualMessage(RouteLayout.listTops(4, true, false, false)[1], a[0], "list with a pager: same box");
     Test.assertEqualMessage(RouteLayout.climbTops(76, false)[1], a[0], "climb: same box");
     Test.assertEqualMessage(RouteLayout.climbTopsAhead(51, false)[1], a[0], "climb not ridden: same box");
     var small = RouteLayout.tops(true, RouteLayout.TOGO_H - 17);
@@ -48,17 +48,17 @@ function testClimbLayouts(logger as Test.Logger) as Boolean {
     Test.assertMessage(g2 > 16 && (g2 - g3).abs() <= 1 && (g4 - g3).abs() <= 1, "climb screen: equal gaps");
     Test.assertEqualMessage(c[0], RouteLayout.HDR_TOP, "header at the top");
     Test.assertMessage(RouteLayout.HDR_TOP + RouteLayout.HDR_H < RouteLayout.PROFILE_TOP, "the bar ends above the graphic");
-    var l = RouteLayout.listTops(4, true, false);
+    var l = RouteLayout.listTops(4, true, false, false);
     Test.assertEqualMessage(l.size(), 4, "list with a pager: four blocks");
     var b = l[2] - (l[1] + RouteLayout.PROFILE_H);
     var d = l[3] - (l[2] + RouteLayout.tableH(4));
     var e = RouteLayout.STATUS_TOP - (l[3] + RouteLayout.PAGER_H);
     Test.assertMessage(b > 16 && (b - e).abs() <= 1 && (d - e).abs() <= 1, "list: equal gaps");
     Test.assertEqualMessage(RouteLayout.ROWS_PAGE, ClimbNav.ROWS, "layout and paging agree on a page");
-    var l2 = RouteLayout.listTops(2, true, false);
+    var l2 = RouteLayout.listTops(2, true, false, false);
     Test.assertMessage(l2[2] == l[2] && l2[3] == l[3], "last page with fewer rows: table and pager do not move");
     for (var n = 1; n <= 4; n++) {
-        var f = RouteLayout.listTops(n, false, false);
+        var f = RouteLayout.listTops(n, false, false, false);
         Test.assertEqualMessage(f.size(), 3, "no pager: three blocks");
         var fb = f[2] - (f[1] + RouteLayout.PROFILE_H);
         var fe = RouteLayout.STATUS_TOP - (f[2] + RouteLayout.tableH(n));
@@ -86,7 +86,7 @@ function testClimbLayouts(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(RouteLayout.pagerX(1) + RouteLayout.PILL_W, 456, "DOWN ends on the safe line");
     Test.assertEqualMessage(RouteLayout.PILL_X + RouteLayout.TAB_W, 456, "the bar ends on the safe line");
     Test.assertEqualMessage(3 * RouteLayout.TAB_SEG, RouteLayout.TAB_W, "three equal segments");
-    var tt = RouteLayout.listTops(4, true, false)[2];
+    var tt = RouteLayout.listTops(4, true, false, false)[2];
     Test.assertEqualMessage(RouteLayout.rowAt(RouteLayout.rowTop(tt, 0) + 10, tt, 4), 0, "row 0");
     Test.assertEqualMessage(RouteLayout.rowAt(RouteLayout.rowTop(tt, 3) + 40, tt, 4), 3, "row 3");
     Test.assertEqualMessage(RouteLayout.rowAt(RouteLayout.rowTop(tt, 3) - 15, tt, 4), 2, "the gap above row 3 is row 2's");
@@ -105,9 +105,15 @@ function testClimbLayoutsWithBand(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(c[1], RouteLayout.PROFILE_TOP, "climb: same box with the band");
     var g1 = c[2] - (c[1] + RouteLayout.firstH(true));
     var g2 = c[3] - (c[2] + RouteLayout.halvesH(76) + RouteLayout.HALVES_NOTE_H);
-    var g3 = RouteLayout.STATUS_TOP - (c[3] + RouteLayout.GRADE_H);
-    Test.assertMessage(g1 > 16 && (g1 - g3).abs() <= 1 && (g2 - g3).abs() <= 1, "climb: equal gaps");
-    var l = RouteLayout.listTops(4, true, true);
+    var g3 = RouteLayout.STATUS_TOP - (c[3] + RouteLayout.GRADE_SURF_H);
+    Test.assertMessage(g1 > 16 && (g1 - g3).abs() <= 1 && (g2 - g3).abs() <= 1, "climb: equal gaps with band and strip");
+    Test.assertEqualMessage(RouteLayout.GRADE_SURF_Y, 32 + 30 + 8, "8 px under the grades");
+    var n = RouteLayout.listTops(3, false, true, true);
+    var n1 = n[2] - (RouteLayout.bandTop() + RouteLayout.BAND_H);
+    var n2 = n[3] - (n[2] + RouteLayout.tableH(3));
+    var n3 = RouteLayout.STATUS_TOP - (n[3] + RouteLayout.LINE_H);
+    Test.assertMessage(n.size() == 4 && (n1 - n3).abs() <= 1 && (n2 - n3).abs() <= 1, "list without a pager: the line is a block");
+    var l = RouteLayout.listTops(4, true, true, false);
     Test.assertEqualMessage(l[1], RouteLayout.PROFILE_TOP, "list: same box with the band");
     var b = l[2] - (RouteLayout.bandTop() + RouteLayout.BAND_H);
     var d = l[3] - (l[2] + RouteLayout.tableH(4));
@@ -119,49 +125,65 @@ function testClimbLayoutsWithBand(logger as Test.Logger) as Boolean {
 // Daylight blocks: every on/off combination keeps the order, leaves hidden blocks out and shares the space equally.
 (:test)
 function daylightTopsAllCombinations(logger as Test.Logger) as Boolean {
-    var h = [RouteLayout.DAY_SPEED_H, RouteLayout.DAY_RIDE_H, RouteLayout.DAY_SUN_H, RouteLayout.DAY_BAT_H] as Array<Number>;
-    Test.assertMessage(RouteLayout.daylightTops(false, false, false, false) == null, "daylight alone: full screen");
-    for (var n = 1; n < 16; n++) {
-        var mask = n & 7;
-        var phone = n >= 8;     // two rows in the battery block
-        if (mask == 0 || (phone && (mask & 4) == 0)) {
+    var h = [RouteLayout.DAY_SPEED_H, RouteLayout.DAY_RIDE_H, RouteLayout.DAY_SUN_H, RouteLayout.DAY_RAIN_H, RouteLayout.DAY_BAT_H] as Array<Number>;
+    Test.assertMessage(RouteLayout.daylightTops(false, false, false, false, true) == null, "daylight alone: full screen");
+    for (var n = 1; n < 32; n++) {
+        var phone = (n & 8) != 0;     // two rows in the battery block
+        var rain = (n & 16) != 0;
+        var on = [(n & 1) != 0, (n & 2) != 0, true, rain, (n & 4) != 0] as Array<Boolean>;
+        if ((n & 7) == 0 || (phone && !on[4])) {
             continue;
         }
-        h[3] = RouteLayout.DAY_BAT_H + (phone ? RouteLayout.DAY_BAT_ROW : 0);
-        var t = RouteLayout.daylightTops((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, phone) as Array<Number>;
-        var on = [(mask & 1) != 0, (mask & 2) != 0, true, (mask & 4) != 0] as Array<Boolean>;
+        h[4] = RouteLayout.DAY_BAT_H + (phone ? RouteLayout.DAY_BAT_ROW : 0);
+        var t = RouteLayout.daylightTops(on[0], on[1], on[4], phone, rain) as Array<Number>;
+        var first = t[on[0] ? 0 : (on[1] ? 1 : 2)];
         var end = 0;                                   // the screen top: the gap above the first block counts too
         var min = 1000;
         var max = -1000;
-        for (var i = 0; i < 4; i++) {
+        for (var i = 0; i < 5; i++) {
             if (!on[i]) {
                 Test.assertEqualMessage(t[i], -1, "hidden block");
                 continue;
             }
             var g = t[i] - end;
-            min = (g < min) ? g : min;
-            max = (g > max) ? g : max;
+            if (end > 0 || first > RouteLayout.FIELD_TOP) {   // a top held at FIELD_TOP is not one of the equal gaps
+                min = (g < min) ? g : min;
+                max = (g > max) ? g : max;
+            }
             end = t[i] + h[i];
         }
         var last = RouteLayout.STATUS_TOP - end;   // a lone pair still has the gap above the status row
         min = (last < min) ? last : min;
         max = (last > max) ? last : max;
-        Test.assertMessage(t[on[0] ? 0 : (on[1] ? 1 : 2)] >= RouteLayout.FIELD_TOP, "below the Off route label, mask " + mask);
-        Test.assertMessage(min > 0 && max - min <= 1, "equal gaps, mask " + mask);
+        Test.assertMessage(first >= RouteLayout.FIELD_TOP, "below the Off route label, mask " + n);
+        Test.assertMessage(min >= 36 && max - min <= 1, "equal gaps, room for the tap zones, mask " + n);
     }
     return true;
 }
 
-// The two modes of the battery block: one row (phone not in use) or EDGE + PHONE, each with equal gaps.
+// The two modes of the battery block: one row (phone not in use) or EDGE + PHONE.
 (:test)
 function daylightTopsTwoModes(logger as Test.Logger) as Boolean {
-    var a = RouteLayout.daylightTops(true, true, true, true) as Array<Number>;
-    Test.assertMessage(a[0] == 46 && a[1] == 225 && a[2] == 409 && a[3] == 582, "two rows");
-    var b = RouteLayout.daylightTops(true, true, true, false) as Array<Number>;
-    Test.assertMessage(b[0] == 58 && b[1] == 249 && b[2] == 445 && b[3] == 630, "one row");
-    var c = RouteLayout.daylightTops(true, true, false, true) as Array<Number>;
-    var d = RouteLayout.daylightTops(true, true, false, false) as Array<Number>;
-    Test.assertMessage(c[0] == d[0] && c[1] == d[1] && c[2] == d[2], "no battery block: the phone changes nothing");
+    var a = RouteLayout.daylightTops(true, true, true, true, true) as Array<Number>;
+    Test.assertMessage(a[0] == 46 && a[4] + RouteLayout.DAY_BAT_H + RouteLayout.DAY_BAT_ROW < RouteLayout.STATUS_TOP, "two rows, five blocks: from FIELD_TOP");
+    var c = RouteLayout.daylightTops(true, true, false, true, true) as Array<Number>;
+    var d = RouteLayout.daylightTops(true, true, false, false, true) as Array<Number>;
+    Test.assertMessage(c[0] == d[0] && c[2] == d[2] && c[3] == d[3], "no battery block: the phone changes nothing");
+    Test.assertMessage(RouteLayout.dayBlockHit(240, a[2], a[2]) && !RouteLayout.dayBlockHit(240, a[3], a[2])
+                       && RouteLayout.dayBlockHit(240, a[3], a[3]), "DAYLIGHT and RAIN are separate tap zones");
+    return true;
+}
+
+// Arc screen: arc, sun times and BACK do not touch, the free space is balanced.
+(:test)
+function testArcLayout(logger as Test.Logger) as Boolean {
+    for (var i = 0; i < 2; i++) {
+        var end = (i == 0) ? RouteLayout.STATUS_TOP : RouteLayout.surfBack()[1];
+        var t = RouteLayout.arcTops(i == 1);
+        var g2 = t[1] - (t[0] + RouteLayout.ARC_H + RouteLayout.ARC_LINE);
+        var g3 = end - (t[1] + RouteLayout.SUN_ROW_H);
+        Test.assertMessage(t[0] >= RouteLayout.FIELD_TOP && (t[0] - g2).abs() <= 1 && (g3 - g2).abs() <= 1, "equal gaps");
+    }
     return true;
 }
 

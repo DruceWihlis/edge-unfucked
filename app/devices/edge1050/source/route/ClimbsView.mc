@@ -3,7 +3,8 @@ import Toybox.Lang;
 
 // The bodies of the two climbs screens (the header is ClimbHeader): one climb (profile of its grades, TO TOP / GAIN LEFT) and
 // the list of all climbs (whole-route strip, table, pager). Pure drawing from RouteClimbs + the position; layout numbers
-// are in RouteLayout. Colour = grade, same thresholds as the route profile (ClimbNav.gradeIdx); done = Gfx.PAST / grey.
+// are in RouteLayout. Colour = grade, same thresholds as the route profile (ClimbNav.gradeIdx), a whole climb
+// by ClimbNav.climbIdx; done = Gfx.PAST / grey.
 class ClimbsView {
     var tab as Graphics.FontType = Graphics.FONT_XTINY;   // l19, the font of the pagers (set by RouteView)
     private var _lbl as Graphics.FontType;   // l23
@@ -15,7 +16,8 @@ class ClimbsView {
     private var _unit as Graphics.FontType;  // u44
     private var _range as Graphics.FontType; // n28: the grades inside the GRADE strip
     private var _live as Boolean = true;   // the climb drawn last is the one being ridden (set by drawClimb)
-    private var _tops as Array<Number> = [] as Array<Number>;   // block tops of the climb screen (set by drawClimb)
+    private var _tops as Array<Number> = [] as Array<Number>;   // block tops of the screen drawn last
+    private var _pager as Boolean = false;                     // the list drawn last has a pager
     private const CAPS = [76, 59, 51] as Array<Number>;   // numeral cap heights of n108 / n84 / n72
     private const COL = [128, 184, 284, 376, 456] as Array<Number>;   // list columns: number left edge, right edges of the others
 
@@ -34,11 +36,10 @@ class ClimbsView {
     // ---- one climb: i = index, pos = metres on the route, kMin = numeral size of the Route screen now (0 = big): never bigger
     // here, so the numbers do not jump when the tabs switch; band = RouteView has drawn the surface band under the profile
     function drawClimb(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric, kMin as Number,
-                       band as Boolean) as Void {
+                       band as Boolean, live as Boolean, done as Boolean) as Void {
         var left = rc.gainLeft(i, pos);
-        // live = the rider is on it or in its approach / just past the top: TO TOP / GAIN LEFT; otherwise (a climb picked from the
-        // list, not reached or done) its LENGTH / GAIN
-        var live = pos >= rc.start(i) - ClimbNav.APPROACH_M && pos < rc.start(i) + rc.len(i) + ClimbNav.AFTER_M;
+        // live = the rider is on it or in its approach: TO TOP / GAIN LEFT; otherwise (a climb picked from the list, ahead or
+        // done alike) the climb as such: LENGTH / GAIN, all in colour, no rider line
         var t = (live ? [Fmt.km1(rc.toTop(i, pos)), left.format("%d")]
                       : [Fmt.km1(rc.len(i)), rc.gain(i).format("%d")]) as Array<String>;
         var fonts = [_big, _mid, _time] as Array<Graphics.FontType>;
@@ -49,21 +50,28 @@ class ClimbsView {
         var tops = live ? RouteLayout.climbTops(CAPS[k], band) : RouteLayout.climbTopsAhead(CAPS[k], band);
         _tops = tops;
         _live = live;
-        // the rider's line only from the approach (300 m before the start) to 200 m after the top
+        // the rider's line and the ridden grey only while the climb is being ridden
         drawProfile(dc, rc, i, pos, tops[1], live, band);
         var base = tops[1] + RouteLayout.firstH(band);
         var s = rc.start(i);
-        var l = "";
-        if (pos >= s + rc.len(i)) {
-            l = "done";
-        } else if (pos < s) {
-            var d = s - pos;
-            l = ((d >= 1000) ? Fmt.km1(d) + " km" : (((d + 5) / 10) * 10).format("%d") + " m") + " to start";
+        if (done && !live) {   // a tick: climbed
+            dc.setColor(Gfx.GRADE[0], Gfx.BG);
+            dc.setPenWidth(3);
+            dc.drawLine(Gfx.SAFE_L + 1, base - 8, Gfx.SAFE_L + 6, base - 3);
+            dc.drawLine(Gfx.SAFE_L + 6, base - 3, Gfx.SAFE_L + 16, base - 14);
+            dc.setPenWidth(1);
+            Gfx.text(dc, Gfx.SAFE_L + 24, base, _sub, "climbed", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         } else {
-            var gain = (rc.gain(i) > 0) ? rc.gain(i) : 1;   // by height, not by distance (the metres left are in GAIN LEFT)
-            l = (100.0 * (gain - left) / gain + 0.5).toNumber().format("%d") + "% climbed";
+            var l = "";
+            if (pos < s) {
+                var d = s - pos;
+                l = ((d >= 1000) ? Fmt.km1(d) + " km" : (((d + 5) / 10) * 10).format("%d") + " m") + " to start";
+            } else {
+                var gain = (rc.gain(i) > 0) ? rc.gain(i) : 1;   // by height, not by distance (the metres left are in GAIN LEFT)
+                l = (100.0 * (gain - left) / gain + 0.5).toNumber().format("%d") + "% climbed";
+            }
+            Gfx.text(dc, Gfx.SAFE_L, base, _sub, l, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         }
-        Gfx.text(dc, Gfx.SAFE_L, base, _sub, l, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         if (!live) {   // right: its grades (the GRADE strip is only for the climb being ridden)
             Gfx.text(dc, Gfx.SAFE_R, base, _sub, rc.avg(i).format("%.1f") + "% avg · " + rc.maxGrade(i).format("%d") + "% max",
                      Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
@@ -72,7 +80,11 @@ class ClimbsView {
         var cl = 141;
         var cr = 357;
         var top = tops[2];
-        Gfx.text(dc, cl, top + 16, _lbl, live ? "TO TOP" : "LENGTH", Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+        if (live) {   // the white flag: the end of something on the way (cyan = the end of the route)
+            Gfx.iconLabel(dc, cl, top - 7, _lbl, Gfx.ICON_FLAG, "TO TOP", Gfx.FG, Graphics.TEXT_JUSTIFY_CENTER);
+        } else {
+            Gfx.text(dc, cl, top + 16, _lbl, "LENGTH", Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
+        }
         Gfx.text(dc, cr, top + 16, _lbl, live ? "GAIN LEFT" : "GAIN", Gfx.LABEL, Graphics.TEXT_JUSTIFY_CENTER);
         var nb = top + 32 + CAPS[k];
         Gfx.valueFit(dc, cl, Gfx.SAFE_L, 232, nb, fonts[k], CAPS[k], t[0], _unit, "km", _unit, Gfx.FG, Gfx.LABEL, false);
@@ -82,6 +94,16 @@ class ClimbsView {
             Gfx.text(dc, cl, nb, _sub, "of " + Fmt.km1(rc.len(i)) + " km", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
             Gfx.text(dc, cr, nb, _sub, "of " + rc.gain(i).format("%d") + " m", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
         }
+    }
+
+    // Top of the surface strip under GRADE (after drawClimb).
+    function surfaceY() as Number {
+        return _tops[3] + RouteLayout.GRADE_SURF_Y;
+    }
+
+    // Baseline of the highest / lowest line of the list (after drawList): inside the pager, or in its own block.
+    function lineBase() as Number {
+        return _tops[3] + (_pager ? 25 : RouteLayout.LINE_H);
     }
 
     // GRADE: the grades of the next 2 km of the climb as a 30 px strip like SURFACE on Route (fixed 2 km scale from the rider, 2 px
@@ -133,8 +155,8 @@ class ClimbsView {
         }
     }
 
-    // The climb as a profile of its bins: elevation = the grades added up, each bin in its grade colour, the ridden part
-    // grey, the dashed position line as on the route profile (never scaled). 432 wide from x 24, h = PROFILE_H.
+    // The climb as a profile of its bins: elevation = the grades added up, each bin in its grade colour; live (mark) the
+    // ridden part grey and the dashed position line as on the route profile (never scaled). 432 wide from x 24, h = PROFILE_H.
     private function drawProfile(dc as Dc, rc as RouteClimbs, i as Number, pos as Numeric, top as Number, mark as Boolean,
                                  band as Boolean) as Void {
         var g = rc.bins(i);
@@ -151,7 +173,7 @@ class ClimbsView {
             hi = (p[k + 1] > hi) ? p[k + 1] : hi;
         }
         var span = (hi - lo < 1.0) ? 1.0 : hi - lo;
-        var f = (pos - rc.start(i)).toFloat() / rc.len(i);
+        var f = mark ? (pos - rc.start(i)).toFloat() / rc.len(i) : 0.0;   // ridden grey only while being ridden
         f = (f < 0.0) ? 0.0 : ((f > 1.0) ? 1.0 : f);
         var mx = 24 + (432 * f).toNumber();
         for (var k = 0; k < n; k++) {
@@ -194,11 +216,13 @@ class ClimbsView {
 
     // ---- the list: first = first climb on the page, pos / total = metres on the route / route length
     function drawList(dc as Dc, rc as RouteClimbs, pos as Numeric, total as Number, first as Number,
-                      band as Boolean) as Void {
+                      band as Boolean, line as Boolean) as Void {
         var count = rc.count();
         var rows = ClimbNav.rows(first, count);
         var pager = count > ClimbNav.ROWS;
-        var tops = RouteLayout.listTops(rows, pager, band);
+        var tops = RouteLayout.listTops(rows, pager, band, line);
+        _tops = tops;
+        _pager = pager;
         drawStrip(dc, rc, pos, total, tops[1], RouteLayout.PROFILE_H, band);
         var th = tops[2] + RouteLayout.HEAD_CAP;   // baseline of the column heads
         Gfx.text(dc, COL[0] - 104, th, _sub, "#", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
@@ -211,11 +235,8 @@ class ClimbsView {
         }
         if (pager) {
             var y = tops[3];
-            var last = first + rows;
             ClimbHeader.button(dc, RouteLayout.pagerX(0), y, tab, "UP", 0, ClimbNav.canUp(first));
             ClimbHeader.button(dc, RouteLayout.pagerX(1), y, tab, "DOWN", 1, ClimbNav.canDown(first, count));
-            Gfx.text(dc, 240, y + 25, _sub, (first + 1).format("%d") + "-" + last.format("%d") + " of " + count.format("%d"),
-                     Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 
@@ -235,7 +256,7 @@ class ClimbsView {
             dc.setColor(Gfx.SEP, Gfx.BG);
             dc.fillRectangle(24, r - 14, 432, 1);
         }
-        dc.setColor(past ? Gfx.PAST : Gfx.GRADE[ClimbNav.gradeIdx(rc.avg(i))], Gfx.BG);
+        dc.setColor(past ? Gfx.PAST : Gfx.GRADE[ClimbNav.climbIdx(rc.gain(i), rc.avg(i))], Gfx.BG);
         dc.fillRoundedRectangle(24, r, 8, RouteLayout.BAR_H, 3);
         Gfx.text(dc, 42, base, _num, (i + 1).format("%d"), col, Graphics.TEXT_JUSTIFY_LEFT);
         var nums = [Fmt.km1(rc.start(i) - pos), Fmt.km1(rc.len(i)), rc.gain(i).format("%d"), rc.avg(i).format("%.1f")] as Array<String>;
@@ -272,7 +293,7 @@ class ClimbsView {
             xb = (xb < xa + 6) ? xa + 6 : xb;
             var hh = 12 + (h - 20) * rc.gain(i) / most;   // the highest peaks 8 px below the box top, so its number clears the tab bar
             var past = rc.start(i) + rc.len(i) <= pos;
-            dc.setColor(past ? Gfx.PAST : Gfx.GRADE[ClimbNav.gradeIdx(rc.avg(i))], Gfx.BG);
+            dc.setColor(past ? Gfx.PAST : Gfx.GRADE[ClimbNav.climbIdx(rc.gain(i), rc.avg(i))], Gfx.BG);
             dc.fillPolygon([[xa, bottom], [xb, bottom - hh], [xb + (xb - xa) / 4, bottom]] as Array<Graphics.Point2D>);   // a short slope on the right
             var num = (i + 1).format("%d");   // the climb number over its peak: white, grey once done
             var nw = Gfx.textW(dc, num, _sub);

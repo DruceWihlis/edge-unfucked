@@ -26,6 +26,7 @@ class RouteView extends EpField {
     private var _prov as Boolean = false;                // provisional: rider not on the course yet
     private var _joined as Boolean = false;               // real progress on the matched route seen (see startSample)
     private var _surfOpen as Boolean = false;            // the surface of the whole route is shown (SurfaceScreen)
+    private var _spans as Array<Array<Number>> = [] as Array<Array<Number>>;   // rain ahead on the profile (Rain.ahead)
     private var _surfTop as Number = -1;                 // top of the SURFACE block as drawn last, -1 = not on the screen
     private var _lastPos as Number = -1;                 // last place on the route we believed the Edge, m (-1 = none yet)
     private var _lastDone as Numeric = 0;                // odometer there
@@ -388,8 +389,9 @@ class RouteView extends EpField {
         }
         if (mode == ClimbNav.LIST) {
             var rows = ClimbNav.rows(_nav.first, rc.count());
-            var tops = RouteLayout.listTops(rows, rc.count() > ClimbNav.ROWS, _surf != null);
-            var s = (tops.size() > 3) ? RouteLayout.pagerHit(x, y, tops[3]) : -1;
+            var pager = rc.count() > ClimbNav.ROWS;
+            var tops = RouteLayout.listTops(rows, pager, _surf != null, _m.routeHi != null);
+            var s = pager ? RouteLayout.pagerHit(x, y, tops[3]) : -1;
             var k = RouteLayout.rowAt(y, tops[2], rows);
             if (s >= 0) {
                 if (act) {
@@ -868,6 +870,7 @@ class RouteView extends EpField {
 
     protected function drawScreen(dc as Dc) as Void {
         _surfTop = -1;
+        _spans = [] as Array<Array<Number>>;
         if (_su.show()) {
             _surfOpen = false;
             drawSetup(dc);
@@ -909,6 +912,8 @@ class RouteView extends EpField {
         }
         if (_cur != null) {
             var pct = _m.routeFraction();
+            var len = _m.profile.length();
+            _spans = Rain.ahead(_m.rain, pct * len, len, _m.avgSpeedAll(), _m.nowHours, 480);
             drawProfile(dc, pct, surf != null);
             var txt = (pct * 100 + 0.5).toNumber().format("%d") + "% done";
             var off = _m.offDist;
@@ -945,21 +950,40 @@ class RouteView extends EpField {
             if (surf != null) {
                 drawBand(dc, surf, rc.start(_nav.index), rc.len(_nav.index), 24, 432);
             }
-            cv.drawClimb(dc, rc, _nav.index, _m.routePos, togoK(dc, togoTexts()), surf != null);   // numbers as big as TO GO / TO CLIMB
+            cv.drawClimb(dc, rc, _nav.index, _m.routePos, togoK(dc, togoTexts()), surf != null,
+                         _nav.isLive(rc, _nav.index), _nav.isDone(rc, _nav.index));   // numbers as big as TO GO / TO CLIMB
             cv.drawGrade(dc, rc, _nav.index, _m.routePos);
+            var i = _nav.index;
+            if (surf != null && _nav.isLive(rc, i)) {   // the surface of the same 2 km under the grades, ending where they end
+                var q = (_m.routePos < rc.start(i)) ? rc.start(i) : _m.routePos;
+                var left = rc.start(i) + rc.len(i) - q;
+                if (left > 0) {
+                    surfaceStrip(dc, surf, q, 2000, (left < 2000) ? left : 2000, left > 2000, cv.surfaceY(), false);
+                }
+            }
         } else {
             if (surf != null) {
                 drawBand(dc, surf, 0, surf.total(), 0, 480);
             }
-            cv.drawList(dc, rc, _m.routePos, _m.profile.length(), _nav.first, surf != null);
+            var hi = _m.routeHi;
+            var lo = _m.routeLo;
+            cv.drawList(dc, rc, _m.routePos, _m.profile.length(), _nav.first, surf != null, hi != null);
+            if (hi != null && lo != null) {
+                // between UP and DOWN (168 px, 6 px to each at least: two four-digit heights must fit), else a line of its own
+                drawMinMax(dc, hi, lo, cv.lineBase(), (rc.count() > ClimbNav.ROWS) ? 156 : 432);
+            }
         }
     }
 
     // Demo builds: "climbs-list" / "climbs-list2" (second page) open the list by hand, "climbs-next" the CLIMB tab between climbs,
-    // "climbs-later" the climb 8 picked in the list. before = before resolving.
+    // "climbs-later" the climb 8 picked in the list,
+    // "climbs-done" the climb 3, already done. before = before resolving.
     (:demo)
     private function demoNav(before as Boolean) as Void {
         var s = demoScenario();
+        if (s.equals("minmax-big") && before) {
+            _nav.go(ClimbNav.LIST);
+        }
         if (s.find("climbs-") != 0) {
             return;
         }
@@ -970,6 +994,8 @@ class RouteView extends EpField {
                 _nav.go(ClimbNav.CLIMB);
             } else if (s.equals("climbs-later")) {
                 _nav.pick(7);
+            } else if (s.equals("climbs-done")) {
+                _nav.pick(2);
             }
         } else if (s.equals("climbs-list2")) {
             _nav.first = 6;
@@ -1059,6 +1085,7 @@ class RouteView extends EpField {
             start = [sh.xs[j], y0 + sh.ys[j]] as Graphics.Point2D;
             i = j;
         }
+        hatchRain(dc, y0, h);
         // One dashed line (8 on, 6 off) from the top of the profile down; with the surface band it runs on through the band and
         // ends 3 px below it. The rhythm is counted from the bottom, so the last dash always ends exactly there.
         dc.setColor(Gfx.FG, Gfx.BG);
@@ -1069,6 +1096,30 @@ class RouteView extends EpField {
                 dc.fillRectangle(mk[0] - 1, top, 3, y + 8 - top);
             }
         }
+    }
+
+    // Rain ahead: diagonals rising to the right over the whole box, in the colour of the level, denser and thicker when it
+    // is stronger. Their phase is fixed per level, so nothing flickers while the stretches move.
+    private function hatchRain(dc as Dc, y0 as Number, h as Number) as Void {
+        var spans = _spans;
+        if (spans.size() == 0) {
+            return;
+        }
+        dc.setAntiAlias(true);
+        for (var i = 0; i < spans.size(); i++) {
+            var s = spans[i];
+            var l = s[2];
+            var step = (l == Rain.LIGHT) ? 22 : ((l == Rain.MID) ? 14 : 9);
+            dc.setPenWidth(l + 2);
+            dc.setColor(Gfx.RAIN[l], Gfx.BG);
+            dc.setClip(s[0], y0, s[1] - s[0], h);
+            for (var x = (s[0] - 140) / step * step - step; x < s[1]; x += step) {
+                dc.drawLine(x, y0 + h, x + 140, y0);
+            }
+        }
+        dc.clearClip();
+        dc.setPenWidth(1);
+        dc.setAntiAlias(false);
     }
 
     // Profile points of samples a..b (inclusive) in screen coordinates.
@@ -1173,17 +1224,23 @@ class RouteView extends EpField {
         Gfx.text(dc, 438, top + 16, _fSub, Surface.percents(m)[k].format("%d") + "% " + Surface.NAMES[k], Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         dc.setColor(Gfx.LABEL, Gfx.BG);
         dc.fillPolygon([[446, top + 1], [446, top + 15], [456, top + 8]] as Array<Graphics.Point2D>);
-        var y0 = top + 32;
+        surfaceStrip(dc, surf, pos, Surface.WINDOW, Surface.WINDOW, surf.total() > pos + Surface.WINDOW, top + 32, true);
+    }
+
+    // The pieces of the surface from pos on a 30 px strip at y0 with a scale of `scale` m on 432 px, cut after win m (SURFACE:
+    // the next 20 km; a climb: the 2 km of its grades). goesOn = fade at the right end; flag = a finish flag where the
+    // route ends inside the strip.
+    private function surfaceStrip(dc as Dc, surf as Surface, pos as Number, scale as Number, win as Number, goesOn as Boolean,
+                                  y0 as Number, flag as Boolean) as Void {
         var cur = surf.runAt(pos);
-        var goesOn = surf.total() > pos + Surface.WINDOW;
         for (var i = cur; i < surf.n; i++) {
-            var w = surf.clipped(i, pos);
+            var w = surf.clipped(i, pos, win);
             if (w == null) {
                 break;
             }
-            var xa = 24 + 432 * w[0] / Surface.WINDOW;
-            var xb = 24 + 432 * w[1] / Surface.WINDOW;
-            var last = (i + 1 >= surf.n) || w[1] >= Surface.WINDOW;
+            var xa = 24 + 432 * w[0] / scale;
+            var xb = 24 + 432 * w[1] / scale;
+            var last = (i + 1 >= surf.n) || w[1] >= win;
             var wd = xb - xa - (last ? 0 : 2);   // 2 px black between pieces; a short piece keeps at least 4 px
             wd = (wd < 4) ? 4 : wd;
             var cat = surf.cat[i];
@@ -1200,15 +1257,15 @@ class RouteView extends EpField {
             if (Gfx.textW(dc, nm, _fSub) <= xb - xa - 10) {
                 Gfx.text(dc, xa, y0 + 58, _fSub, nm, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
             }
-            if (!goesOn && last && w[1] < Surface.WINDOW) {   // the route ends here: the finish flag
+            if (flag && !goesOn && last && w[1] < scale) {   // the route ends here: the finish flag
                 var fx = xb + 6;
                 Gfx.icon(dc, Gfx.ICON_FLAG, (fx > 428) ? 428 : fx, y0 + 1, Gfx.DIST);
             }
         }
     }
 
-    // Grey line under the profile: "49% done" left, "~1h 26m left" right, and with a matched route the highest and
-    // lowest point ("▲400 ▼4 m") between them.
+    // Grey line under the profile: "49% done" left, "~1h 26m left" right, and with rain ahead on the route the way to it
+    // between them (centred between the widest left and right texts; dropped when closer than 12 px to a neighbour).
     private function drawDone(dc as Dc, txt as String, base as Number) as Void {
         var left = _m.timeLeftText();
         var rs = 456;
@@ -1217,28 +1274,27 @@ class RouteView extends EpField {
             rs -= Gfx.textW(dc, left, _fSub);
         }
         Gfx.text(dc, 24, base, _fSub, txt, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
-        if (_cur != null) {
-            drawMinMax(dc, 24 + Gfx.textW(dc, txt, _fSub), rs, base);
+        var rain = Rain.aheadText(_m.rain, _spans, _m.nowHours);
+        if (rain != null) {
+            var x = MinMax.place(24 + Gfx.textW(dc, txt, _fSub), rs, 24 + Gfx.textW(dc, "100% done", _fSub),
+                                 456 - Gfx.textW(dc, "~00h 00m left", _fSub), Gfx.textW(dc, rain, _fSub));
+            if (x >= 0) {
+                Gfx.text(dc, x, base, _fSub, rain, Gfx.DIST, Graphics.TEXT_JUSTIFY_LEFT);
+            }
         }
     }
 
-    // Highest and lowest point as one block: drawn triangles, number, number + " m", on the baseline of the line. Centred
-    // between the widest left and right texts (no jitter), dropped when it would come closer than 12 px to a neighbour.
-    private function drawMinMax(dc as Dc, leftEnd as Number, rightStart as Number, base as Number) as Void {
-        var hi = _m.routeHi;
-        var lo = _m.routeLo;
-        if (hi == null || lo == null) {
-            return;
-        }
+    // Highest and lowest point of the route as one centred block on the climbs list: drawn triangles, number, number + " m";
+    // left out when wider than maxW.
+    private function drawMinMax(dc as Dc, hi as Number, lo as Number, base as Number, maxW as Number) as Void {
         var sHi = hi.format("%d");
         var sLo = lo.format("%d") + " m";
         var wHi = Gfx.textW(dc, sHi, _fSub);
         var w = MinMax.blockW(wHi, Gfx.textW(dc, sLo, _fSub));
-        var x = MinMax.place(leftEnd, rightStart, 24 + Gfx.textW(dc, "100% done", _fSub),
-                             456 - Gfx.textW(dc, "~00h 00m left", _fSub), w);
-        if (x < 0) {
+        if (w > maxW) {
             return;
         }
+        var x = 240 - w / 2;
         var t = MinMax.TRI;
         dc.setColor(Gfx.SUBTLE, Gfx.BG);
         dc.fillPolygon([[x + t / 2, base - 14], [x + t, base - 2], [x, base - 2]] as Array<Graphics.Point2D>);

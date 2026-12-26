@@ -104,41 +104,51 @@ function testRainConditions(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function testRainHeadline(logger as Test.Logger) as Boolean {
-    var w = rainData({0 => 60, 1 => 30, 18 => 12, 19 => 40, 20 => 95, 21 => 50, 22 => 10});
-    var h = Rain.headline(w, 15.37);
-    Test.assertEqualMessage(h[0], "~3 h to rain", "ahead");
-    Test.assertEqualMessage(h[1], "5 h long, heavy at 20:00", "heavy part");
-    Test.assertEqualMessage(Rain.headline(w, 17.6)[0], "<1 h to rain", "under half an hour");
-    Test.assertEqualMessage(Rain.headline(w, 17.4)[0], "~1 h to rain", "rounded");
-    Test.assertEqualMessage(Rain.headline(w, 18.2)[0], "light rain now", "now light");
-    Test.assertEqualMessage(Rain.headline(w, 19.0)[0], "rain now", "now");
-    Test.assertEqualMessage(Rain.headline(w, 20.5)[0], "heavy rain now", "now heavy");
-    Test.assertEqualMessage(Rain.headline(w, 20.5)[1], "3 h long, dry after 23:00", "end");
-    var l = rainData({14 => 3, 15 => 4, 16 => 2});
-    Test.assertEqualMessage(Rain.headline(l, 15.37)[1], "2 h long, dry after 17:00", "light");
-    l.mm[17] = Rain.NONE;
-    Test.assertEqualMessage(Rain.headline(l, 15.37)[1], "2 h long", "end not known");
-    Test.assertEqualMessage(Rain.headline(rainData({18 => 5}), 12.0)[1], "1 h long", "no heavy part");
-    Test.assertEqualMessage(Rain.headline(rainData({}), 15.37)[0], "12 h dry", "dry");
-    Test.assertEqualMessage(Rain.headline(rainData({}), 15.37)[1], "", "no note");
-    Test.assertEqualMessage(Rain.headline(rainData({27 => 9}), 15.37)[0], "12 h dry", "rain beyond 12 h");
-    // across midnight
-    var n = rainData({25 => 80, 26 => 5});
-    Test.assertEqualMessage(Rain.headline(n, 23.0)[0], "~2 h to rain", "tomorrow");
-    Test.assertEqualMessage(Rain.headline(n, 23.0)[1], "2 h long, heavy at 1:00", "tomorrow's hour");
-    var m = rainData({23 => 5, 24 => 5});
-    Test.assertEqualMessage(Rain.headline(m, 23.5)[1], "2 h long, dry after 1:00", "run over midnight");
-    // unknown hours
+function testRainTodayFact(logger as Test.Logger) as Boolean {
+    var w = rainData({0 => 60, 18 => 12, 19 => 40, 20 => 95});
+    Test.assertEqualMessage(Rain.todayFact(w, 15.37, false)[0], "~3 h to rain", "ahead");
+    Test.assertEqualMessage(Rain.todayFact(w, 17.6, false)[0], "<1 h to rain", "under half an hour");
+    Test.assertEqualMessage(Rain.todayFact(w, 18.2, false)[0], "light rain now", "now light");
+    Test.assertEqualMessage(Rain.todayFact(w, 19.0, false)[0], "rain now", "now");
+    Test.assertEqualMessage(Rain.todayFact(w, 20.5, false)[0], "heavy rain now", "now heavy");
+    var n = Rain.todayFact(rainData({16 => 10}), 14.4, true);
+    Test.assertMessage(n[0].equals("1h 36m to rain") && n[1], n[0]);
+    n = Rain.todayFact(rainData({30 => 90}), 14.4, true);
+    Test.assertMessage(n[0].equals("dry") && !n[1], "nothing within 12 h");
+    Test.assertEqualMessage(Rain.todayFact(rainData({25 => 80}), 23.0, false)[0], "~2 h to rain", "across midnight");
     var u = new RainData(RAIN_DAY0, 0, false);
-    Test.assertEqualMessage(Rain.headline(u, 14.4)[0], "no forecast", "nothing known");
-    Test.assertEqualMessage(Rain.headline(null, 14.4)[0], "no forecast", "no data");
-    for (var i = 15; i < 22; i++) {
-        u.mm[i] = 0;
-    }
-    Test.assertEqualMessage(Rain.headline(u, 14.4)[0], "7 h dry", "as far as known, the current hour may be missing");
-    u.mm[16] = 10;
-    Test.assertEqualMessage(Rain.headline(u, 14.4)[0], "~2 h to rain", "rain ahead");
+    Test.assertEqualMessage(Rain.todayFact(u, 14.4, false)[0], "no forecast", "nothing known");
+    Test.assertEqualMessage(Rain.todayFact(null, 14.4, false)[0], "no forecast", "no data");
+    u.mm[16] = 0;
+    Test.assertEqualMessage(Rain.todayFact(u, 14.4, false)[0], "dry", "as far as known");
+    return true;
+}
+
+(:test)
+function testRainTomorrowFact(logger as Test.Logger) as Boolean {
+    var f = Rain.tomorrowFact(rainData({30 => 5, 31 => 9, 32 => 28, 33 => 31, 34 => 7}));
+    Test.assertMessage(f[0].equals("6:00-11:00 rain") && f[1], f[0]);
+    Test.assertEqualMessage(Rain.tomorrowFact(rainData({26 => 5, 40 => 30, 41 => 30}))[0], "16:00-18:00 rain", "the run with most rain");
+    Test.assertEqualMessage(Rain.tomorrowFact(rainData({47 => 5}))[0], "23:00-24:00 rain", "to the end of the day");
+    f = Rain.tomorrowFact(rainData({3 => 50}));
+    Test.assertMessage(f[0].equals("dry") && !f[1], "today's rain is not tomorrow's");
+    var u = new RainData(RAIN_DAY0, 0, false);
+    Test.assertEqualMessage(Rain.tomorrowFact(u)[0], "no forecast", "nothing known");
+    u.mm[24] = 0;
+    Test.assertEqualMessage(Rain.tomorrowFact(u)[0], "", "partly known: no dry claim");
+    Test.assertEqualMessage(Rain.tomorrowFact(null)[0], "no forecast", "no data");
+    return true;
+}
+
+(:test)
+function testRainTempRange(logger as Test.Logger) as Boolean {
+    var d = new RainData(RAIN_DAY0, 0, false);
+    Test.assertEqualMessage(Rain.tempRange(d, 0), "", "unknown");
+    d.temp[3] = -2;
+    d.temp[14] = 11;
+    d.temp[30] = 4;
+    Test.assertEqualMessage(Rain.tempRange(d, 0), "-2–11°", "today");
+    Test.assertEqualMessage(Rain.tempRange(d, 24), "4°", "one value: no range");
     return true;
 }
 
@@ -177,19 +187,16 @@ function testRainDayChange(logger as Test.Logger) as Boolean {
 
 (:test)
 function testRainLayout(logger as Test.Logger) as Boolean {
-    // title 62, headline 122, note 154 | TODAY | TOMORROW | BACK | status row, top to bottom
-    var peakTop = RainLayout.TODAY_BASE - RainLayout.CHART_H - RainLayout.PEAK_BOX;
-    Test.assertMessage(peakTop >= RainLayout.TODAY_LABEL + 6, "the highest number clears TODAY");
+    // TODAY | TOMORROW | BACK | status row, top to bottom
     var cap = 17;   // l23 cap height
-    Test.assertMessage(RainLayout.TODAY_BASE + RainLayout.TEMP_DY < RainLayout.TOMORROW_LABEL - cap, "temperatures clear TOMORROW");
-    Test.assertMessage(RainLayout.TOMORROW_BASE - RainLayout.CHART_H - RainLayout.PEAK_BOX >= RainLayout.TOMORROW_LABEL + 6, "same below");
+    var top = RainLayout.TODAY_BASE - RainLayout.CHART_H - RainLayout.PEAK_BOX;
+    Test.assertMessage(top >= RainLayout.TODAY_LABEL + 6, "the highest number clears TODAY");
+    Test.assertMessage(RainLayout.TODAY_BASE + RainLayout.HOUR_DY < RainLayout.TOMORROW_LABEL - cap, "hours clear TOMORROW");
     Test.assertEqualMessage(RainLayout.TOMORROW_BASE - RainLayout.TOMORROW_LABEL, RainLayout.TODAY_BASE - RainLayout.TODAY_LABEL, "same shape");
     var back = RouteLayout.surfBack();
-    Test.assertMessage(RainLayout.TOMORROW_BASE + RainLayout.TEMP_DY < back[1], "temperatures clear BACK");
+    Test.assertMessage(RainLayout.TOMORROW_BASE + RainLayout.HOUR_DY < back[1], "hours clear BACK");
     Test.assertMessage(back[1] + back[3] + 12 < RainLayout.TAP_TOP, "BACK and the status row are separate tap zones");
     Test.assertEqualMessage(RainLayout.X0 + 24 * RainLayout.STEP, 456, "24 h fill the width");
-    Test.assertEqualMessage(RainLayout.CORNER_X + RainLayout.CORNER_W, 456, "corner ends at the safe edge");
-    Test.assertEqualMessage(24 * RainLayout.CORNER_STEP, RainLayout.CORNER_W, "3 px per hour");
     // peak numbers stay inside and apart
     var w = 34;
     var a = RainLayout.peakX(0, w, 24);
@@ -200,5 +207,28 @@ function testRainLayout(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(RainLayout.peakX(23, w, 440), -1, "no room");
     Test.assertMessage(RainLayout.sameRows(70, 60) && !RainLayout.sameRows(70, 30), "only numbers at one height collide");
     Test.assertMessage(RainLayout.statusHit(240, 728) && !RainLayout.statusHit(240, 727), "tap zone");
+    return true;
+}
+
+// 48 km on 480 px, the rider at 12 km (x 120), 10 km/h: an hour is 100 px.
+(:test)
+function testRainAhead(logger as Test.Logger) as Boolean {
+    var v = 10.0 / 3.6;
+    var d = rainData({15 => 10, 16 => 90, 17 => 90, 19 => 40});
+    var s = Rain.ahead(d, 12000, 48000, v, 14.5, 480);
+    Test.assertEqualMessage(s.size(), 2, "one stretch per level, the dry and the far hours out");
+    Test.assertMessage((s[0][0] - 170).abs() <= 1 && (s[0][1] - 270).abs() <= 1 && s[0][2] == Rain.LIGHT, "light");
+    Test.assertMessage(s[1][0] == s[0][1] && (s[1][1] - 470).abs() <= 1 && s[1][2] == Rain.HEAVY, "two heavy hours in one");
+    Test.assertEqualMessage(Rain.aheadText(d, s, 14.5), "5 km to rain", "whole km");
+    var fast = Rain.ahead(d, 12000, 48000, 2 * v, 14.5, 480);
+    Test.assertMessage(fast[0][0] > s[0][0], "faster: the rain is met further on");
+    var slow = Rain.ahead(d, 12000, 48000, v / 2, 14.5, 480);
+    Test.assertMessage(slow[0][0] < s[0][0] && slow.size() == 3, "slower: closer, the third stretch comes in");
+    Test.assertEqualMessage(Rain.ahead(d, 12000, 48000, null, 14.5, 480)[0][0], 210, "5 m/s while unknown");
+    Test.assertEqualMessage(Rain.ahead(rainData({}), 12000, 48000, v, 14.5, 480).size(), 0, "dry: nothing");
+    Test.assertEqualMessage(Rain.ahead(null, 12000, 48000, v, 14.5, 480).size(), 0, "no data");
+    var wetNow = Rain.ahead(d, 12000, 48000, v, 15.5, 480);
+    Test.assertMessage(wetNow[0][0] == 120 && Rain.aheadText(d, wetNow, 15.5) == null, "raining: hatched from the rider, no text");
+    Test.assertEqualMessage(Rain.aheadText(d, Rain.ahead(d, 12000, 48000, v, 14.95, 480), 14.95), "<1 km to rain", "almost there");
     return true;
 }
