@@ -51,7 +51,7 @@ public final class MainActivity extends Activity {
     private static final int MAX_GPX = 5 * 1024 * 1024;
     private static final long UNDO_MS = 6000;
     private static final int ORANGE = 0xffff8f1f, INK = 0xff07090c, GREY = 0xff9a9a9a, ROW = 0xff1c1e22,
-            LINE = 0xff262626, GREEN = 0xff22e06a, SIDE = 28;
+            LINE = 0xff262626, GREEN = 0xff22e06a, RED = 0xffff3b30, SIDE = 28;
 
     private boolean connecting;      // the setup chain is running
     private boolean picking;         // "Choose another Edge"
@@ -802,7 +802,7 @@ public final class MainActivity extends Activity {
                 climb(box, i + 1, climbs.get(i));
             }
         }
-        TextView del = label(Screens.DELETE, text, 16, GREY);
+        TextView del = label(Screens.DELETE, text, 16, RED);
         del.setGravity(Gravity.CENTER_VERTICAL);
         del.setMinHeight(dp(52));
         del.setOnClickListener(new View.OnClickListener() {
