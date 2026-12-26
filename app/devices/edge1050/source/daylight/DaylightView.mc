@@ -325,7 +325,7 @@ class DaylightView extends EpField {
     private const NOTE_BASE = 129;   // note baseline: 42 under the bar top
 
     // ---- 1. SPEED KM/H: label, the speed, the difference to the average right of it (centred on the cap height), a 0-60 bar
-    // with the avg (cyan) and max (orange) marks, their values under the marks. t = first ink row.
+    // with the avg (grey: cyan belongs to the finish) and max (orange) marks, their values under the marks. t = first ink row.
     private function drawSpeed(dc as Dc, t as Number) as Void {
         Gfx.text(dc, 24, t + 16, _fLbl, "SPEED KM/H", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
         var base = t + NUM_BASE;
@@ -375,7 +375,7 @@ class DaylightView extends EpField {
         }
         var xa = (kavg != null) ? 24 + (432 * ((kavg > scale) ? scale : kavg) / scale).toNumber() : -1;
         var xm = (kmax != null) ? 24 + (432 * kmax / scale).toNumber() : -1;
-        mark(dc, xa, by, Gfx.DIST);
+        mark(dc, xa, by, Gfx.SUBTLE);
         mark(dc, xm, by, Gfx.CLIMB);
         // the values under their marks, centred, kept inside x 24..456 and >= 12 px apart (avg left, max right)
         var ta = (kavg != null) ? kavg.format("%.1f") + " avg" : "-- avg";
@@ -393,7 +393,7 @@ class DaylightView extends EpField {
             la = clampX(la, wa);
             lm = clampX(lm, wm);
         }
-        Gfx.text(dc, la, t + NOTE_BASE, _fSub, ta, Gfx.DIST, Graphics.TEXT_JUSTIFY_LEFT);
+        Gfx.text(dc, la, t + NOTE_BASE, _fSub, ta, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         Gfx.text(dc, lm, t + NOTE_BASE, _fSub, tm, Gfx.CLIMB, Graphics.TEXT_JUSTIFY_LEFT);
     }
 

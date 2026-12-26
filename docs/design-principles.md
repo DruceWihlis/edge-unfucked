@@ -278,7 +278,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     checklist step.
 
 ## Daylight screen
-26. **Four blocks**, order fixed (switching them off: rule 26a): SPEED KM/H (label, the speed in t60, a 0-60 km/h bar with the avg mark cyan and the max mark
+26. **Four blocks**, order fixed (switching them off: rule 26a): SPEED KM/H (label, the speed in t60, a 0-60 km/h bar with the avg mark grey (cyan is the finish) and the max mark
     orange, "18.5 avg" / "52.4 max" under their marks; the difference to the average right of the numeral, centred on its cap height,
     `▲ 5.8 above avg` green, `▼ 4.3 below avg` red, `at avg` grey, nothing while stopped); RIDING TIME | EST. FINISH (same skeleton:
     timer, riding bar, "89% riding · 1h 24m total" / "9m stopped"; with a course the finish time in cyan on the right, the flag left of
