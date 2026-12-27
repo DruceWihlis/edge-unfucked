@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/DruceWihlis/edge-unfucked/actions/workflows/tests.yml/badge.svg)](https://github.com/DruceWihlis/edge-unfucked/actions/workflows/tests.yml)
 
-**Your $800 bike computer has the UI of a 2014 printer menu.**
+## Your $800 bike computer has the UI of a 2014 printer menu.
 
 > [!TIP]
 > **TL;DR** 🚴
