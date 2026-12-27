@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/DruceWihlis/edge-unfucked/actions/workflows/tests.yml/badge.svg)](https://github.com/DruceWihlis/edge-unfucked/actions/workflows/tests.yml)
 
-**Your $800 bike computer has the UI of a 2014 printer menu.** 🖨️
+**Your $800 bike computer has the UI of a 2014 printer menu.**
 
 > [!TIP]
 > **TL;DR** 🚴
@@ -12,7 +12,7 @@
 >    [Scan a QR code](#without-the-app-qr-code) and our server does the job).
 > 3. **Go ride.** Climbs, surface, rain ahead, daylight left: useful, beautiful, and nobody else puts it on your Edge like this.
 >
-> Love riding, hate setting up screens? Same. Everything is ready out of the box 📦
+> Love riding, hate setting up screens? Same. Everything is ready out of the box
 
 Nine numbers, all shouting at the same volume. Garmin builds great hardware and then ships *that* on it, year after year.
 We got tired of waiting, so we fixed it.
@@ -68,8 +68,8 @@ and the Edge picks it up. No QR code, no account, no server of ours. After the s
 |---|:---:|:---:|
 | Elevation, surface, climbs, rain on the road ahead | ✅ | ✅ |
 | Routes without scanning or uploading to a website | ✅ | ❌ |
-| Phone signal: 5G, 4G, nothing 🏔️ | ✅ | ❌ |
-| Phone battery, with the forecast for the finish 🪫 | ✅ | ❌ |
+| Phone signal: 5G, 4G, nothing | ✅ | ❌ |
+| Phone battery, with the forecast for the finish | ✅ | ❌ |
 
 **[Download the APK](https://github.com/DruceWihlis/edge-unfucked/releases/latest)** (`Unfucked.apk`, Android 12 or newer) ·
 [How to set it up](android/README.md#set-up-once)
