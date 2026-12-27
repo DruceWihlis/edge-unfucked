@@ -12,7 +12,7 @@
 >    [Scan a QR code](#without-the-app-qr-code) and our server does the job).
 > 3. **Go ride.** Climbs, surface, rain ahead, daylight left: useful, beautiful, and nobody else puts it on your Edge like this.
 >
-> Love riding, hate setting up screens? Same. Everything is ready out of the box
+> Love riding, hate setting up screens? Same. Everything is ready out of the box.
 
 Nine numbers, all shouting at the same volume. Garmin builds great hardware and then ships *that* on it, year after year.
 We got tired of waiting, so we fixed it.
