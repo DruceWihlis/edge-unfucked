@@ -330,8 +330,8 @@ Setup is one button: **Connect Edge**, then say yes to Android's questions. The 
 that Android starts it when the Edge connects, and it stops about 6 minutes after the Edge is gone. The Edge asks through Garmin Connect;
 battery and signal never leave your phone and your Edge. More: [the app](../android/README.md).
 
-**Get it:** a test version for Android 12 and newer. Download `Unfucked.apk` from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases)
+**Get it:** for Android 12 and newer. Download `Unfucked.apk` from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases)
 and open it on the phone.
 
-**Why not Google Play?** For now there is only the APK. Google Play costs money and takes a round of testers first, so I will put the
-app there once enough people want it. Want it? [Star the repo](https://github.com/DruceWihlis/edge-unfucked) or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
+**Why no iOS, Google Play or App Store?** Stores cost money, and an iOS app is a second app to build. Both will come if enough
+people want them. Want one? [Star the repo](https://github.com/DruceWihlis/edge-unfucked) or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).

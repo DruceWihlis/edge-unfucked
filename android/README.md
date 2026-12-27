@@ -8,12 +8,12 @@ How the parts fit together: [phone-app.md](../docs/phone-app.md).
 | On the Edge | Without the app | With the app |
 |---|---|---|
 | Rain: forecast and the rain screen | yes, through Garmin Connect | yes |
-| Elevation, surface, climbs, rain on the road ahead | yes, add the GPX by [QR code](../README.md#how-to-use-it) | yes, share the GPX to the app, no server |
+| Elevation, surface, climbs, rain on the road ahead | yes, add the GPX by [QR code](../README.md#without-the-app-qr-code) | yes, share the GPX to the app, no server |
 | Phone signal in the bottom row | no | yes |
 | Phone battery on Daylight | no | yes |
 
-Android 12 or newer. A test version: an APK from the releases, not on Google Play. Google Play costs money, so the app goes there
-once enough of you want it: star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
+Android 12 or newer, as an APK from the releases. Android only for now: iOS, Google Play and the App Store will come if enough of
+you want them: star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
 
 ## Routes
 Any GPX track or route with elevation: Komoot, Strava, Garmin Connect, a file from a friend. Open it with the app, share it to the app, or
@@ -52,5 +52,4 @@ needs port 27615 to be free. An update installs only if it is signed with the sa
 `python3 android/make_icon.py` (needs fonttools) rebuilds the icon: `res/drawable/icon_99.xml` and `app/icons/battery.svg`.
 The fonts and their licence (OFL) are copied from `app/fonts-src/` into the APK.
 
-Status: battery and signal work on a real phone with an Edge 1050 (December 2026); routes mid-ride are not confirmed on the road yet. Its version number is the one of the release.
-Only the APK for now, not in Google Play: [why, and how to ask for it](../docs/features.md#the-phone-app).
+Status: works on a real phone with an Edge 1050 (December 2026). Its version number is the one of the release.

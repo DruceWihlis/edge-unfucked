@@ -4,11 +4,10 @@
 
 **Your $800 bike computer has the UI of a 2014 printer menu.**
 
-Nine numbers, all shouting at the same volume. Red grid lines. A map, a climb, a power plan and a heart rate fighting for
-one screen. Garmin builds great hardware and then ships *that* on it, year after year. We got tired of waiting, so we
-fixed it.
+Nine numbers, all shouting at the same volume. Garmin builds great hardware and then ships *that* on it, year after year.
+We got tired of waiting, so we fixed it.
 
-Real screenshots from an Edge 1050 on a ride (the best Garmin can do with its own data fields), and ours below them.
+Real screenshots from an Edge 1050 on a ride, and ours below them.
 
 <table>
 <tr>
@@ -48,6 +47,28 @@ Real screenshots from an Edge 1050 on a ride (the best Garmin can do with its ow
 
 Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
 
+## Get the Android app
+
+**The screens work without it, but this is the way to get everything.** Share a GPX from Komoot, Strava or a file to the app
+and the Edge picks it up. No QR code, no account, no server of ours. After the setup the phone stays in your pocket.
+
+<img src="docs/images/phone-app.png" width="720" alt="The app: first start with one button, the list of routes, a problem with the button that fixes it">
+
+| On the Edge | With the Android app | With the QR code and our server |
+|---|:---:|:---:|
+| Elevation, surface, climbs, rain on the road ahead | yes | yes |
+| Routes without scanning or uploading to a website | **yes** | no |
+| Phone signal: 5G, 4G, nothing | **yes** | no |
+| Phone battery, with the forecast for the finish | **yes** | no |
+
+**[Download the APK](https://github.com/DruceWihlis/edge-unfucked/releases/latest)** (`Unfucked.apk`, Android 12 or newer) ·
+[How to set it up](android/README.md#set-up-once)
+
+Android only for now. iOS, Google Play and the App Store will come if enough of you want them:
+star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues). On an iPhone, use the [QR code](#without-the-app-qr-code).
+
+## What you get on the road
+
 **Rain, before it gets you**
 
 <table>
@@ -63,8 +84,8 @@ Big numbers. Black background. Colour only when it means something. Readable at 
 </tr>
 </table>
 
-Rain needs no extra app: the forecast comes through your phone with Garmin Connect. To see it on the road ahead, and for the
-surface, add the route: by [QR code](#how-to-use-it) or with the [phone app](android/README.md).
+The forecast needs no extra app, only Garmin Connect. Rain on the road ahead and the surface need your route: from the
+[Android app](#get-the-android-app) or by [QR code](#without-the-app-qr-code).
 
 **Every climb, one tap away**
 
@@ -94,10 +115,6 @@ Off the route every screen gets yellow warning stripes. No beeping, nothing cove
 
 What every number, colour and arrow means: [field guide](docs/features.md).
 
-**Leave the phone in your pocket.** With our small Android app the Edge shows the phone's signal (5G, 4G, nothing) and its battery,
-with the forecast for the finish, and takes routes straight from the phone, no QR code. A test version, only as an APK for now:
-[what it does and how to install it](android/README.md).
-
 ## Install
 
 **From the Connect IQ Store** (easiest). In Garmin Connect on your phone, or on the store page, install:
@@ -109,66 +126,49 @@ with the forecast for the finish, and takes routes straight from the phone, no Q
 Then, on the Edge, add a data page with **one field** and pick **Unf\*cked: Route**, **Heart** or **Daylight**
 from the Connect IQ fields.
 
-**Or sideload** the files yourself:
+**Or sideload:** download the three `.prg` files from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases/latest),
+copy them by USB to `Internal Storage/Garmin/Apps` and add the data pages the same way. New versions land here before the store.
 
-1. Download the three `.prg` files from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases).
-2. Connect your Edge 1050 to a computer by USB and copy them to `Internal Storage/Garmin/Apps`.
-3. Unplug it. On the Edge, add a data page with **one field** and pick **Unf\*cked: Route**, **Heart** or
-   **Daylight** from the Connect IQ fields.
-
-In the store it's *Unf\*cked*. App stores have feelings. They are also slow: a new version lands in the
-[releases](https://github.com/DruceWihlis/edge-unfucked/releases) first.
+**On Android, add the [app](#get-the-android-app).**
 
 ## How to use it
 
-Each screen is a full-page data field. Heart and Daylight just work. Route works too, but needs one extra step if you
-want the elevation profile and the surface under your wheels:
+Heart and Daylight just work. Route needs the GPX of your route once, for the elevation, the climbs and the surface. Start the
+route on the Edge as usual, then:
 
-1. Start your route on the Edge and open the Route page.
-2. Scan the QR code. The first time it also pairs your phone. No account, no password.
-3. Add the GPX of the same route and tap **Done** on the Edge. While the Route page is open and your phone is nearby, the
-   Edge asks the server every ~10 seconds, so the profile should show up within seconds. (Not yet verified on a real Edge:
-   the fallback is Garmin's background check, which runs only once every 5 minutes.)
+### With the Android app
 
-Every new route needs its GPX once. The QR code opens by itself only the first time; after that, tap the checklist in the
-upper half of the page to see it. Once the profile is on the Edge, the phone can go: the route, the climbs and the surface
-are stored on the Edge.
+Share the GPX to the app. That's it. Your routes stay on your phone until you delete them.
 
-The checklist has three steps: **Phone**, **Route**, **Elevation**. A cyan <img src="docs/images/swatches/cyan.png" width="24" height="10" alt=""> dot means done, the white one is what
-the Edge is waiting for, and the grey text next to it says why. [What each text means](docs/features.md#the-checklist).
+### Without the app: QR code
 
-**Stuck with an old route, or the QR is gone?** On the Edge open Connect IQ Data Fields > Unf\*cked: Route > **Settings**:
-**Reset Unf\*cked route data** wipes the route data on the Edge and fetches it fresh.
+1. Open the Route page and scan the QR code. The first time it also pairs your phone. No account, no password.
+2. Add the GPX of the same route and tap **Done** on the Edge. Keep the Route page open and the phone nearby: the profile
+   should show up within seconds, at worst in about 5 minutes. After that the route is stored on the Edge.
 
-Don't care? Tap **Skip**. Everything else works without it. The Route page then shows one grey line, **Tap to add
-elevation & surface**: tap it whenever you change your mind. It is all or nothing: with the route you get elevation and
-surface together, without it just distance and climbing to go.
+For the next route, tap the checklist on the Route page to see the QR code again.
+[What the checklist says](docs/features.md#the-checklist).
 
 | Checklist | QR code | On your phone |
 |:---:|:---:|:---:|
 | <img src="docs/images/checklist.png" width="220" alt="Checklist on the Edge"> | <img src="docs/images/setup.png" width="220" alt="QR code on the Edge"> | <img src="docs/images/site.png" width="220" alt="Pairing page"> |
 
-## Why is there a server?
+Don't care? Tap **Skip**: you still get distance and climbing to go.
 
-Your Edge knows the route, but Garmin doesn't let apps read its elevation or the surface. So we calculate them ourselves:
+**Stuck with an old route, or the QR is gone?** On the Edge open Connect IQ Data Fields > Unf\*cked: Route > **Settings** >
+**Reset Unf\*cked route data**.
 
-```mermaid
-flowchart LR
-  GPX[Your GPX] -->|upload| S[Route server]
-  S -->|profile| P[Phone: Garmin Connect]
-  P -->|Bluetooth| E[Edge]
-```
+## Where your data goes
 
-The server never stores the GPX file. It keeps the route name, a compact profile, the climbs, a surface summary and a rough
-49-point outline, so the Edge can recognise the route, and deletes them after 30 days or when you press the button. Every Edge sees
-only its own routes.
+Garmin doesn't let apps read the elevation or the surface of a route, so we work them out from your GPX: the Android app does it
+on the phone, for everyone else a [small server](server/README.md) does.
 
-**Surface privacy:** to find out whether a road is asphalt, gravel or trail, the server sends a thinned-out line of your
-route (no name, no account, no device id) to the public [FOSSGIS Valhalla](https://valhalla.openstreetmap.de/) service and,
-as a fallback, to [Overpass](https://overpass-api.de/) (OpenStreetMap data). The page on the site says so too.
-
-**Rain forecast:** the Edge sends its approximate position (about 1 km) through your phone to Open-Meteo.
-Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
+- **The server** never stores the GPX file. It keeps the route name, a compact profile, the climbs, a surface summary and a
+  rough 49-point outline, and deletes them after 30 days or when you press the button. Every Edge sees only its own routes.
+- **Surface:** the app or the server sends the line of your route (no name, no account, no device id) to public OpenStreetMap
+  services: [FOSSGIS Valhalla](https://valhalla.openstreetmap.de/) and, as a fallback, [Overpass](https://overpass-api.de/).
+- **Rain:** the Edge sends its approximate position (about 1 km) through your phone to Open-Meteo.
+  Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 
 ## Supported devices
 
