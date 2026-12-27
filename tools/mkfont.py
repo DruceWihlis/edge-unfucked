@@ -31,10 +31,10 @@ FONTS = [
     ("n52", COND, 52, "Z" + NUM, 0),   # Heart zone code + Daylight avg / max
     ("t60", COND, 60, NUM, -1),
     ("n32", COND, 32, NUM, 0),
-    ("n36", COND, 36, "0123456789hm—: °%–·-.", 0),   # "." for the climbs list
-    ("n28", COND, 28, NUM + "–°", 0),   # status row: today's low-high (minus = "-" as formatted by the code)
+    ("n36", COND, 36, "0123456789hm—: °%–·-.G", 0),   # "." for the climbs list, "G" for 4G / 5G
+    ("n28", COND, 28, NUM + "–° ", 0),   # status row: today's low-high (minus = "-" as formatted by the code)
     ("t20", COND, 20, "0123456789-°", 0),   # status row: low / high as a small column when the row is too wide
-    ("u44", COND, 44, "kmbp~hin", 0),
+    ("u44", COND, 44, "kmbp~hin%", 0),
     ("l23", BARL, 23, ASCII, 0),
     ("l17", BARL, 17, ASCII, 0),   # Daylight: sun-time labels
     ("l19", BARL, 19, ASCII, 0),   # Daylight halves: "ESTIMATED FINISH" next to the battery block

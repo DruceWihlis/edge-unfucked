@@ -74,7 +74,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     changes the vertical spacing.
 12. **Clock on every screen, same place:** bottom centre just above the safe line (`Gfx.CLOCK_BASE`), grey `0x9a9a9a`,
     36 px. Screen content ends above y 728.
-12a. **Status row = clock + weather + wind, same on all screens:** `14:28  <icon> 12° 8–15°  <arrow>28`, built right to
+12a. **Status row = clock + phone signal + weather + wind, same on all screens:** `14:28  <icon> 12° 8–15°  <arrow>28`, built right to
     left from x 456, no separator dots, gaps of 17 px (8 between temperature and range). Temperature and wind are n36, the
     low-high range is grey n28. The wind block is a filled notched arrow + km/h (rounded, white, no unit). The arrow shows
     where the wind blows TO relative to the rider: up = tailwind, down = headwind, in 10 degree steps. Its colour is the
@@ -88,23 +88,31 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     on the setup screen, not in small fields; on Route a climb screen that opens by itself closes it, and it is never open
     together with SURFACE. Little text: no title, no update time, no headline, no unit, no temperature per hour. TODAY and
     TOMORROW, each: the label, 14 px after it the day's temperature range in grey ("7–11°", nothing when unknown), and at
-    the right the one fact about that day. Today, over the next 12 h: cyan "~4 h to rain" / "<1 h to rain" / "light rain
+    the right the one fact about that day. Today, over the next 12 h: cyan "~1h 30m to rain" (rule 22c) / "light rain
     now" / "rain now" / "heavy rain now", grey "dry" when the known rest is dry. Tomorrow: cyan "6:00-11:00 rain" (one wet
     run) or "rain 15 of 24 h" (several runs: the wet hours), grey "dry" only when the whole day is known (partly known and dry so far: nothing). Nothing
     known: "no forecast". Two charts of the same scale over the full width (18 px per hour), small ticks at 6, 12, 18 h and
-    only "00:00", "12:00", "24:00" under them. Levels: light < 2.5 mm/h `0x33ccff`, rain < 7.5 `0x0a5cff`, heavy
+    only "00:00", "12:00", "24:00" under them. The two days are the same shape; the gap above TOMORROW equals the gap above BACK. Levels: light < 2.5 mm/h `0x33ccff`, rain < 7.5 `0x0a5cff`, heavy
     `0xff2d95`; under 0.1 mm is dry (a grey dash). Bar 130 px * sqrt(mm / 10), at least 6, 10 mm and more is full. The peak
-    of each wet run is written above it. Hours without data are hatched with "N/A". Without real millimetres (Garmin's
+    of each wet run is written above it, the highest of the day with its unit ("2.4 mm", the unit in the colour of the number). Hours without data are hatched with "N/A". Without real millimetres (Garmin's
     conditions only, nominal 1 / 4 / 9 mm) there are bars but no numbers.
 12c. **Rain ahead on the route** (Route screen only, not on the climbs screens): over the whole graphic box, to the right of
     the rider, diagonals rising to the right mark where the rider will meet rain: the hour of a place = now + its distance
     / the average speed including stops (5 m/s while unknown), the forecast is the one of the rider's place. So the hatched
     part moves as the rider gets faster or slower. Level colours, no outline: light 2 px every 22 px, rain 3 px every 14,
     heavy 4 px every 9; the phase is fixed (no flicker). The rider line and the surface band stay untouched. In the grey
-    line under the profile: cyan "8 km to rain" ("<1 km to rain"), dropped below 12 px to a neighbour, nothing while it
+    line under the profile: cyan "~1h 30m to rain" (rule 22c; the time, not the distance), dropped below 12 px to a neighbour, nothing while it
     rains where the rider is. No rain: nothing at all. (`Rain.ahead`)
 
 ## Missing and uncertain data
+    **The phone's signal** stands 18 px right of the clock: four filled stairs and the network in the clock's font ("5G",
+    "4G"). White; yellow when weak (3G or 2G at any strength, or one stair); no signal = four dark red stairs, no words.
+    It needs the Android app: asked every 10 s while the field is on screen and at once on return, never a pause over 30 s; shown only when the answer is under
+    60 s old
+    (`PhoneSignal`), else nothing. No room for the network: stairs alone.
+    **Below zero** the day's low and high are always the small column, the warmer on top: a dash next to a minus is
+    unreadable. The RAIN screen writes "-15° -10°" then.
+
 13. **Show "--", not garbage.** Missing data is explicit and calm. Every screen must look right in the "start of ride /
     data not loaded yet / server unreachable" state; check it on every change and new feature (demo scenario +
     screenshot).
@@ -174,24 +182,29 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
 20c. **One climb screen, two looks.** *Being ridden* (from 300 m before the start to the top): the ridden part grey, the
     rider line, "21% climbed" / "200 m to start" top left inside the graphic (a climb is low there; the text stands on black,
     so a steep start only loses its corner and the rider line begins under it), TO TOP (with the white flag: something on the way; cyan is the end of the
-    route) and GAIN LEFT, GRADE % = the next 2 km and, as the second row of the same block (rows 72 px apart), SURFACE
+    route) and GAIN LEFT, GRADE % = the next 2 km and, as the second row of the same block (rows 72 px apart), SURFACE KM
     of the same 2 km on the same scale, its names under the pieces as on Route. Where the top is inside the 2 km both strips end
     there, each with its own white flag; the km in the pieces count only to the top. The 10 px band of the whole climb stays under the profile.
-    *Any other climb*, ahead or done alike: full grade colours, no rider line, LENGTH / GAIN with "5.9% avg" / "9% max" under them; top
+    *Any other climb*, ahead or done alike: full grade colours, no rider line, two pairs of numbers: LENGTH / GAIN and
+    AVG GRADE / MAX GRADE (same size, no notes); top
     left "2.5 km to start", or once done a green tick and "climbed". Grey for a done climb is for the list and its strip only.
     **Reaching the top ends the live screen**: back to the route, also when it was opened by hand; no screen of zeros.
     The position is held against GPS noise (50 m back changes nothing). The next climb's screen opens as usual.
-21a. **The surface of the whole route is one tap away.** The SURFACE block says what most of the route is ("99% asphalt", grey, right)
+21a. **The surface of the whole route is one tap away.** The SURFACE KM block says what most of the route is ("99% asphalt", grey, right)
     and a tap opens the SURFACE screen: the route length, one strip of the road from start to finish (in route order, the dashed rider
-    line on it), a row per category, the most first (all five stay, so the screen is also the legend of the colours; absent ones grey,
-    at the end), and BACK. SURFACE and RAIN close by themselves once the rider leaves the data page. Under the surface band of the
+    line on it), a row per category, always in the same order, headed SMOOTH TO ROUGH (asphalt, cobbles, gravel, trail, unknown; never sorted by
+    size; only the strip follows the road) (all five stay, so the screen is also the legend of the colours; absent ones grey), and BACK. A piece of a band or of this strip narrower than 4 px is not drawn (it reads as dirt), its
+    neighbour goes on over it (`Surface.pieces`); the rows still count it. Under the surface band of the
     climbs screens the names stand by the rule of SURFACE (where they fit).
 22. **Time left:** grey "~1h 26m left" right-aligned in the "49% done" line = shown finish minus shown clock (including
     stops). Hidden while the finish is unknown. Between the two stands only the way to the rain (12c).
-22a. **Highest / lowest point of the route** ("▲400 ▼4 m": drawn triangles 12 px, 3 px to the number, 8 px between the two
-    numbers; sub font, grey) stands on the climbs list: centred between UP and DOWN (6 px to each at least, left out when
-    wider), or without a pager as a last block of its own. A route without climbs does not show it. Values: exact whole
-    metres from the server (`hi` / `lo`), else the shape's min / max. Widest case: demo `minmax-big` (4808 / 1035).
+22a. **A page opens in its default state.** What was opened with a tap and has BACK (RAIN, SURFACE, the day arc) closes as
+    soon as the rider leaves the data page: coming back shows the screen under it (on Route the tab that was open, on
+    Daylight the blocks). The Edge does not say so reliably: one missed draw counts as leaving (`EpField`).
+22b. **One dashed line for "here / now"** on every screen (rider on a profile, on a surface strip, now on the rain chart):
+    3 px, 8 on / 6 off, whole dashes only (`Gfx.dashes`), and it sticks out of its strip by the same above and below.
+22c. **Time to rain is rough, rounded down, the same everywhere:** "<5 min", "~45 min" (steps of 5), "~1h 30m" (steps of 10,
+    up to 3 h), "~4 h".
 23. **Finish on the 24 h scales = a plain cursor** in the finish colour (always cyan, never red; a finish after midnight
     wraps to the left part of the scale), exactly the size and shape of the white "now" cursor (the Daylight strip). No flag, no label. The "Estimated finish" block is the right half of the riding row on Daylight (label EST. FINISH with the flag on its left,
     and the time, both cyan; "--" while unknown); only its notes are grey.
@@ -207,12 +220,17 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     yellow for y 0..18 and fade out by y 132 in 6 px bands, at the bottom full for y 794..800 and fade out by y 766 in 2 px
     bands (decoration only, so allowed in the page-dot zone). Fade: `(1 - (d - P) / (L - P)) ^ 1.6`, d = distance from the
     edge. The full-bright plateau keeps the stripe tips cut by the screen edge (a fade from the very edge looks rounded).
-    Small text that lies in the stripes gets a black backing (`Gfx.plate`, radius 5), only there: "HEART RATE" on Heart
-    (not the big numbers or the zone), TODAY + temperature range, the fact at the right and the peak numbers of today on RAIN.
+    **Text in the stripes always stands on black.** Every label, note and small number that lies in the upper stripes
+    (baseline above y 132, in practice the first line of a screen) gets a black backing (`Gfx.plate` / `Gfx.labelPlate`,
+    radius 5), only while off route. This holds for every screen: the three main ones (Route, Heart, Daylight) and the ones
+    with BACK (RAIN, SURFACE, the day arc), and for every new screen. The big numbers need none. Now: "HEART RATE";
+    "SPEED KM/H" and the difference to the average (RIDING TIME / EST. FINISH when they are the top block); SURFACE and the route length; TODAY + range, the fact
+    and today's peak numbers on RAIN; the numbers over the highest climbs of the list. Check every change with an off route shot.
     **"OFF ROUTE" never stands in the stripes: it takes a place that is there anyway** (`Gfx.offBadge`: yellow, 138 x 27, radius 5,
     black l23, the size of a filled tab). Route: the ROUTE tab becomes OFF ROUTE, filled yellow, or yellow letters while another
     tab is open; a route without climbs has no tabs, there the badge stands where that tab would be. Heart and Daylight: at the
-    right end of the first label line; Daylight without SPEED: in the middle of the gap above the first block. Not on the screens
+    right end of the first label line; Daylight without SPEED and on the day arc: the same place at the top (in the middle of the gap above the first block
+    only where that block starts too high). Not on the screens
     opened by a tap (RAIN, SURFACE). All screens start 14 px under Garmin's pause frame (y 2..13): `FIELD_TOP` 27. The curtain stays while the
     timer is paused. Nothing moves when the state changes. The Route screen may also say
     "<X> km to route" while the rider rides to the start.
@@ -291,7 +309,7 @@ CyclistsHub, Cyclingnews, the5krunner), Hammerhead support/community, Garmin for
     forecast `~34% at finish` / `~56 min left` / `~10 min to full` with a green bolt; one 18 px bar, hatched = used on the
     way; white ok, yellow tight, red hatched when empty, green charging). Between DAYLIGHT and BATTERY, as the second row of the DAYLIGHT block (60 px apart, like
     the two batteries), stands **RAIN**, only
-    once there is rain data for today (then it stays for the ride): label, at the right cyan "1h 36m to rain" / "rain now"
+    once there is rain data for today (then it stays for the ride): label, at the right cyan "~1h 30m to rain" / "rain now"
     or grey "dry" (next 12 h), and a bar of exactly the size of the day strip: wet hours in their level colours, hours
     without data hatched, the same now and finish cursors at the same x (no battery cursors). A tap on DAYLIGHT opens the
     arc screen (26a), a tap on RAIN the RAIN screen (12b).

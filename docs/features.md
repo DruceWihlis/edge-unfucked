@@ -3,17 +3,30 @@
 What every number, colour and arrow means.
 
 [Bottom row](#bottom-row-all-three-screens) · [Off route](#off-route-all-three-screens) · [Route](#route) ([checklist](#the-checklist), [climbs](#climbs)) ·
-[Heart](#heart) · [Daylight](#daylight)
+[Heart](#heart) · [Daylight](#daylight) · [Rain](#rain) · [Phone app](#the-phone-app)
 
 ## Bottom row (all three screens)
 
 | What | Meaning |
 |---|---|
 | **13:51** | Clock, always 24 h. |
+| Stairs + **4G** | The phone's cellular signal, with [the phone app](#the-phone-app). See below. |
 | Weather icon, **12°** | Now, from the forecast your phone syncs to the Edge. |
-| **8-15°** | Today's low and high. |
+| **8-15°** | Today's low and high. Below zero they stand in a column, the warmer on top. |
 | Arrow + **28** | Wind, km/h. See below. |
-| Drop + **40%** | Chance of rain: the highest in the next 3 hours. |
+
+A tap on the weather or the wind opens the [rain screen](#rain).
+
+### Phone signal
+
+So you know without touching the phone whether a message or a call can reach you. Four stairs and the network name, refreshed every 10 seconds.
+
+| Looks | Means |
+|---|---|
+| White, **5G** / **4G** | Fine. |
+| Yellow | Weak: 3G or 2G at any strength, or one stair. |
+| Four dark red stairs, no name | No cellular signal. |
+| Nothing | No phone app, or the phone is not connected to the Edge. |
 
 ### The wind arrow
 
@@ -36,7 +49,8 @@ does not blink. A ring instead of an arrow: no heading yet (you have not moved).
 
 Off the course, also on the way to its start, all three screens get a **warning curtain**: fading yellow <img src="images/swatches/yellow.png" width="24" height="10" alt=""> diagonal stripes at
 the top and a short band of them at the bottom, with an **OFF ROUTE** label at the top. Nothing is covered and nothing
-moves. Back on the course the stripes are gone.
+moves. Back on the course the stripes are gone. Small text that falls
+into the stripes gets a black backing, on every screen, also on the ones you open with a tap.
 
 - On Route the profile stays and your position freezes where you left. TO GO and TO CLIMB turn grey with a `~`: estimates.
 
@@ -61,7 +75,7 @@ even for a single short piece; the [climb screen](#climbs) shows it in more deta
 | | |
 |---|---|
 | **30% done** | Your position along the route, not the odometer. |
-| **▲563 ▼96 m** | The **highest and lowest point** of the route, not climbing totals. |
+| **~45 min to rain** | When you reach the rain on the road ahead, see [Rain](#rain). |
 | **~2h 0m left** | Time to the estimated finish. |
 
 **Without server data** (a Garmin course is loaded but no uploaded route matches, or you tapped Skip) there is no
@@ -74,9 +88,13 @@ to open the QR and add the route; with the route you get elevation and surface t
 because you are off the route or not on it yet.
 
 **Surface** (needs the route server, same pairing as the profile): a 10 px band under the profile shows the whole route,
-and **SURFACE** the next 20 km from you: the length in km inside each part (the rest of the current one), the name
+and **SURFACE KM** the next 20 km from you: the length in km inside each part (the rest of the current one), the name
 under it where it fits. Where the road goes on, the right end fades out; where the route ends, a cyan <img src="images/swatches/cyan.png" width="24" height="10" alt=""> flag stands after
-the strip. Without surface data for the route the band and SURFACE are simply not there.
+the strip. Without surface data for the route the band and SURFACE KM are simply not there.
+
+**Tap SURFACE KM** for the surface of the whole route: one strip from start to finish with your position on it, and a row per
+surface, always **smooth to rough**, with its kilometres and share. BACK, or a swipe to another page, closes it. Pieces too
+short to see are left out of the strip and still counted in the rows.
 
 | <img src="images/swatches/surface-asphalt.png" width="48" height="20" alt=""><br>Ultramarine | <img src="images/swatches/surface-cobbles.png" width="48" height="20" alt=""><br>Orchid | <img src="images/swatches/surface-gravel.png" width="48" height="20" alt=""><br>Peach | <img src="images/swatches/surface-trail.png" width="48" height="20" alt=""><br>Rust | <img src="images/swatches/surface-unknown.png" width="48" height="20" alt=""><br>Hatched |
 |:---:|:---:|:---:|:---:|:---:|
@@ -136,10 +154,11 @@ for that climb only. It never comes up off route or before the start.
 - The profile of the climb in the [grade colours](#route), the ridden part grey, you are the dashed line.
 - **21% climbed**: of its height, not its length. On the right its full length and gain.
 - **TO TOP** (km) and **GAIN LEFT** (m).
-- **GRADE**: the next 2 km of the climb, one piece per part, the grade in % inside. The first piece is where you are now. Where the
+- **GRADE %**: the next 2 km of the climb, one piece per part, the grade inside. The first piece is where you are now. Where the
   climb goes on, the strip fades out; where it ends, a white flag marks the top.
+- **SURFACE KM**: the surface of the same 2 km on the same scale.
 
-**A climb ahead:** how far it is to the start, its average and maximum grade, **LENGTH** and **GAIN**.
+**A climb ahead:** how far it is to the start, **LENGTH** and **GAIN**, **AVG GRADE** and **MAX GRADE**.
 
 **All climbs**
 - The whole route with every climb as a wedge: the higher, the more gain; the colour is the average grade; done ones are grey. You are
@@ -192,16 +211,18 @@ Four blocks, top to bottom (all but DAYLIGHT [can be switched off](#switching-bl
 
 1. **SPEED KM/H**: the current speed, and on the right how far you are above (<img src="images/swatches/green.png" width="24" height="10" alt=""> green) or below (<img src="images/swatches/red.png" width="24" height="10" alt=""> red) your average. Nothing while stopped. The bar under it runs from 0 to 60 km/h (longer if your top speed is higher) and is filled up to the current speed. Two marks on it: your average <img src="images/swatches/cyan.png" width="24" height="10" alt=""> (cyan, "18.5 avg", moving speed only) and your top speed (orange, "52.4 max").
 2. **RIDING TIME**: the timer, with the share of the elapsed time you were moving. With a route, **EST. FINISH** (flag and time, cyan) stands on the right: the [estimated finish](#estimated-finish).
-3. **DAYLIGHT**: the whole day, midnight to midnight (colours below), and under it the four sun times in a row: **first light, sunrise, sunset, last light** (past ones grey <img src="images/swatches/grey.png" width="24" height="10" alt="">). First / last light = civil twilight, sun 6° below the horizon: lights on before it. Sun times are calculated on the Edge from your position, no internet needed. With a route, the cyan line next to the label says how far from sunset you land: "1h 27m before sunset".
+3. **DAYLIGHT**: the whole day, midnight to midnight (colours below), and under it the four sun times in a row: **first light, sunrise, sunset, last light** (past ones grey <img src="images/swatches/grey.png" width="24" height="10" alt="">). First / last light = civil twilight, sun 6° below the horizon: lights on before it. Sun times are calculated on the Edge from your position, no internet needed. With a route, the cyan line next to the label says how far from sunset you land: "1h 27m before sunset". A tap on DAYLIGHT opens the day as a big arc.
+   Under it, once there is a forecast, the **RAIN** bar: the same day, the wet hours in the [rain colours](#rain), and on the right
+   "~1h 30m to rain", "rain now" or "dry". A tap on it opens the rain screen.
 4. **BATTERY**: the charge now, one bar and, on the right, what the forecast says (below).
 
-| <img src="images/swatches/day-night.png" width="48" height="20" alt=""><br>Night | <img src="images/swatches/day-twilight.png" width="48" height="20" alt=""><br>Twilight | <img src="images/swatches/day-golden.png" width="48" height="20" alt=""><br>First / last hour of sun | <img src="images/swatches/day-day.png" width="48" height="20" alt=""><br>Day | <img src="images/swatches/white.png" width="48" height="20" alt=""><br>Tick: now | <img src="images/swatches/cyan.png" width="48" height="20" alt=""><br>Tick: [finish](#estimated-finish) | <img src="images/swatches/red.png" width="48" height="20" alt=""><br>Tick: battery runs out |
+| <img src="images/swatches/day-night.png" width="48" height="20" alt=""><br>Night | <img src="images/swatches/day-twilight.png" width="48" height="20" alt=""><br>Twilight | <img src="images/swatches/day-golden.png" width="48" height="20" alt=""><br>First / last hour of sun | <img src="images/swatches/day-day.png" width="48" height="20" alt=""><br>Day | <img src="images/swatches/white.png" width="48" height="20" alt=""><br>Triangle above: now | <img src="images/swatches/cyan.png" width="48" height="20" alt=""><br>Triangle below: [finish](#estimated-finish) | <img src="images/swatches/red.png" width="48" height="20" alt=""><br>Triangle above: battery runs out |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 
-When two ticks come closer than about 20 minutes they share the height, so none hides another: **now** and the **battery** tick keep the upper
-half, the **finish** the lower one. You see it at the end of every ride.
+Each triangle keeps its side for good, so they never hide one another: **now** and an empty **Edge** above the bar, your **finish**
+and an empty **phone** below it.
 
-<img src="images/daylight-end.png" height="400" alt="Daylight 12 minutes before the finish: the now tick above the finish tick">
+<img src="images/daylight-end.png" height="400" alt="Daylight 12 minutes before the finish: now above the strip, finish below it">
 
 ### Battery at the finish
 
@@ -211,7 +232,7 @@ The label always says the charge now: **BATTERY 71%**. The bar shows it: the hat
 |---|---|---|
 | <img src="images/swatches/grey.png" width="48" height="20" alt=""> **~34% at finish** | grey hatched, white | Enough: 20 % or more left at the finish. |
 | <img src="images/swatches/yellow.png" width="48" height="20" alt=""> **~12% at finish** | grey hatched, yellow | Tight: under 20 % at the finish. |
-| <img src="images/swatches/red.png" width="48" height="20" alt=""> **~56 min left** / **~1h 10m left** | red hatched | The battery dies before the finish; the text is the time it lasts. A red tick on the day strip shows the clock time when it runs out. |
+| <img src="images/swatches/red.png" width="48" height="20" alt=""> **~56 min left** / **~1h 10m left** | red hatched | The battery dies before the finish; the text is the time it lasts. A red triangle on the day strip shows the clock time when it runs out. |
 | <img src="images/swatches/green.png" width="48" height="20" alt=""> **~10 min to full** / **charging…** / **full** | green | Charging, with a bolt before the text (the part above 80 % counts at half speed). "charging…" until the charging rate is known. |
 | **~20 min to forecast** | white | Still measuring (first 20 min, or after unplugging). |
 | (no text) | white | No route loaded, or not on it: only the charge now. |
@@ -219,14 +240,14 @@ The label always says the charge now: **BATTERY 71%**. The bar shows it: the hat
 <img src="images/daylight-battery-empty.png" height="400" alt="Daylight screen when the battery will not last to the finish">
 
 When the battery will not last to the finish, the text on the right of the battery bar turns red and shows the time left
-("~56 min left"), and the bar is hatched red. A red mark on the day strip shows the clock time when it runs out.
+("~56 min left"), and the bar is hatched red. A red triangle on the day strip shows the clock time when it runs out.
 
 The measurement survives a restart of the field (course selected, Resume).
 
 ### Phone battery
 
-With our small Android app **Unf\*cked: Battery** ([below](#the-phone-app)) on your phone, the block shows two batteries: **EDGE** and, under it, **PHONE**,
-with the same bar and the same forecast. If the phone dies before the finish, its row turns pink and a pink tick on the day strip shows when.
+With our small Android app ([below](#the-phone-app)) on your phone, the block shows two batteries: **EDGE** and, under it, **PHONE**,
+with the same bar and the same forecast. If the phone dies before the finish, its row turns pink and a pink triangle under the day strip shows when.
 
 <img src="images/daylight-phone.png" height="400" alt="Daylight with the phone battery: the phone will not last to the finish">
 
@@ -247,25 +268,6 @@ with the same bar and the same forecast. If the phone dies before the finish, it
   opening of the field, and the other blocks share the space again.
 - The phone needs no internet for it. Android only.
 
-#### The phone app
-
-<img src="images/phone-app.png" height="400" alt="Three screens of the app: the first start with one button, the everyday screen without buttons, a problem with the button that fixes it">
-
-**Unf\*cked: Battery** tells the Edge how full the phone is. That is all it does, so there is next to nothing in it:
-
-- **Setup is one button.** Tap **Connect Edge** and say yes to Android's questions. The Edge must be paired in Garmin Connect already.
-- **After that you never open it.** Android starts it when the Edge connects. About 6 minutes after the Edge is gone it stops by itself.
-- **If something is wrong** it says what, with one button that fixes it: Bluetooth is off, Android may stop it mid ride, no paired Edge.
-- **Private.** No internet, no account. The Edge asks through Garmin Connect, the answer never leaves your phone and your Edge.
-- **Hidden diary.** Long press the headline: when the Edge connected, when it asked, and **Choose another Edge**.
-- After a **Force stop** in Android's settings, open it once.
-
-**Get it:** a test version for Android 12 and newer. Download `Unfucked-Battery.apk` from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases)
-and open it on the phone.
-
-**Why not Google Play?** For now there is only the APK. Google Play costs money and takes a round of testers first, so I will put the
-app there once enough people want it. Want it? [Star the repo](https://github.com/DruceWihlis/edge-unfucked) or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
-
 ### Switching blocks off
 
 **Speed**, **riding time** and **battery** can each be switched off in the [settings](settings.md#unfcked-daylight). The
@@ -276,3 +278,51 @@ With all three off, DAYLIGHT takes the whole screen: the day as an arc with a ti
 with the next one highlighted. No ESTIMATED FINISH there: switch riding time on to see it.
 
 <img src="images/daylight-full.png" height="400" alt="Daylight full screen">
+
+## Rain
+
+The forecast comes from [Open-Meteo](https://open-meteo.com/) through your phone, once an hour. Without it, from Garmin's weather (no millimetres).
+
+<img src="images/rain.png" height="400" alt="Rain screen: today and tomorrow hour by hour">
+
+Tap the weather at the bottom of any screen, or the RAIN row on Daylight. **Today** and **tomorrow**, hour by hour, with the day's low
+and high. The peak of each shower is written above it; the highest one carries **mm**.
+
+| Bar | Means |
+|---|---|
+| Light blue | light, under 2.5 mm/h |
+| Blue | rain, under 7.5 mm/h |
+| Pink | heavy |
+| Grey dash | dry |
+| Hatched, **N/A** | no data for that hour |
+
+Right of the day name one fact: today "~1h 30m to rain", "rain now" or "dry"; tomorrow "6:00-11:00 rain", or "rain 15 of 24 h" when it
+comes and goes. BACK, or a swipe to another page, closes the screen.
+
+**Rain on the road ahead.** On Route the profile is crossed with diagonal lines where you will meet rain: the place and the hour you will
+be there, from your average speed. Under the profile, how long until you reach it. No rain ahead: nothing at all.
+
+<img src="images/rain-ahead.png" height="400" alt="Route screen with rain ahead on the profile">
+
+Times to rain are rough on purpose, the forecast is not better than that: "<5 min", "~45 min" (steps of 5), "~1h 30m" (steps of 10), "~4 h".
+
+## The phone app
+
+<img src="images/phone-app.png" height="400" alt="Three screens of the app: the first start with one button, the everyday screen without buttons, a problem with the button that fixes it">
+
+**Unf\*cked** for Android does three things for the Edge:
+
+- **Battery**: how full the phone is, for [Daylight](#phone-battery).
+- **Signal**: 5G, 4G or nothing, in the bottom row of all three screens.
+- **Routes without a QR code**: share a GPX to the app (Komoot, Strava, a file) and the Route field picks it up, also in the middle of
+  a ride. No account, no server. The road surface needs the internet once per route.
+
+Setup is one button: **Connect Edge**, then say yes to Android's questions. The Edge must be paired in Garmin Connect already. After
+that Android starts it when the Edge connects, and it stops about 6 minutes after the Edge is gone. The Edge asks through Garmin Connect;
+battery and signal never leave your phone and your Edge. More: [the app](../android/README.md).
+
+**Get it:** a test version for Android 12 and newer. Download `Unfucked.apk` from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases)
+and open it on the phone.
+
+**Why not Google Play?** For now there is only the APK. Google Play costs money and takes a round of testers first, so I will put the
+app there once enough people want it. Want it? [Star the repo](https://github.com/DruceWihlis/edge-unfucked) or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).

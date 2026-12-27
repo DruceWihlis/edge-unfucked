@@ -20,7 +20,7 @@ module RainScreen {
             var name = (day == 0) ? "TODAY" : "TOMORROW";
             var temp = Rain.tempRange(d, day * 24);
             var tempX = Gfx.SAFE_L + Gfx.textW(dc, name, lbl) + RainLayout.TEMP_GAP;
-            var fact = (day == 0) ? Rain.todayFact(d, now, false) : Rain.tomorrowFact(d);
+            var fact = (day == 0) ? Rain.todayFact(d, now) : Rain.tomorrowFact(d);
             if (off && day == 0) {   // only today's row lies on the stripes
                 Gfx.plate(dc, Gfx.SAFE_L - 10, y - 23, tempX + Gfx.textW(dc, temp, num) - Gfx.SAFE_L + 20, 33);
                 var w = Gfx.textW(dc, fact[0], sub);
@@ -32,10 +32,10 @@ module RainScreen {
             bars(dc, data, day * 24, base, sub);
             axis(dc, base, num);
             if (day == 0 && now >= 0.0 && now < 24.0) {   // before the numbers: their backing cuts the line
-                nowLine(dc, RainLayout.X0 + (now * RainLayout.STEP).toNumber(), base - RainLayout.CHART_H - 4, base + 4);
+                Gfx.dashes(dc, RainLayout.X0 + (now * RainLayout.STEP).toNumber(), base - RainLayout.CHART_H - 9, base + 9, Gfx.FG);
             }
             if (data.exact) {
-                numbers(dc, data, day * 24, base, num, off && day == 0);
+                numbers(dc, data, day * 24, base, num, sub, off && day == 0);
             }
         }
         BackButton.draw(dc, lbl);
@@ -106,17 +106,22 @@ module RainScreen {
         Gfx.text(dc, Gfx.SAFE_R, y, num, "24:00", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
-    // The peak of each wet run above its bar, on black.
-    function numbers(dc as Dc, d as RainData, off as Number, base as Number, num as Graphics.FontType,
+    // The peak of each wet run above its bar, on black; the highest one of the day says the unit.
+    function numbers(dc as Dc, d as RainData, off as Number, base as Number, num as Graphics.FontType, sub as Graphics.FontType,
                      striped as Boolean) as Void {
         var pk = Rain.peaks(d.mm, off, off + 24);
+        var top = 0;
+        for (var i = 1; i < pk.size(); i++) {
+            top = (d.mm[pk[i]] > d.mm[pk[top]]) ? i : top;
+        }
         var right = RainLayout.X0;   // end of the number before
         var lastH = 0;
         for (var i = 0; i < pk.size(); i++) {
             var v = d.mm[pk[i]];
             var h = Rain.barH(v, RainLayout.CHART_H, RainLayout.BAR_MIN);
             var s = Rain.mmText(v);
-            var w = Gfx.textW(dc, s, num);
+            var nw = Gfx.textW(dc, s, num);
+            var w = nw + ((i == top) ? 4 + Gfx.textW(dc, "mm", sub) : 0);
             var cx = RainLayout.peakX(pk[i] - off, w, RainLayout.sameRows(h, lastH) ? right : RainLayout.X0);
             if (cx < 0) {
                 continue;
@@ -130,18 +135,11 @@ module RainScreen {
                 dc.fillRectangle(cx - w / 2 - 3, base - h - RainLayout.PEAK_BOX, w + 6, RainLayout.PEAK_BOX - 3);
             }
             var l = Rain.level(v);
-            Gfx.text(dc, cx, base - h - RainLayout.PEAK_DY, num, s, (l == Rain.LIGHT) ? Gfx.FG : Gfx.RAIN[l],
-                     Graphics.TEXT_JUSTIFY_CENTER);
-        }
-    }
-
-    // "Now": dashed like the rider line of Route (3 px, 8 on / 6 off), counted from the bottom.
-    function nowLine(dc as Dc, x as Number, top as Number, end as Number) as Void {
-        dc.setColor(Gfx.FG, Gfx.BG);
-        for (var y = end - 8; y > top - 8; y -= 14) {
-            var t = (y < top) ? top : y;
-            if (y + 8 - t >= 3) {
-                dc.fillRectangle(x - 1, t, 3, y + 8 - t);
+            var x = cx - w / 2;
+            Gfx.text(dc, x, base - h - RainLayout.PEAK_DY, num, s, (l == Rain.LIGHT) ? Gfx.FG : Gfx.RAIN[l],
+                     Graphics.TEXT_JUSTIFY_LEFT);
+            if (i == top) {
+                Gfx.text(dc, x + nw + 4, base - h - RainLayout.PEAK_DY, sub, "mm", (l == Rain.LIGHT) ? Gfx.FG : Gfx.RAIN[l], Graphics.TEXT_JUSTIFY_LEFT);
             }
         }
     }

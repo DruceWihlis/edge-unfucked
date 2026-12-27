@@ -8,7 +8,7 @@ import Toybox.Lang;
 module FgPoll {
     const OK_S = 10;       // seconds between two tries
     const ERR_S = 30;      // seconds between two tries after a failed one
-    const STUCK_S = 45;    // a request in flight for this long is given up (its callback never came)
+    const STUCK_S = 30;    // a request in flight for this long is given up (its callback never came)
 
     const POLL_NONE = 0;   // not polling
     const POLL_IDLE = 1;  // polling, waiting for the next try

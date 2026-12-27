@@ -10,7 +10,7 @@ import java.net.Socket;
 
 /**
  * Tiny HTTP server on 127.0.0.1 only. The Edge asks it through Garmin Connect:
- * GET /battery -> {"v":1,"pct":64,"chg":0}; GET /v1/routes?limit=8 -> the routes (RouteStore.reply), the same path as on the server.
+ * GET /battery -> {"v":1,"pct":64,"chg":0,"sig":2,"net":"4G"} (sig = cellular signal 0..4, net = 5G/4G/3G/2G, both only when known; "rv" = version of the route list, only with routes kept in the app); GET /v1/routes?limit=8 -> the routes (RouteStore.reply), the same path as on the server.
  * Nothing outside the phone can reach it. Always sends Content-Length: Garmin Connect loses chunked replies. No Android classes here,
  * so it is tested on a plain JVM (android/test).
  */
@@ -20,6 +20,9 @@ final class BatteryServer implements Runnable {
     interface Source {
         int percent();        // 0..100, -1 = unknown
         boolean charging();
+        int signal();         // cellular signal 0..4, -1 = unknown (no SIM, no permission)
+        String network();     // "5G", "4G", "3G", "2G" or ""
+        int routesVersion();  // changes with the route list the Edge would get, -1 = no routes kept here
         void asked(int percent);   // the Edge has just read the level
         RouteStore.Reply routes(int limit);
         void tookRoutes(RouteStore.Reply reply);   // the Edge has just read them
@@ -83,12 +86,26 @@ final class BatteryServer implements Runnable {
         }
         boolean ok = first != null && (first.startsWith("GET /battery ") || first.startsWith("GET /battery?"));
         int p = ok ? source.percent() : -1;
-        String body = ok && p >= 0 ? "{\"v\":1,\"pct\":" + p + ",\"chg\":" + (source.charging() ? 1 : 0) + "}" : "{\"v\":1}";
+        String body = ok && p >= 0 ? "{\"v\":1,\"pct\":" + p + ",\"chg\":" + (source.charging() ? 1 : 0) + cellular() + routesPart() + "}" : "{\"v\":1}";
         String status = !ok ? "404 Not Found" : p < 0 ? "503 Service Unavailable" : "200 OK";
         answer(s, status, body);
         if (ok && p >= 0) {
             source.asked(p);
         }
+    }
+
+    private String routesPart() {
+        int v = source.routesVersion();
+        return v < 0 ? "" : ",\"rv\":" + v;
+    }
+
+    private String cellular() {
+        int s = source.signal();
+        if (s < 0) {
+            return "";
+        }
+        String n = source.network();
+        return ",\"sig\":" + s + (n.length() > 0 ? ",\"net\":\"" + n + "\"" : "");
     }
 
     /** "GET /v1/routes?limit=8 HTTP/1.1" -> 8. */

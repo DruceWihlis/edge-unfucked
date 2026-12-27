@@ -1,7 +1,7 @@
 import Toybox.Lang;
 
-// Battery of the phone (Daylight): when to ask the companion app, and whether the PHONE row exists. Pure logic on plain values
-// (PhoneLinkTest); the request itself is PhoneClient, the forecast is a second Battery.
+// Battery of the phone (Daylight): whether the PHONE row exists and what it says. Pure logic on plain values
+// (PhoneLinkTest); EpField asks the app (PhoneSignal holds the clock), the forecast is a second Battery.
 //
 // Two layout modes. Phone not in use (the app has never answered, or not for LOST_RIDES rides in a row): no PHONE row. Phone in
 // use: the row is there, without fresh data it says "--". The mode never switches while the timer runs or when it starts: the
@@ -22,12 +22,7 @@ class PhoneLink {
 
     static const CONNECT_MS = 90000;     // "connecting" lasts at most this long
     static const HOLD_MS = 10000;        // the connection must stay changed this long before the text follows it
-    static const ASK_MS = 120000;        // between two requests
-    static const RETRY_MS = 30000;       // after a failed one ...
-    static const QUICK = 3;              // ... but only so many times in a row, then every ASK_MS again
-    static const STUCK_MS = 45000;       // a request whose callback never came is given up
     static const FRESH_MS = 600000;      // a reading older than this is not shown
-    static const PROBES = 3;             // the app has never answered: so many tries at the start of the field and of the ride, then silence
     static const LOST_RIDES = 5;
 
     var row as Boolean = false;          // does the PHONE row exist?
@@ -35,10 +30,7 @@ class PhoneLink {
     private var _missed as Number = 0;       // rides started since its last answer
     private var _riding as Boolean = false;
     private var _first as Boolean = true;    // no tick yet: a timer that already runs is a resumed ride, not a new one
-    private var _probes as Number = PROBES;
-    private var _flightAt as Number or Null = null;
     private var _askedAt as Number or Null = null;
-    private var _fails as Number = 0;        // failed requests in a row
     private var _readAt as Number or Null = null;
     private var _openedAt as Number or Null = null;      // the field was opened
     private var _connectingAt as Number or Null = null;  // the connection came back while the row said "not connected"
@@ -51,8 +43,8 @@ class PhoneLink {
         _openedAt = now;
     }
 
-    // Once per second: phone = the Edge is connected to a phone. A connection that appears (after a real absence, not a drop of
-    // some seconds) is asked at once.
+    // Once per second: phone = the Edge is connected to a phone. A connection that appears after a real absence reads
+    // "connecting".
     function watch(phone as Boolean, now as Number) as Void {
         var was = _raw;
         _raw = phone;
@@ -61,8 +53,6 @@ class PhoneLink {
             return;
         }
         if (phone && was == false && _link == false && _known) {
-            _askedAt = null;
-            _fails = 0;
             if (state(now) == AWAY) {
                 _connectingAt = now;
                 _link = true;
@@ -122,12 +112,10 @@ class PhoneLink {
         return {"k" => _known, "m" => _missed};
     }
 
-    // Once per second. on = the setting, riding = the timer is not reset. true = the memory changed (the caller stores it).
-    function tick(on as Boolean, riding as Boolean) as Boolean {
+    // Once per second. riding = the timer is not reset. true = the memory changed (the caller stores it).
+    function tick(riding as Boolean) as Boolean {
         var changed = false;
         if (riding && !_riding) {
-            _probes = PROBES;
-            _fails = 0;
             if (_known && !_first) {
                 _missed++;
                 changed = true;
@@ -141,45 +129,17 @@ class PhoneLink {
         }
         _first = false;
         _riding = riding;
-        if (!on) {
-            _flightAt = null;
-        }
         return changed;
     }
 
-    // Send a request now? phone = the Edge is connected to a phone.
-    function due(on as Boolean, phone as Boolean, now as Number) as Boolean {
-        if (!on || !phone) {
-            return false;
-        }
-        var f = _flightAt;
-        if (f != null) {
-            if (now - f < STUCK_MS) {
-                return false;
-            }
-            _flightAt = null;
-            _fails++;
-        }
-        if (!_known && _probes <= 0) {
-            return false;
-        }
-        var a = _askedAt;
-        return a == null || now - a >= ((_fails > 0 && _fails <= QUICK) ? RETRY_MS : ASK_MS);
-    }
-
+    // A request has gone out.
     function asked(now as Number) as Void {
-        _flightAt = now;
         _askedAt = now;
-        if (!_known) {
-            _probes--;
-        }
     }
 
     // The answer: ok = a valid reading. true = the memory changed (the caller stores it).
     function answered(ok as Boolean, now as Number) as Boolean {
-        _flightAt = null;
         if (!ok) {
-            _fails++;
             var c = _connectingAt;
             var a = _askedAt;
             if (c != null && a != null && a >= c) {   // the request made for the new connection failed
@@ -187,7 +147,6 @@ class PhoneLink {
             }
             return false;
         }
-        _fails = 0;
         _connectingAt = null;
         _readAt = now;
         var changed = !_known || _missed != 0;

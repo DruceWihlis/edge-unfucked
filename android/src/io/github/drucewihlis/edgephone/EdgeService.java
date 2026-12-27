@@ -19,7 +19,7 @@ import java.io.IOException;
 public final class EdgeService extends Service implements BatteryServer.Source {
     static final String WHY = "why";
     private static final String CHANNEL = "edge";
-    private static final long GONE_MS = 6 * 60 * 1000;     // not connected and nobody asked for this long: stop (the Edge asks every 2 min)
+    private static final long GONE_MS = 6 * 60 * 1000;     // not connected and nobody asked for this long: stop (the Edge asks every 10-30 s)
     private static final long IDLE_MS = 15 * 60 * 1000;    // opened by hand, never seen connected and nobody asks: stop
 
     private static EdgeService running;       // main thread only
@@ -27,6 +27,7 @@ public final class EdgeService extends Service implements BatteryServer.Source {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private BatteryServer server;
+    private Cellular cellular;
     private long lastLog, lastRoutesLog;
     private final Runnable stop = new Runnable() {
         @Override
@@ -80,6 +81,8 @@ public final class EdgeService extends Service implements BatteryServer.Source {
     public void onCreate() {
         super.onCreate();
         running = this;
+        cellular = new Cellular(this);
+        cellular.start(this);
         try {
             server = new BatteryServer(this);
         } catch (IOException e) {
@@ -116,6 +119,7 @@ public final class EdgeService extends Service implements BatteryServer.Source {
         if (server != null) {
             server.close();
         }
+        cellular.stop();
         running = null;
         super.onDestroy();
     }
@@ -148,6 +152,21 @@ public final class EdgeService extends Service implements BatteryServer.Source {
         Intent b = battery(this);
         int st = b != null ? b.getIntExtra(BatteryManager.EXTRA_STATUS, -1) : -1;
         return st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL;
+    }
+
+    @Override
+    public int signal() {
+        return cellular.level();
+    }
+
+    @Override
+    public String network() {
+        return cellular.network();
+    }
+
+    @Override
+    public int routesVersion() {
+        return Routes.used(this) ? Routes.store(this).reply(RouteStore.LIMIT, true, Routes.now()).body.hashCode() & 0x7fffffff : -1;
     }
 
     @Override

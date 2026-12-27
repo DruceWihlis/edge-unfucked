@@ -2,37 +2,38 @@ import Toybox.Graphics;
 import Toybox.Lang;
 
 // The surface of the whole route, opened with a tap on the SURFACE block of Route (rule 21a): the road from start to finish with the
-// rider on it, a row per category (the most first, all five, so the screen is also the legend of the colours) and BACK. Pure
+// rider on it, a row per category (smooth to rough, always the same order, all five, so the screen is also the legend of the colours) and BACK. Pure
 // drawing; layout numbers are in RouteLayout.
 module SurfaceScreen {
     const TRACK = 0x1c1c1c;   // the empty part of a share bar
 
     // lbl = l23, sub = s22, num = n36
-    function draw(dc as Dc, surf as Surface, pos as Number, lbl as Graphics.FontType, sub as Graphics.FontType, num as Graphics.FontType) as Void {
+    function draw(dc as Dc, surf as Surface, pos as Number, lbl as Graphics.FontType, sub as Graphics.FontType, num as Graphics.FontType,
+                  off as Boolean) as Void {
         var m = surf.lengths();
         var pct = Surface.percents(m);
         var total = surf.total();
+        var km = Fmt.km1(total) + " km";
+        if (off) {   // both stand on the stripes
+            var kw = Gfx.textW(dc, km, sub);
+            Gfx.labelPlate(dc, Gfx.SAFE_L, 43, Gfx.textW(dc, "SURFACE", lbl));
+            Gfx.labelPlate(dc, Gfx.SAFE_R - kw, 43, kw);
+        }
         Gfx.text(dc, Gfx.SAFE_L, 43, lbl, "SURFACE", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-        Gfx.text(dc, Gfx.SAFE_R, 43, sub, Fmt.km1(total) + " km", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
-        for (var i = 0; i < surf.n; i++) {
-            var s = surf.span(i, 0, total, 432);
-            if (s != null) {
-                Gfx.surfaceRect(dc, surf.cat[i], 24 + s[0], 65, s[1] - s[0], 30, 256);
-            }
+        Gfx.text(dc, Gfx.SAFE_R, 43, sub, km, Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
+        var pc = surf.pieces(0, total, 432);
+        for (var i = 0; i < pc.size(); i++) {
+            Gfx.surfaceRect(dc, pc[i][0], 24 + pc[i][1], 65, pc[i][2] - pc[i][1], 30, 256);
         }
         if (pos > 0 && total > 0) {   // the rider, dashed like on Route
             var px = 24 + 432 * ((pos < total) ? pos : total) / total;
-            dc.setColor(Gfx.FG, Gfx.BG);
-            for (var y = 93; y > 55; y -= 14) {
-                dc.fillRectangle(px - 1, y, 3, 8);
-            }
+            Gfx.dashes(dc, px, 55, 105, Gfx.FG);   // 10 px past the 30 px strip, above and below alike
         }
+        Gfx.text(dc, Gfx.SAFE_L, 138, sub, "SMOOTH TO ROUGH", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_LEFT);
         Gfx.text(dc, 352, 138, sub, "LENGTH", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         Gfx.text(dc, Gfx.SAFE_R, 138, sub, "SHARE", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
-        var by = Surface.order(m);
-        for (var k = 0; k < 5; k++) {
-            var i = by[k];
-            row(dc, i, RouteLayout.surfRow(k), m[i], pct[i], total, lbl, sub, num);
+        for (var i = 0; i < 5; i++) {
+            row(dc, i, RouteLayout.surfRow(i), m[i], pct[i], total, lbl, sub, num);
         }
         BackButton.draw(dc, lbl);
     }

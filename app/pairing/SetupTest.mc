@@ -872,11 +872,9 @@ function testPairedSkipFlow(logger as Test.Logger) as Boolean {
 
 (:test)
 function testPhoneApp(logger as Test.Logger) as Boolean {
-    Test.assertMessage(PhoneApp.ask(true, true, 9, 1), "routes in the app: always asked, also by the background");
-    Test.assertMessage(!PhoneApp.ask(false, true, 0, 0), "the background never looks for an unknown app");
-    Test.assertMessage(PhoneApp.ask(false, false, 2, 1), "the foreground looks for it");
-    Test.assertMessage(!PhoneApp.ask(false, false, 3, 7), "3 misses: not every time");
-    Test.assertMessage(PhoneApp.ask(false, false, 3, 12), "but every 6th");
+    Test.assertMessage(PhoneApp.ask(true, true), "routes in the app: always asked, also by the background");
+    Test.assertMessage(!PhoneApp.ask(false, true), "the background never looks for an unknown app");
+    Test.assertMessage(PhoneApp.ask(false, false), "the foreground looks for it, every time");
     var none = [] as Array<Dictionary>;
     Test.assertMessage(PhoneApp.owns(200, {"v" => 1, "routes" => none, "app" => 1}), "an empty list of the app counts");
     Test.assertMessage(!PhoneApp.owns(200, {"v" => 1, "routes" => none, "app" => 0}), "app only for the battery: the server");

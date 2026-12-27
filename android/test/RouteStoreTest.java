@@ -110,6 +110,9 @@ public final class RouteStoreTest {
         // the way the Edge gets them
         final int[] took = {0};
         BatteryServer srv = new BatteryServer(new BatteryServer.Source() {
+            @Override public int signal() { return -1; }
+            @Override public String network() { return ""; }
+            @Override public int routesVersion() { return -1; }
             @Override public int percent() { return 50; }
             @Override public boolean charging() { return false; }
             @Override public void asked(int p) { }

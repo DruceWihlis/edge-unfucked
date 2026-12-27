@@ -14,7 +14,6 @@ Same Edge 1050, same data, same moment. Left: the closest you can get with Garmi
 |---|---|---|
 | Elevation | What you have already ridden | The whole route ahead, coloured by grade, you on it |
 | Distance and climbing left | Two of ten equal cells | TO GO / TO CLIMB, the biggest numbers on the screen |
-| Highest / lowest point | — | ▲ ▼ under the profile |
 | Finish | ETA and time to destination | ETA, time left, and where it lands against sunset |
 | Wind | — | Arrow relative to you: red against, green with you |
 | What to look at first | Everything is the same size | Size and colour say what matters |

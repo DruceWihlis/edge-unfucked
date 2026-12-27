@@ -10,7 +10,6 @@ import Toybox.Time;
 // was just registered), {"t":"neterr","c":code,"ph":0|1}, or {"t":"auth"} (401 on a stored token). Never logs a token.
 // The Android app comes first where PhoneApp says so: its reply ("app":1) is used as it is and the server is left alone. A rider
 // who keeps routes in the app and cannot reach it gets a "neterr", never the list of the server: it would replace the routes.
-// Every result says "miss" 1 (the phone was asked, no app) or 0 (it answered); left out when the phone was not asked.
 (:background)
 class RouteFetcher {
     private var _cb as Method;
@@ -20,7 +19,6 @@ class RouteFetcher {
     private var _fresh as Boolean = false;      // it was registered in this very run
     private var _server as Boolean = true;      // the server may be asked too
     private var _known as Boolean = false;      // the rider keeps routes in the Android app
-    private var _miss as Number or Null = null;
 
     // cb(result as Dictionary) as Void; tag = "bg" / "fg" for the log lines.
     function initialize(cb as Method, tag as String) {
@@ -44,7 +42,6 @@ class RouteFetcher {
 
     function onPhone(code as Number, data as Dictionary or String or Null) as Void {
         System.println(FetchSchedule.line(Time.now().value(), _tag + "-phone", code, System.getDeviceSettings().phoneConnected));
-        _miss = (code == 200) ? 0 : 1;
         if (PhoneApp.owns(code, data)) {
             send(data as Dictionary);
         } else if (_known && code != 200) {   // (200 without "app":1 = the app was installed again and is empty: the server, as before)
@@ -60,10 +57,6 @@ class RouteFetcher {
     }
 
     private function send(data as Dictionary) as Void {
-        var m = _miss;
-        if (m != null) {
-            data["miss"] = m;
-        }
         _cb.invoke(data);
     }
 

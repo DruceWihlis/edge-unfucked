@@ -315,9 +315,26 @@ module Rain {
         return (l == LIGHT) ? "light rain now" : ((l == MID) ? "rain now" : "heavy rain now");
     }
 
+    // How long to the rain, as roughly as a forecast knows it, rounded down: "<5 min", "~45 min" (steps of 5), "~1h 30m"
+    // (steps of 10, up to 3 h), "~4 h".
+    function untilText(hours as Numeric) as String {
+        var m = Fmt.minutes(hours);
+        if (m < 5) {
+            return "<5 min";
+        }
+        if (m < 60) {
+            return "~" + (m / 5 * 5).format("%d") + " min";
+        }
+        if (m >= 180) {
+            return "~" + (m / 60).format("%d") + " h";
+        }
+        var t = m / 10 * 10;
+        return "~" + (t / 60).format("%d") + ((t % 60 == 0) ? " h" : "h " + (t % 60).format("%d") + "m");
+    }
+
     // The one fact about today over the next AHEAD_H hours from `now` (hours from local midnight): [text, is there rain].
-    // Numbers first (rule 8b). exact = hours and minutes to the rain (RAIN block of Daylight), else whole hours (RAIN screen).
-    function todayFact(d as RainData or Null, now as Float, exact as Boolean) as [String, Boolean] {
+    // Numbers first (rule 8b).
+    function todayFact(d as RainData or Null, now as Float) as [String, Boolean] {
         var hc = now.toNumber();
         var known = false;
         if (d != null && hc >= 0 && hc < HOURS) {
@@ -326,11 +343,7 @@ module Rain {
             }
             for (var i = hc; i < HOURS && i < hc + AHEAD_H; i++) {
                 if (wet(d.mm[i])) {
-                    var w = i - now;
-                    if (exact) {
-                        return [Fmt.durTxt(w) + " to rain", true];
-                    }
-                    return [((w < 0.5) ? "<1" : "~" + (w + 0.5).toNumber().format("%d")) + " h to rain", true];
+                    return [untilText(i - now) + " to rain", true];
                 }
                 known = known || d.mm[i] != NONE;
             }
@@ -379,7 +392,7 @@ module Rain {
         return [(known == 24) ? "dry" : ((known == 0) ? "no forecast" : ""), false];
     }
 
-    // "7–11°": the known temperatures of the day that starts at hour off; "" when there are none.
+    // "7–11°" ("-15° -10°" below zero): the known temperatures of the day that starts at hour off; "" when there are none.
     function tempRange(d as RainData or Null, off as Number) as String {
         var lo = NO_TEMP;
         var hi = NO_TEMP;
@@ -390,7 +403,13 @@ module Rain {
                 hi = (hi == NO_TEMP || t > hi) ? t : hi;
             }
         }
-        return (lo == NO_TEMP) ? "" : ((lo == hi) ? "" : lo.format("%d") + "–") + hi.format("%d") + "°";
+        if (lo == NO_TEMP) {
+            return "";
+        }
+        if (lo == hi) {
+            return hi.format("%d") + "°";
+        }
+        return lo.format("%d") + ((lo < 0) ? "° " : "–") + hi.format("%d") + "°";   // below zero: no dash next to a minus
     }
 
     // Where the rider will meet rain on a route of len m drawn over w px: per stretch of one level [x0, x1, level, metres
@@ -422,13 +441,18 @@ module Rain {
         return res;
     }
 
-    // "8 km to rain" for the stretches of ahead(); null when there is none, or it rains where the rider is.
+    // "1h 36m to rain" when ahead() has stretches: the time until the forecast gets wet, as on Daylight (rain comes to the rider
+    // more than the rider to it). null when there is no rain ahead on the route, or it rains already.
     function aheadText(d as RainData or Null, spans as Array<Array<Number>>, now as Float) as String or Null {
         if (d == null || spans.size() == 0 || wet(d.mm[now.toNumber()])) {
             return null;
         }
-        var m = spans[0][3];
-        return ((m < 1000) ? "<1" : ((m + 500) / 1000).format("%d")) + " km to rain";
+        for (var h = now.toNumber() + 1; h < HOURS; h++) {
+            if (wet(d.mm[h])) {
+                return untilText(h - now) + " to rain";
+            }
+        }
+        return null;
     }
 }
 
@@ -442,8 +466,8 @@ class RainLayout {
     static const DRY_H = 4;
     static const TODAY_LABEL = 43;     // baselines
     static const TODAY_BASE = 221;     // bottom of the bars
-    static const TOMORROW_LABEL = 301;
-    static const TOMORROW_BASE = 479;
+    static const TOMORROW_LABEL = 312;   // the gap above TOMORROW = the gap above BACK
+    static const TOMORROW_BASE = 490;
     static const TEMP_GAP = 14;        // label -> temperature range of the day
     static const HOUR_DY = 33;         // hour labels under the bars (baseline)
     static const PEAK_DY = 6;          // peak number baseline above its bar

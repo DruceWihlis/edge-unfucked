@@ -172,7 +172,6 @@ class RouteLayout {
     static const BAR_H = 42;            // ink height of one row (the colour bar)
     static const PAGER_H = 34;
     static const NAMES_H = 27;          // surface band -> names of the surface under it (climbs screens)
-    static const MINMAX_H = 28;         // graphic (with its names) -> baseline of the highest / lowest line
     static const ROWS_PAGE = 4;         // rows of a full page of the list
 
     // Height of the TO TOP / GAIN LEFT block for a numeral of cap height capH: label cap (16) + 16 + numeral (no notes).
@@ -199,10 +198,9 @@ class RouteLayout {
         return underHeader([stripH(surf), halvesH(capH) + HALVES_NOTE_H, surf ? PAIR_H : GRADE_H] as Array<Number>);
     }
 
-    // Tops [header, climb profile (+ surface band), LENGTH / GAIN] of a climb not being ridden (no GRADE strip: its grades are the
-    // notes).
+    // Tops [header, climb profile (+ surface band), LENGTH / GAIN, AVG / MAX GRADE] of a climb not being ridden (no GRADE strip).
     static function climbTopsAhead(capH as Number, surf as Boolean) as Array<Number> {
-        return underHeader([stripH(surf), halvesH(capH) + HALVES_NOTE_H] as Array<Number>);
+        return underHeader([stripH(surf), halvesH(capH), halvesH(capH)] as Array<Number>);
     }
 
     // Height of the table (column heads + rows) of the list with n rows, first ink = head cap top.
@@ -215,11 +213,10 @@ class RouteLayout {
         return PROFILE_H + (surf ? BAND_GAP + BAND_H + NAMES_H : 0);
     }
 
-    // Tops [header, strip (+ surface band, its names and the highest / lowest line), table, pager]; the pager only when there
-    // is more than one page (4 entries then, else 3). With a pager the table is always laid out as a full page. line = there
-    // is a highest / lowest line.
-    static function listTops(rows as Number, pager as Boolean, surf as Boolean, line as Boolean) as Array<Number> {
-        var h = [stripH(surf) + (line ? MINMAX_H : 0), tableH(pager ? ROWS_PAGE : rows)] as Array<Number>;
+    // Tops [header, strip (+ surface band and its names), table, pager]; the pager only when there is more than one page
+    // (4 entries then, else 3). With a pager the table is always laid out as a full page.
+    static function listTops(rows as Number, pager as Boolean, surf as Boolean) as Array<Number> {
+        var h = [stripH(surf), tableH(pager ? ROWS_PAGE : rows)] as Array<Number>;
         if (pager) {
             h.add(PAGER_H);
         }

@@ -1,7 +1,7 @@
 # Unf*cked (Android app)
 
 Android app (12+) with two jobs: it keeps the routes for the [Route](../docs/features.md) screen (no QR, no account, no server) and tells the
-[Daylight](../docs/features.md#phone-battery) screen how full the phone is. The launcher shows it as "Unf*cked", with "99%" as the icon.
+Edge how full the phone is and how strong its signal is. The launcher shows it as "Unf*cked", with "99%" as the icon.
 How the parts fit together: [phone-app.md](../docs/phone-app.md).
 
 ## Routes
@@ -10,7 +10,7 @@ tap **Add GPX**. The last added is on top. Elevation and climbs are there at onc
 surface needs the internet once per route: the phone asks the public OpenStreetMap services itself (the coordinates of the route, nothing
 else) and tries again later when it is offline. The Edge fetches the routes by itself. They stay until you delete them.
 
-How it works: the Edge asks `http://127.0.0.1:27615/battery` through Garmin Connect; the app answers `{"v":1,"pct":64,"chg":0}`. Only
+How it works: the Edge asks `http://127.0.0.1:27615/battery` through Garmin Connect; the app answers `{"v":1,"pct":64,"chg":0,"sig":2,"net":"4G"}` (`sig` = cellular signal 0..4, `net` = 5G/4G/3G/2G, both for the status row of all three fields). Only
 apps on the phone itself can reach it. The routes go the same way: `GET /v1/routes`, the reply of the [server](../server/README.md).
 
 ## Set up (once)
@@ -41,5 +41,5 @@ needs port 27615 to be free. An update installs only if it is signed with the sa
 `python3 android/make_icon.py` (needs fonttools) rebuilds the icon: `res/drawable/icon_99.xml` and `app/icons/battery.svg`.
 The fonts and their licence (OFL) are copied from `app/fonts-src/` into the APK.
 
-Status: the battery works on a real phone with an Edge 1050 (December 2026); the routes are not tried on a real phone yet. Its version number is the one of the release.
+Status: battery and signal work on a real phone with an Edge 1050 (December 2026); routes mid-ride are not confirmed on the road yet. Its version number is the one of the release.
 Only the APK for now, not in Google Play: [why, and how to ask for it](../docs/features.md#the-phone-app).

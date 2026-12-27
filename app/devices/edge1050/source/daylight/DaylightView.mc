@@ -21,7 +21,6 @@ class DaylightView extends EpField {
     private var _showPhone as Boolean = true;    // setting "Show phone battery" (part of the battery block)
     private var _phone as Battery = new Battery();       // the phone's battery, fed with the answers of the companion app
     private var _link as PhoneLink = new PhoneLink();    // when to ask it, and whether its row exists
-    (:nodemo) private var _client as PhoneClient or Null = null;
     private var _marks as DayMarks = new DayMarks();   // the triangles of the day strip and the rain bar
     private var _offBase as Number = 43;   // baseline of the OFF ROUTE badge
     private var _rainSeen as Boolean = false;    // there has been rain data for today: the RAIN block stays
@@ -36,9 +35,19 @@ class DaylightView extends EpField {
     function initialize() {
         EpField.initialize();
         _link.opened(System.getTimer());
+        demoArc();
         restoreLink();     // the first frame is drawn before the first compute(): the PHONE row must be there already
         settingsChanged();
     }
+
+    (:demo)
+    private function demoArc() as Void {
+        var d = _demo;
+        _arcOpen = d != null && d.arcOpen;
+    }
+
+    (:nodemo)
+    private function demoArc() as Void {}
 
     // Settings "Show speed" / "Show riding time" / "Show battery" (default on; anything that is not a Boolean counts as on).
     // Called at start and by DaylightApp.onSettingsChanged; the next onUpdate draws the new screen, so the battery is read here
@@ -114,34 +123,33 @@ class DaylightView extends EpField {
         }
     }
 
-    // The phone: ask the companion app when it is due, keep the forecast up to date. Demo builds never ask.
+    // The phone's row and forecast, once per second (EpField asks the app). Demo builds never ask.
     (:nodemo)
     private function updatePhone(info as Activity.Info) as Void {
         var st = info.timerState;
-        if (_link.tick(_showPhone, st != null && st != Activity.TIMER_STATE_OFF)) {
+        if (_link.tick(st != null && st != Activity.TIMER_STATE_OFF)) {
             storeLink();
         }
-        var now = System.getTimer();
         var connected = System.getDeviceSettings().phoneConnected;
-        _link.watch(connected, now);
-        if (_link.due(_showPhone, connected, now)) {
-            var c = _client;
-            if (c == null) {
-                c = new PhoneClient(method(:onPhone));
-                _client = c;
-            }
-            _link.asked(now);
-            if (!c.ask()) {
-                _link.answered(false, now);
-            }
-        }
+        _link.watch(connected, System.getTimer());
         _phone.refresh(hoursLeft());
     }
 
     (:demo)
     private function updatePhone(info as Activity.Info) as Void {}
 
-    function onPhone(code as Number, data as Object or Null) as Void {
+    protected function asksHidden() as Boolean {
+        return _showBat && _showPhone;
+    }
+
+    protected function onPhoneAsked(now as Number) as Void {
+        _link.asked(now);
+    }
+
+    protected function onPhoneReply(code as Number, data as Object or Null) as Void {
+        if (!_showBat || !_showPhone) {
+            return;
+        }
         var lv = PhoneLink.level(code, data);
         if (lv != null) {
             var now = Time.now().value();
@@ -251,6 +259,11 @@ class DaylightView extends EpField {
         return full;
     }
 
+    protected function closeOverlays() as Void {
+        EpField.closeOverlays();
+        _arcOpen = false;
+    }
+
     protected function fallbackLabel() as String {
         return "FINISH AT";
     }
@@ -293,12 +306,14 @@ class DaylightView extends EpField {
         _rainTop = -1;
         if (t == null || _arcOpen) {   // all other blocks off (no BACK), or opened by a tap
             useFullScreen().draw(dc, _m, eta, _fLbl, _fSub, t != null);
-            _offBase = RouteLayout.arcTops(t != null)[0] / 2 + 8;
+            _offBase = RouteLayout.FIELD_TOP + 16;   // where it is on the other screens
             return;
         }
         useBlockFonts();
-        // on the line of SPEED KM/H; without that block the right end of the first line is taken: in the middle of the gap above it
-        _offBase = _showSpeed ? t[0] + 16 : t[_showRide ? 1 : 2] / 2 + 8;
+        // on the line of SPEED KM/H; without that block the same place if the first block starts under it, else in the middle of
+        // the gap above the first block
+        var firstTop = t[_showSpeed ? 0 : (_showRide ? 1 : 2)];
+        _offBase = (_showSpeed || firstTop >= 56) ? RouteLayout.FIELD_TOP + 16 : firstTop / 2 + 8;
         if (_showSpeed) {
             drawSpeed(dc, t[0]);
         }
@@ -334,6 +349,7 @@ class DaylightView extends EpField {
     // ---- 1. SPEED KM/H: label, the speed, the difference to the average right of it (centred on the cap height), a 0-60 bar
     // with the avg (grey: cyan belongs to the finish) and max (orange) marks, their values under the marks. t = first ink row.
     private function drawSpeed(dc as Dc, t as Number) as Void {
+        backing(dc, 24, t + 16, "SPEED KM/H");
         Gfx.text(dc, 24, t + 16, _fLbl, "SPEED KM/H", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
         var base = t + NUM_BASE;
         var v = _m.speed;
@@ -347,12 +363,19 @@ class DaylightView extends EpField {
             var d = kv - kavg;
             var dy = base - 10;   // cap height 23, centred on the numeral's
             if (d > -0.05 && d < 0.05) {
+                if (_m.offRoute()) {
+                    var aw = Gfx.textW(dc, "at avg", _fDiff);
+                    Gfx.plate(dc, 456 - aw - 10, dy - 28, aw + 20, 37);
+                }
                 Gfx.text(dc, 456, dy, _fDiff, "at avg", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             } else {
                 var upw = d > 0;
                 var txt = (upw ? d : -d).format("%.1f") + (upw ? " above avg" : " below avg");
                 var col = upw ? Gfx.GRADE[0] : Gfx.HEADWIND;
                 var x = 456 - Gfx.textW(dc, txt, _fDiff) - 26;
+                if (_m.offRoute()) {
+                    Gfx.plate(dc, x - 8, dy - 28, 456 - x + 16, 37);
+                }
                 dc.setColor(col, Gfx.BG);
                 if (upw) {
                     dc.fillPolygon([[x + 9, dy - 21], [x + 18, dy - 3], [x, dy - 3]] as Array<Graphics.Point2D>);
@@ -404,6 +427,13 @@ class DaylightView extends EpField {
         Gfx.text(dc, lm, t + NOTE_BASE, _fSub, tm, Gfx.CLIMB, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
+    // Off route: a black backing for a label near the top, where the stripes are.
+    private function backing(dc as Dc, x as Number, base as Number, s as String) as Void {
+        if (_m.offRoute() && base < 132) {
+            Gfx.labelPlate(dc, x, base, Gfx.textW(dc, s, _fLbl));
+        }
+    }
+
     private function clampX(l as Number, w as Number) as Number {
         return (l < 24) ? 24 : ((l + w > 456) ? 456 - w : l);
     }
@@ -423,6 +453,13 @@ class DaylightView extends EpField {
     // finish time on the right, cyan, on the same baseline. t = first ink row (the flag sticks out RouteLayout.FLAG_UP above the label).
     private function drawTime(dc as Dc, t0 as Number, eta as Float or Null) as Void {
         var t = t0 + RouteLayout.FLAG_UP;   // the flag's room is kept without a course too
+        backing(dc, 24, t + 16, "RIDING TIME");
+        if (_m.hasCourse) {
+            var fw = Gfx.ICON_SIZE + Gfx.ICON_GAP + Gfx.textW(dc, "EST. FINISH", _fLbl);
+            if (_m.offRoute() && t + 16 < 132) {
+                Gfx.labelPlate(dc, 456 - fw, t + 16, fw);
+            }
+        }
         Gfx.text(dc, 24, t + 16, _fLbl, "RIDING TIME", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
         var base = t + NUM_BASE;
         var timer = Fmt.timer(_m.timerMs);
@@ -497,7 +534,7 @@ class DaylightView extends EpField {
     private function drawRainBar(dc as Dc, top as Number) as Void {
         var d = _m.rain;
         Gfx.text(dc, 24, top + 16, _fLbl, "RAIN", Gfx.LABEL, Graphics.TEXT_JUSTIFY_LEFT);
-        var note = Rain.todayFact(d, _m.nowHours, true);
+        var note = Rain.todayFact(d, _m.nowHours);
         Gfx.text(dc, 456, top + 16, _fSub, note[0], note[1] ? Gfx.DIST : Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         var by = top + RouteLayout.DAY_BAR_Y;
         dc.setColor(0x2a2a2a, Gfx.BG);

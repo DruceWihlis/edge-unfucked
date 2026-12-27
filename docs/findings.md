@@ -190,8 +190,8 @@ must not push the pending event back).
 - Seen on 26 Dec 2026: the Edge restarted by itself, Route showed "Tap to add elevation & surface" and got everything back within seconds
   after a tap. That line means "not paired, the 1 h window is over": what we had stored was gone (likely not written before the crash),
   and without a pairing nobody is asked until the rider taps.
-- Now the Android app on the phone is looked for by itself while a course without a match is on (`FgPoll.appOnly`): 3 quick tries, then
-  once a minute. The server is still only asked by the old rules.
+- Now the Android app on the phone is looked for by itself while a course without a match is on (`FgPoll.appOnly`): every 10 s
+  (30 s after a failure). The server is still only asked by the old rules.
 - The readings of the phone battery are stored like those of the Edge (`pbat`), so the forecast goes on after a restart of under 10 min.
 
 ## Surface was wrong on every route (fixed 26 Dec 2026)

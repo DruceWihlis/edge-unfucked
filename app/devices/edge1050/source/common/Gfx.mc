@@ -18,6 +18,8 @@ module Gfx {
     const GOLDEN = 0xff8f1f;
     const DAY = 0xfff3b0;
     const PAST = 0x4a4a4a;
+    const NO_SIGNAL = 0xa81c14;      // the stairs of a phone without cellular signal
+    const SIGNAL_OFF = 0x3a3a3a;     // a stair above the level
     const HEART = 0xff3355;
     const SUNNY = 0xffdd00;
     const RAIN = [0x33ccff, 0x0a5cff, 0xff2d95] as Array<Number>;   // light, rain, heavy (Rain.level): the darker the stronger
@@ -265,6 +267,20 @@ module Gfx {
     function plate(dc as Dc, x as Number, y as Number, w as Number, h as Number) as Void {
         dc.setColor(BG, BG);
         dc.fillRoundedRectangle(x, y, w, h, 5);
+    }
+
+    // The backing of a w px wide label whose left edge is x and baseline is base.
+    function labelPlate(dc as Dc, x as Number, base as Number, w as Number) as Void {
+        plate(dc, x - 10, base - 21, w + 20, 27);
+    }
+
+    // The dashed line of "here / now", the same on every screen (rule 23a): 3 px wide, 8 on / 6 off, whole dashes only,
+    // the last one ends at `end`, none starts above `top`.
+    function dashes(dc as Dc, x as Number, top as Number, end as Number, color as Number) as Void {
+        dc.setColor(color, BG);
+        for (var y = end - 8; y >= top; y -= 14) {
+            dc.fillRectangle(x - 1, y, 3, 8);
+        }
     }
 
     // "OFF ROUTE" as a yellow badge of the size of a filled tab (138 x 27), left edge x, text baseline base (rule 25).

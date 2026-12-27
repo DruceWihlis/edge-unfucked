@@ -159,21 +159,6 @@ class Surface {
         return k;
     }
 
-    // The categories with the most metres first; equal ones (the absent too) stay in their own order.
-    static function order(m as Array<Number>) as Array<Number> {
-        var r = [0, 1, 2, 3, 4] as Array<Number>;
-        for (var i = 1; i < 5; i++) {
-            var k = r[i];
-            var j = i;
-            while (j > 0 && m[r[j - 1]] < m[k]) {
-                r[j] = r[j - 1];
-                j--;
-            }
-            r[j] = k;
-        }
-        return r;
-    }
-
     // Run i on a band of w px that shows the stretch [from, from + len] of the route: [x1, x2] in px from its left end, null when
     // outside. The last run goes on to the end of the stretch (the runs may add up to a little less than the route).
     function span(i as Number, from as Number, len as Number, w as Number) as Array<Number> or Null {
@@ -185,6 +170,34 @@ class Surface {
             return null;
         }
         return [a * w / len, b * w / len] as Array<Number>;
+    }
+
+    static const MIN_PX = 4;          // a narrower piece of a band reads as dirt: not drawn, its neighbour goes on
+
+    // The pieces to draw on a band (see span): [category, x1, x2], without gaps over 0..w. Pieces under MIN_PX are left out.
+    function pieces(from as Number, len as Number, w as Number) as Array<Array<Number>> {
+        var out = [] as Array<Array<Number>>;
+        for (var i = 0; i < n; i++) {
+            var s = span(i, from, len, w);
+            if (s == null || s[1] - s[0] < MIN_PX) {
+                continue;
+            }
+            var k = out.size() - 1;
+            if (k >= 0 && out[k][0] == cat[i]) {
+                out[k][2] = s[1];
+                continue;
+            }
+            if (k >= 0) {
+                out[k][2] = s[0];
+            }
+            out.add([cat[i], (k >= 0) ? s[0] : 0, s[1]] as Array<Number>);
+        }
+        if (out.size() > 0) {
+            out[out.size() - 1][2] = w;
+        } else if (len > 0) {   // nothing but crumbs: what is under the start of the stretch
+            out.add([cat[runAt(from)], 0, w] as Array<Number>);
+        }
+        return out;
     }
 
     // Run i clipped to the window [pos, pos + win]: [from, to] in m from pos, null when outside.

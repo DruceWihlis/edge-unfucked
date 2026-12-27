@@ -11,7 +11,7 @@ module SetupLogic {
     // Storage keys that "Reset Unf*cked route data" (Settings menu) deletes: the route list, the pairing reply, the last fetch
     // result, the rider's acknowledgements of the setup screen (they open / close the fetch window) and "app" (PhoneApp). NOT the device token
     // `dev`, so the server keeps recognising the Edge. One list: add a new route-related key here.
-    const RESET_KEYS = ["routes", "su", "net", "skip", "done", "seen", "app"] as Array<String>;
+    const RESET_KEYS = ["routes", "su", "net", "skip", "done", "seen", "app", "rv"] as Array<String>;
 
     const TAP_NONE = 0;
     const TAP_SKIP = 1;

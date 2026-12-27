@@ -73,6 +73,19 @@ function testSurfaceSpan(logger as Test.Logger) as Boolean {
     return true;
 }
 
+// Pieces too narrow to tell apart are not drawn; the neighbour goes on over their place.
+(:test)
+function testSurfacePieces(logger as Test.Logger) as Boolean {
+    var s = Surface.parse("s1;A500G1A200T300G1", 10020) as Surface;   // 5 km, 10 m, 2 km, 3 km, 10 m
+    var p = s.pieces(0, 10020, 432);
+    Test.assertEqualMessage(p.size(), 2, "no gravel, the asphalt is one piece");
+    Test.assertMessage(p[0][0] == Surface.ASPHALT && p[0][1] == 0 && p[1][0] == Surface.TRAIL && p[0][2] == p[1][1], "no hole");
+    Test.assertEqualMessage(p[1][2], 432, "to the end");
+    p = s.pieces(5000, 10, 432);
+    Test.assertMessage(p.size() == 1 && p[0][0] == Surface.GRAVEL, "wide enough when the stretch is short");
+    return true;
+}
+
 (:test)
 function testSurfaceShares(logger as Test.Logger) as Boolean {
     var s = Surface.parse("s1;A700R40G110T130U20", 10000) as Surface;
@@ -82,12 +95,9 @@ function testSurfaceShares(logger as Test.Logger) as Boolean {
     var sets = [m, [32900, 1760, 4990, 6170, 1170], [46400, 200, 400, 0, 0], [1, 1, 1, 0, 0], [0, 0, 0, 0, 9]] as Array<Array<Number> >;
     for (var k = 0; k < sets.size(); k++) {
         var p = Surface.percents(sets[k]);
-        var o = Surface.order(sets[k]);
         var sum = 0;
         for (var i = 0; i < 5; i++) {
             sum += p[i];
-            Test.assertMessage(i == 0 || sets[k][o[i - 1]] > sets[k][o[i]] || (sets[k][o[i - 1]] == sets[k][o[i]] && o[i - 1] < o[i]),
-                               "the most first, equal ones in their own order");
         }
         Test.assertEqualMessage(sum, 100, "percents add up");
     }

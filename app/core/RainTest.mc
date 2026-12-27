@@ -106,21 +106,21 @@ function testRainConditions(logger as Test.Logger) as Boolean {
 (:test)
 function testRainTodayFact(logger as Test.Logger) as Boolean {
     var w = rainData({0 => 60, 18 => 12, 19 => 40, 20 => 95});
-    Test.assertEqualMessage(Rain.todayFact(w, 15.37, false)[0], "~3 h to rain", "ahead");
-    Test.assertEqualMessage(Rain.todayFact(w, 17.6, false)[0], "<1 h to rain", "under half an hour");
-    Test.assertEqualMessage(Rain.todayFact(w, 18.2, false)[0], "light rain now", "now light");
-    Test.assertEqualMessage(Rain.todayFact(w, 19.0, false)[0], "rain now", "now");
-    Test.assertEqualMessage(Rain.todayFact(w, 20.5, false)[0], "heavy rain now", "now heavy");
-    var n = Rain.todayFact(rainData({16 => 10}), 14.4, true);
-    Test.assertMessage(n[0].equals("1h 36m to rain") && n[1], n[0]);
-    n = Rain.todayFact(rainData({30 => 90}), 14.4, true);
+    Test.assertEqualMessage(Rain.todayFact(w, 15.37)[0], "~2h 30m to rain", "ahead");
+    Test.assertEqualMessage(Rain.todayFact(w, 17.6)[0], "~20 min to rain", "steps of 5");
+    Test.assertEqualMessage(Rain.todayFact(w, 18.2)[0], "light rain now", "now light");
+    Test.assertEqualMessage(Rain.todayFact(w, 19.0)[0], "rain now", "now");
+    Test.assertEqualMessage(Rain.todayFact(w, 20.5)[0], "heavy rain now", "now heavy");
+    var n = Rain.todayFact(rainData({16 => 10}), 14.4);
+    Test.assertMessage(n[0].equals("~1h 30m to rain") && n[1], n[0]);
+    n = Rain.todayFact(rainData({30 => 90}), 14.4);
     Test.assertMessage(n[0].equals("dry") && !n[1], "nothing within 12 h");
-    Test.assertEqualMessage(Rain.todayFact(rainData({25 => 80}), 23.0, false)[0], "~2 h to rain", "across midnight");
+    Test.assertEqualMessage(Rain.todayFact(rainData({25 => 80}), 23.0)[0], "~2 h to rain", "across midnight");
     var u = new RainData(RAIN_DAY0, 0, false);
-    Test.assertEqualMessage(Rain.todayFact(u, 14.4, false)[0], "no forecast", "nothing known");
-    Test.assertEqualMessage(Rain.todayFact(null, 14.4, false)[0], "no forecast", "no data");
+    Test.assertEqualMessage(Rain.todayFact(u, 14.4)[0], "no forecast", "nothing known");
+    Test.assertEqualMessage(Rain.todayFact(null, 14.4)[0], "no forecast", "no data");
     u.mm[16] = 0;
-    Test.assertEqualMessage(Rain.todayFact(u, 14.4, false)[0], "dry", "as far as known");
+    Test.assertEqualMessage(Rain.todayFact(u, 14.4)[0], "dry", "as far as known");
     return true;
 }
 
@@ -147,7 +147,7 @@ function testRainTempRange(logger as Test.Logger) as Boolean {
     d.temp[3] = -2;
     d.temp[14] = 11;
     d.temp[30] = 4;
-    Test.assertEqualMessage(Rain.tempRange(d, 0), "-2–11°", "today");
+    Test.assertEqualMessage(Rain.tempRange(d, 0), "-2° 11°", "below zero: no dash next to the minus");
     Test.assertEqualMessage(Rain.tempRange(d, 24), "4°", "one value: no range");
     return true;
 }
@@ -220,7 +220,7 @@ function testRainAhead(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(s.size(), 2, "one stretch per level, the dry and the far hours out");
     Test.assertMessage((s[0][0] - 170).abs() <= 1 && (s[0][1] - 270).abs() <= 1 && s[0][2] == Rain.LIGHT, "light");
     Test.assertMessage(s[1][0] == s[0][1] && (s[1][1] - 470).abs() <= 1 && s[1][2] == Rain.HEAVY, "two heavy hours in one");
-    Test.assertEqualMessage(Rain.aheadText(d, s, 14.5), "5 km to rain", "whole km");
+    Test.assertEqualMessage(Rain.aheadText(d, s, 14.5), "~30 min to rain", "the time to it");
     var fast = Rain.ahead(d, 12000, 48000, 2 * v, 14.5, 480);
     Test.assertMessage(fast[0][0] > s[0][0], "faster: the rain is met further on");
     var slow = Rain.ahead(d, 12000, 48000, v / 2, 14.5, 480);
@@ -230,6 +230,6 @@ function testRainAhead(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(Rain.ahead(null, 12000, 48000, v, 14.5, 480).size(), 0, "no data");
     var wetNow = Rain.ahead(d, 12000, 48000, v, 15.5, 480);
     Test.assertMessage(wetNow[0][0] == 120 && Rain.aheadText(d, wetNow, 15.5) == null, "raining: hatched from the rider, no text");
-    Test.assertEqualMessage(Rain.aheadText(d, Rain.ahead(d, 12000, 48000, v, 14.95, 480), 14.95), "<1 km to rain", "almost there");
+    Test.assertEqualMessage(Rain.aheadText(d, Rain.ahead(d, 12000, 48000, v, 14.95, 480), 14.95), "<5 min to rain", "almost there");
     return true;
 }

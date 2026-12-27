@@ -86,8 +86,23 @@ Off the route every screen gets yellow warning stripes. No beeping, nothing cove
 
 What every number, colour and arrow means: [field guide](docs/features.md).
 
-**Phone dying too?** With our small Android app, Daylight shows the phone's battery next to the Edge's and tells you if it will
-last to the finish. A test version,
+**Rain, before it gets you**
+
+<table>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/images/rain-ahead.png" width="240" alt="Rain ahead on the route profile"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/rain.png" width="240" alt="Today and tomorrow hour by hour"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/surface.png" width="240" alt="Surface of the whole route"></td>
+</tr>
+<tr>
+<td align="center" valign="top">Where on your road you<br>will meet it</td>
+<td align="center" valign="top">Today and tomorrow, one tap<br>on the weather</td>
+<td align="center" valign="top">And what you will ride on,<br>one tap on SURFACE</td>
+</tr>
+</table>
+
+**Leave the phone in your pocket.** With our small Android app the Edge shows its signal (5G, 4G, nothing) and its battery, with the
+forecast for the finish, and takes routes straight from the phone, no QR code. A test version,
 only as an APK for now: [how it works and how to get it](docs/features.md#the-phone-app). Google Play costs money, so the app goes
 there once enough of you want it: star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
 

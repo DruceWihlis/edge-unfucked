@@ -27,28 +27,26 @@ for testing a new version.
 ## Both batteries die before the finish
 
 <table>
-<tr><th width="50%">Four ticks, room for all</th><th width="50%">Four ticks, minutes apart</th></tr>
+<tr><th width="50%">Room for all</th><th width="50%">Minutes apart</th></tr>
 <tr>
-<td align="center" valign="top"><img src="images/daylight-four-ticks.png" width="240" alt="Daylight with four full-height ticks: white, pink, red, cyan"></td>
-<td align="center" valign="top"><img src="images/daylight-four-ticks-close.png" width="240" alt="Daylight with four half-height ticks: white and red on top, pink and cyan below"></td>
+<td align="center" valign="top"><img src="images/daylight-four-ticks.png" width="240" alt="Daylight with four triangles on the day strip"></td>
+<td align="center" valign="top"><img src="images/daylight-four-ticks-close.png" width="240" alt="Daylight with four triangles close together"></td>
 </tr>
 <tr>
-<td align="center" valign="top">The phone dies in 38 min,<br>the Edge in 56, the finish<br>is later than both</td>
+<td align="center" valign="top">The phone dies first,<br>then the Edge, the finish<br>is later than both</td>
 <td align="center" valign="top">Edge 5 min, phone 8 min,<br>finish 13 min</td>
 </tr>
 </table>
 
-All four ticks of the day strip at once, each in its own colour:
-
-| Tick | Means | When they get too close |
+| Triangle | Means | Side |
 |---|---|---|
-| White | Now | upper half |
-| Red | The Edge's battery is empty | upper half |
-| Pink | The phone's battery is empty | lower half |
-| Cyan | Your finish | lower half |
+| White | Now | above |
+| Red | The Edge's battery is empty | above |
+| Pink | The phone's battery is empty | below |
+| Cyan | Your finish | below |
 
-- **A red or pink tick before the cyan one = that battery dies before the finish.** A battery that lasts has no tick.
-- **No tick ever hides another.** Closer than about 20 minutes they share the height. Two in the same half stand side by side.
+- **A red or pink triangle before the cyan one = that battery dies before the finish.** A battery that lasts has none.
+- **Nothing changes sides.** Two on the same side that come very close move apart a little, both stay visible.
 
 ## All cases
 
@@ -61,20 +59,21 @@ Build one with `make demo-<screen> DEMO=<scenario>`; screenshots and the full li
 | Three climbs | The list keeps its row spacing, no UP / DOWN | route | `climbs-list3` |
 | More than four climbs | UP / DOWN under the list | route | `climbs-list2` |
 | Near the top | The GRADE strip ends with a flag | route | `climbs-top` |
-| High mountains (4808 m) | The highest / lowest point fits between UP and DOWN | route | `minmax-big` |
 | On the way to the start | "1.1 km to route" | route | `toroute` |
 | Off route from the start | Brown, OFF ROUTE | all | `offstart` |
 | Course without an uploaded GPX | "Tap to add elevation & surface", the rest works | route | `noprofile` |
 | No surface data | No band, no SURFACE block | route | `surface-none` |
 | Last 8 km | The SURFACE strip ends at the finish | route | `surface-end` |
 | Many short surface pieces | Numbers only where they fit | route | `surface-short` |
-| Long weather row | -12°, 45 km/h, 100%: nothing overlaps | all | `wind-long` |
+| Long weather row, below zero | -12°, the day's range in a column, warmer on top: nothing overlaps | all | `wind-long` |
+| Phone signal weak / none | Yellow / four dark red stairs | all | `route:0.47:sig-3g` / `route:0.47:sig-none` |
+| Rain off route, rain screen | Black backing under the small text | all | `rain-off-open` |
 | No wind data / no heading yet | No arrow / a ring | all | `wind-none` / `wind-nohead` |
-| Battery dies before the finish | Red "~… left", red hatched bar, red mark on the day strip ([picture](features.md#battery-at-the-finish)) | daylight | `batt:empty-long` |
-| Last minutes of a ride, now and finish close together | The ticks on the day strip share the height, none is hidden ([picture](features.md#daylight)) | daylight | `batt:end`, `batt:last` |
+| Battery dies before the finish | Red "~… left", red hatched bar, red triangle on the day strip ([picture](features.md#battery-at-the-finish)) | daylight | `batt:empty-long` |
+| Last minutes of a ride, now and finish close together | Now above, finish below: neither hides the other ([picture](features.md#daylight)) | daylight | `batt:end`, `batt:last` |
 | Phone battery not in use | One BATTERY row, space shared equally | daylight | (default) |
 | Phone in use, no answer yet | EDGE + "PHONE --, connecting…" from the first frame; no layout switch during a ride | daylight | `batt:ok:phone-connecting` |
 | Phone out of reach / app silent for 10 min | Last level in grey, "not connected" / "open the phone app" | daylight | `batt:ok:phone-lost` / `batt:ok:phone-silent` |
 | No reading since the field opened | "PHONE --", "not connected" / "open the phone app" | daylight | `batt:ok:phone-away` / `batt:ok:phone-asleep` |
-| Both batteries die before the finish | Red and pink rows, four ticks ([picture](#both-batteries-die-before-the-finish)) | daylight | `batt:empty:phone-empty` |
-| The same, everything minutes apart | Four ticks, each in its own half | daylight | `batt:last:phone-last` |
+| Both batteries die before the finish | Red and pink rows, four triangles ([picture](#both-batteries-die-before-the-finish)) | daylight | `batt:empty:phone-empty` |
+| The same, everything minutes apart | Four triangles, all visible | daylight | `batt:last:phone-last` |

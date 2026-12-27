@@ -24,13 +24,19 @@ class EpField extends WatchUi.DataField {
     protected var _rainOpen as Boolean = false;                  // the RAIN screen shows instead of the field's own
     private var _fullSize as Boolean = false;                    // full-size field: it can be tapped
     private var _unseen as Number = 0;                           // computes since the last draw
+    private var _drawn as Boolean = false;                       // drawn at least once
+    protected var _sig as PhoneSignal = new PhoneSignal();       // the phone's cellular signal (status row)
+    (:nodemo) private var _sigClient as PhoneClient or Null = null;
+    (:nodemo) private var _sigCode as Number = 0;
     (:nodemo) private var _rain as RainClient or Null = null;
     private const X_SPEED = 0;    // status row positions (rowX)
     private const X_ARROW = 1;
     private const X_RANGE = 2;
     private const X_TEMP = 3;
     private const X_LEFT = 4;
-    private const ROW_GAP = 16;   // least distance between the clock and the row
+    private const ROW_GAP = 16;   // least distance between the clock (or the signal) and the row
+    private const SIG_GAP = 18;   // clock -> signal
+    private const SIG_BARS_W = 30;
     private var _placeIsFallback as Boolean = false;  // sun place comes from Storage, a real fix is still awaited
 
     function initialize() {
@@ -71,10 +77,10 @@ class EpField extends WatchUi.DataField {
     }
 
     function compute(info as Activity.Info) as Numeric or Duration or String or Null {
-        // A data field gets no onHide: not being drawn for a few seconds means the rider is on another page.
+        // Not being drawn for a second means the rider is on another page (onShow / onHide are not to be relied on).
         _unseen++;
-        if (_unseen == 3) {
-            closeOverlays();
+        if (_unseen == 2) {
+            leftPage("gap");
         }
         if (demoCompute()) {
             return null;
@@ -102,6 +108,7 @@ class EpField extends WatchUi.DataField {
         }
         _m.windHeading(info.currentHeading, info.currentSpeed, System.getTimer());
         rainTick(info);
+        sigTick();
         _tick++;
         return null;
     }
@@ -175,7 +182,41 @@ class EpField extends WatchUi.DataField {
                     System.getClockTime().timeZoneOffset / 3600.0);
     }
 
-    // SURFACE, RAIN: screens with a BACK button. They do not wait for the rider on another page.
+    function onShow() as Void {
+        _sig.wake();
+        leftPage("show");
+    }
+
+    function onHide() as Void {
+        leftPage("hide");
+    }
+
+    // The rider was away: what was opened by a tap is closed. Not before the first draw (demo builds start with RAIN open).
+    private function leftPage(how as String) as Void {
+        if (_drawn) {
+            logPage(how);
+            closeOverlays();
+        }
+    }
+
+    // Override: ask the app also while another page is shown.
+    protected function asksHidden() as Boolean {
+        return false;
+    }
+
+    // Override: a request to the app goes out / its reply is here.
+    protected function onPhoneAsked(now as Number) as Void {}
+
+    protected function onPhoneReply(code as Number, data as Object or Null) as Void {}
+
+    // Log the answers about the phone's signal (each new code once); only the Route field does.
+    protected function logSignal(code as Number) as Void {}
+
+    // Log how the Edge tells us about a page change; only the Route field does.
+    protected function logPage(how as String) as Void {
+    }
+
+    // SURFACE, RAIN, the arc of Daylight: screens with a BACK button. They do not wait for the rider on another page.
     protected function closeOverlays() as Void {
         if (_rainOpen) {
             closeRain();
@@ -183,7 +224,11 @@ class EpField extends WatchUi.DataField {
     }
 
     function onUpdate(dc as Dc) as Void {
+        if (_unseen > 1) {
+            _sig.wake();
+        }
         _unseen = 0;
+        _drawn = true;
         var w = dc.getWidth();
         var h = dc.getHeight();
         var small = demoSmall() || w < 470 || h < 790;
@@ -272,6 +317,44 @@ class EpField extends WatchUi.DataField {
         RainScreen.draw(dc, _m.rain, _m.nowHours, _fLbl, _fSub, _fRange, _m.offRoute() && !overlayShown());
     }
 
+    // Ask the companion app: every 10 s on screen (signal, battery, route version in one reply); hidden only if the
+    // field wants it (Daylight's battery forecast), every 30 s.
+    (:nodemo)
+    private function sigTick() as Void {
+        var now = System.getTimer();
+        if (!System.getDeviceSettings().phoneConnected) {
+            _sig.lost();
+            return;
+        }
+        var shown = _unseen <= 1;
+        if ((!shown && !asksHidden()) || !_sig.due(now, shown)) {
+            return;
+        }
+        var c = _sigClient;
+        if (c == null) {
+            c = new PhoneClient(method(:onSignal));
+            _sigClient = c;
+        }
+        _sig.asked(now);
+        onPhoneAsked(now);
+        if (!c.ask()) {
+            onSignal(0, null);
+        }
+    }
+
+    (:demo)
+    private function sigTick() as Void {}
+
+    (:nodemo)
+    function onSignal(code as Number, data as Object or Null) as Void {
+        if (code != _sigCode) {
+            _sigCode = code;
+            logSignal(code);
+        }
+        _sig.answered(code, data, System.getTimer());
+        onPhoneReply(code, data);
+    }
+
     (:nodemo)
     private function rainInit() as Void {
         _rain = new RainClient(_m);
@@ -308,12 +391,21 @@ class EpField extends WatchUi.DataField {
         var y = Gfx.CLOCK_BASE;
         Gfx.text(dc, Gfx.SAFE_L, y, _fClock, Fmt.hm(_m.nowHours), Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
         var t = _m.wTemp;
-        var stack = false;
+        var lo = _m.wLo;
+        var hi = _m.wHi;
+        var stack = lo != null && hi != null && (lo < 0 || hi < 0);   // a minus next to a dash is unreadable
         var px = rowX(dc, stack);
-        if (px[X_LEFT] - (Gfx.SAFE_L + Gfx.textW(dc, "00:00", _fClock)) < ROW_GAP) {
+        var left = Gfx.SAFE_L + Gfx.textW(dc, "00:00", _fClock);      // where the clock and the signal end
+        var sx = left + SIG_GAP;
+        var sw = signalW(dc);
+        if (sw > 0) {
+            left = sx + sw;
+        }
+        if (!stack && px[X_LEFT] - left < ROW_GAP) {
             stack = true;
             px = rowX(dc, stack);
         }
+        drawSignal(dc, sx, px[X_LEFT] - sx >= sw + 6);
         var f = _fClock;
         var w = _m.wWind;
         if (w != null) {
@@ -323,10 +415,8 @@ class EpField extends WatchUi.DataField {
             var c = (st == Wind.TAIL) ? Gfx.GRADE[0] : ((st == Wind.HEAD) ? Gfx.HEADWIND : Gfx.FG);
             WxIcons.wind(dc, px[X_ARROW] + 12, y - 13, (rel != null) ? Wind.arrow(rel) : -1, c);
         }
-        var lo = _m.wLo;
-        var hi = _m.wHi;
         if (lo != null && hi != null) {
-            if (stack) {
+            if (stack) {   // the warmer on top, like a thermometer
                 Gfx.text(dc, px[X_RANGE], y - 16, _fCol, hi.format("%d") + "°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
                 Gfx.text(dc, px[X_RANGE], y + 1, _fCol, lo.format("%d") + "°", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
             } else {
@@ -336,6 +426,35 @@ class EpField extends WatchUi.DataField {
         Gfx.text(dc, px[X_TEMP], y, f, tempText(t), (t != null) ? Gfx.FG : Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
         if (_m.wKind >= 0) {
             WxIcons.icon(dc, _m.wKind, px[X_LEFT], y - 27);
+        }
+    }
+
+    // Width of the signal block: four stairs, then the network. 0 = nothing to show.
+    private function signalW(dc as Dc) as Number {
+        if (_sig.bars < 0) {
+            return 0;
+        }
+        var n = _sig.label();
+        return SIG_BARS_W + ((n.length() > 0) ? 7 + Gfx.textW(dc, n, _fClock) : 0);
+    }
+
+    // The phone's signal right of the clock: stairs and network, white; yellow when weak (3G, 2G or one stair); no signal =
+    // four dark red stairs alone. named = false: no room for the network.
+    private function drawSignal(dc as Dc, x as Number, named as Boolean) as Void {
+        var bars = _sig.bars;
+        if (bars < 0) {
+            return;
+        }
+        var y = Gfx.CLOCK_BASE;
+        var c = _sig.isWeak() ? Gfx.OFF : Gfx.FG;
+        for (var i = 0; i < 4; i++) {
+            var h = 8 + i * 6;
+            dc.setColor((bars == 0) ? Gfx.NO_SIGNAL : ((i < bars) ? c : Gfx.SIGNAL_OFF), Gfx.BG);
+            dc.fillRectangle(x + i * 8, y - h, 6, h);
+        }
+        var n = _sig.label();
+        if (named && n.length() > 0) {
+            Gfx.text(dc, x + SIG_BARS_W + 7, y, _fClock, n, c, Graphics.TEXT_JUSTIFY_LEFT);
         }
     }
 
@@ -408,6 +527,7 @@ class EpField extends WatchUi.DataField {
         var d = _demo;
         if (d != null) {
             d.post(_m);
+            d.signal(_sig);
         }
     }
 

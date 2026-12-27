@@ -130,8 +130,7 @@ class RouteApp extends Application.AppBase {
     (:nodemo) private var _lastAt as Number or Null = null;     // ms the last request started
     (:nodemo) private var _fails as Number = 0;
     (:nodemo) private var _polling as Boolean = false;
-    (:nodemo) private var _phoneMiss as Number = 0;             // tries in a row in which no Android app answered (PhoneApp.ask)
-    (:nodemo) private var _fetchN as Number = 0;
+    (:nodemo) private var _rv as Number or Null = null;         // version of the app's list being fetched
 
     (:nodemo)
     function pollTick(wanted as Boolean, appOnly as Boolean) as Void {   // appOnly: FgPoll.appOnly
@@ -141,23 +140,32 @@ class RouteApp extends Application.AppBase {
             return;
         }
         _lastAt = ms;
-        var ask = PhoneApp.ask(PhoneApp.stored(), false, _phoneMiss, _fetchN);
-        _fetchN += 1;
-        if (!ask && !wanted) {
-            return;
-        }
         _flightAt = ms;
-        new RouteFetcher(method(:onFgResult), "fg").start(ask, wanted);   // the pending callback keeps the fetcher alive
+        new RouteFetcher(method(:onFgResult), "fg").start(true, wanted);   // the pending callback keeps the fetcher alive
+    }
+
+    // The app says its route list is not the one we have: get it (the app only).
+    (:nodemo)
+    function fetchApp(rv as Number) as Void {
+        var ms = System.getTimer();
+        var f = _flightAt;
+        if (f != null && ms - f < FgPoll.STUCK_S * 1000) {
+            return;   // the next reply asks again
+        }
+        _rv = rv;
+        _flightAt = ms;
+        new RouteFetcher(method(:onFgResult), "fg").start(true, false);
     }
 
     (:nodemo)
     function onFgResult(data as Dictionary) as Void {
         _flightAt = null;
         _fails = FgPoll.failsAfter(_fails, data["t"] as Object or Null);
-        var miss = data["miss"];
-        if (miss instanceof Number) {
-            _phoneMiss = (miss == 0) ? 0 : _phoneMiss + 1;
+        var rv = _rv;
+        if (rv != null && data["routes"] instanceof Array && SetupLogic.truthy(data["app"])) {
+            Application.Storage.setValue("rv", rv);
         }
+        _rv = null;
         onBackgroundData(data as Application.PersistableType);
     }
 
@@ -193,6 +201,9 @@ class RouteApp extends Application.AppBase {
 
     (:demo)
     function pollNow() as Void {}
+
+    (:demo)
+    function fetchApp(rv as Number) as Void {}
 
     (:demo)
     function pollTick(wanted as Boolean, appOnly as Boolean) as Void {}
@@ -307,7 +318,7 @@ class RouteServiceDelegate extends System.ServiceDelegate {
             Background.exit({"t" => "idle"});
             return;
         }
-        new RouteFetcher(method(:onResult), "bg").start(PhoneApp.ask(PhoneApp.stored(), true, 0, 0), true);   // the pending callback keeps the fetcher alive
+        new RouteFetcher(method(:onResult), "bg").start(PhoneApp.ask(PhoneApp.stored(), true), true);   // the pending callback keeps the fetcher alive
     }
 
     function onResult(data as Dictionary) as Void {

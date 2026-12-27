@@ -8,20 +8,11 @@ import Toybox.Lang;
 (:background)
 module PhoneApp {
     const URL = "http://127.0.0.1:27615/v1/routes?limit=8";   // the port is the one in android/ (BatteryServer.PORT)
-    const TRIES = 3;    // the app never answered: this many tries in a row ...
-    const EVERY = 6;    // ... then only every 6th fetch
 
-    // Ask the phone first? known = the rider keeps routes in the app. Otherwise only the foreground looks for it: the background
-    // has 30 s for everything and must not spend them on an app most riders do not have. misses = tries in a row without any
-    // answer, n = fetches so far (both of this run).
-    function ask(known as Boolean, background as Boolean, misses as Number, n as Number) as Boolean {
-        if (known) {
-            return true;
-        }
-        if (background) {
-            return false;
-        }
-        return misses < TRIES || n % EVERY == 0;
+    // Ask the phone first? known = the rider keeps routes in the app. The foreground always does (it costs nothing without
+    // one); the background has 30 s for everything and must not spend them on an app most riders do not have.
+    function ask(known as Boolean, background as Boolean) as Boolean {
+        return known || !background;
     }
 
     // Is this reply the rider's route list? (Also an empty one: then the server is not asked either.)

@@ -24,12 +24,12 @@ Edge, Route field -> Garmin Connect -> http://127.0.0.1:27615/v1/routes -> the a
 ## On the Edge (`app/pairing/PhoneApp.mc`, `RouteFetcher.mc`)
 - The reply of the app has `"app":1` once the rider has added a route to it. From then on the Edge asks only the app. If the app does not
   answer, the Edge keeps the routes it has; it never falls back to the list of the server, which would replace them.
-- `"app":0` (the app is there only for the battery) or no answer: the server, as before. The app is looked for only from the foreground,
-  three times and then on every 6th fetch, so riders without it lose nothing.
+- `"app":0` (the app is there only for the battery) or no answer: the server, as before. The app is looked for only from the foreground.
+- `GET /battery` carries `rv`, the version of the list the Edge would get (only with routes kept in the app). Route asks it every 10 s
+  while on screen and fetches the list when `rv` differs from the stored one, so a route added mid-ride arrives in seconds.
 - With the app there is no QR and nothing to tap. The Elevation row says "add it in the app" or "open the phone app".
 - Back to the server: **Reset Unf*cked route data** in the settings of the field, and no routes in the app (a new install).
 
-## Not tried yet
-1. Everything on a real phone: the screens ran only on a stand-in for Android.
-2. The Route field: written without the Connect IQ SDK at hand. Run `make test` and `make route` first.
-3. Does the background of the Edge get an answer from 127.0.0.1? Daylight asks from the foreground only.
+## Not confirmed on the road yet
+1. A route added mid-ride, on a real Edge.
+2. Does the background of the Edge get an answer from 127.0.0.1?

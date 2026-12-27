@@ -5,53 +5,48 @@ import Toybox.Test;
 
 // One ride of the timer: start, `answers` replies, reset.
 function phoneRide(p as PhoneLink, answers as Number) as Void {
-    p.tick(true, false);
-    p.tick(true, true);
+    p.tick(false);
+    p.tick(true);
     for (var i = 0; i < answers; i++) {
         p.answered(true, 1000 + i);
     }
-    p.tick(true, true);
-    p.tick(true, false);
+    p.tick(true);
+    p.tick(false);
 }
 
 (:test)
 function phoneNeverSeen(logger as Test.Logger) as Boolean {
     var p = new PhoneLink();
     p.restore(null);
-    var sent = 0;
-    for (var s = 0; s < 7200; s++) {        // 2 h, the ride starts after 10 min, no app on the phone
-        p.tick(true, s >= 600);
-        if (p.due(true, true, s * 1000)) {
-            p.asked(s * 1000);
-            p.answered(false, s * 1000 + 500);
-            sent++;
-        }
+    for (var s = 0; s < 7200; s += 30) {        // 2 h, the ride starts after 10 min, no app on the phone
+        p.tick(s >= 600);
+        p.asked(s * 1000);
+        p.answered(false, s * 1000 + 500);
         if (p.row) {
             return false;
         }
     }
-    Test.assertEqualMessage(sent, 2 * PhoneLink.PROBES, "a few tries at the start of the field and of the ride, then silence");
     return true;
 }
 
 (:test)
 function phoneRowNeverChangesInARide(logger as Test.Logger) as Boolean {
     var p = new PhoneLink();
-    p.tick(true, false);
-    p.tick(true, true);
+    p.tick(false);
+    p.tick(true);
     Test.assertMessage(p.answered(true, 5000), "first answer ever: store it");
-    p.tick(true, true);
+    p.tick(true);
     Test.assertMessage(!p.row, "answered during the ride: not in this one");
-    p.tick(true, false);
+    p.tick(false);
     Test.assertMessage(p.row, "after the reset: there");
 
     var q = new PhoneLink();
     q.restore({"k" => true, "m" => 0});
-    q.tick(true, false);
+    q.tick(false);
     Test.assertMessage(q.row, "known app: before the start");
-    q.tick(true, true);
+    q.tick(true);
     for (var s = 0; s < 20000; s++) {
-        q.tick(true, true);
+        q.tick(true);
     }
     Test.assertMessage(q.row && !q.fresh(20000000), "no answer the whole ride: the row stays, without a number");
     return true;
@@ -60,10 +55,10 @@ function phoneRowNeverChangesInARide(logger as Test.Logger) as Boolean {
 (:test)
 function phoneFirstAnswerBeforeTheStart(logger as Test.Logger) as Boolean {
     var p = new PhoneLink();
-    p.tick(true, false);
+    p.tick(false);
     p.answered(true, 1000);
-    p.tick(true, false);
-    p.tick(true, true);
+    p.tick(false);
+    p.tick(true);
     Test.assertMessage(p.row, "answered before the start: in this ride already");
     return true;
 }
@@ -76,21 +71,21 @@ function phoneLostAfterFiveRides(logger as Test.Logger) as Boolean {
         phoneRide(p, 0);
         Test.assertMessage(p.row, "ride " + i + " without an answer: still there");
     }
-    p.tick(true, true);
+    p.tick(true);
     Test.assertMessage(p.row, "the start of the last ride does not switch");
-    p.tick(true, true);
+    p.tick(true);
     Test.assertMessage(p.row, "nor does the ride");
-    Test.assertMessage(p.tick(true, false), "the reset: forgotten, store it");
+    Test.assertMessage(p.tick(false), "the reset: forgotten, store it");
     Test.assertMessage(!p.row && !(p.serialize()["k"] as Boolean), "one row from the reset on");
     p.answered(true, 1000);
-    p.tick(true, false);
+    p.tick(false);
     Test.assertMessage(p.row, "it answers again: back at once, no ride running");
 
     p = new PhoneLink();
     p.restore({"k" => true, "m" => PhoneLink.LOST_RIDES});
     Test.assertMessage(!p.row, "field opened again without a reset seen: one row from the first frame");
-    p.tick(true, false);
-    p.tick(true, true);
+    p.tick(false);
+    p.tick(true);
     Test.assertMessage(!p.row, "and it stays so");
 
     p = new PhoneLink();
@@ -104,13 +99,13 @@ function phoneLostAfterFiveRides(logger as Test.Logger) as Boolean {
 (:test)
 function phoneNoSwitchAtTheStart(logger as Test.Logger) as Boolean {
     var p = new PhoneLink();
-    p.tick(true, false);
+    p.tick(false);
     p.answered(true, 1000);
-    p.tick(true, true);
+    p.tick(true);
     Test.assertMessage(!p.row, "not at the start");
-    p.tick(true, true);
+    p.tick(true);
     Test.assertMessage(!p.row, "not during the ride");
-    p.tick(true, false);
+    p.tick(false);
     Test.assertMessage(p.row, "after the reset");
     return true;
 }
@@ -119,34 +114,16 @@ function phoneNoSwitchAtTheStart(logger as Test.Logger) as Boolean {
 function phoneResumedRideIsNotCounted(logger as Test.Logger) as Boolean {
     var p = new PhoneLink();
     p.restore({"k" => true, "m" => 2});
-    Test.assertMessage(!p.tick(true, true), "the field restarted during a ride");
+    Test.assertMessage(!p.tick(true), "the field restarted during a ride");
     Test.assertMessage((p.serialize()["m"] as Number) == 2, "not a new ride");
     Test.assertMessage(p.row, "the row is there at once");
     return true;
 }
 
 (:test)
-function phoneWhenToAsk(logger as Test.Logger) as Boolean {
+function phoneReadingAges(logger as Test.Logger) as Boolean {
     var p = new PhoneLink();
-    p.restore({"k" => true, "m" => 0});
-    p.tick(true, true);
-    Test.assertMessage(!p.due(false, true, 0), "setting off: never");
-    Test.assertMessage(!p.due(true, false, 0), "no phone: never");
-    Test.assertMessage(p.due(true, true, 0), "at once");
-    p.asked(0);
-    Test.assertMessage(!p.due(true, true, 44000), "one request at a time");
-    Test.assertMessage(p.due(true, true, 45000), "stuck: given up, tried again");
-    p.asked(45000);
     p.answered(true, 46000);
-    Test.assertMessage(!p.due(true, true, 164000) && p.due(true, true, 165000), "every 2 min");
-    p.asked(165000);
-    p.answered(false, 166000);
-    Test.assertMessage(!p.due(true, true, 194000) && p.due(true, true, 195000), "after an error: 30 s");
-    for (var t = 195000; t < 285000; t += 30000) {   // two more failures: still quick; then slow
-        p.asked(t);
-        p.answered(false, t + 1000);
-    }
-    Test.assertMessage(!p.due(true, true, 285000) && p.due(true, true, 375000), "silent for long: every 2 min again");
     Test.assertMessage(p.fresh(645999) && !p.fresh(646000), "a reading is good for 10 min");
     return true;
 }
@@ -214,7 +191,6 @@ function phoneStateOldReading(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(p.state(601000), PhoneLink.LOST, "older, no connection: not connected");
     phoneWatch(p, true, 601, 610);
     Test.assertEqualMessage(p.state(610000), PhoneLink.LOST, "connected for 9 s: the text waits");
-    Test.assertMessage(p.due(true, true, 610000), "but the request goes at once");
     p.watch(true, 611000);
     Test.assertEqualMessage(p.state(611000), PhoneLink.SILENT, "10 s: open the app");
     phoneWatch(p, false, 612, 615);
@@ -234,7 +210,6 @@ function phoneStateConnectionComesBack(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(p.state(200000), PhoneLink.AWAY, "not connected");
     p.watch(true, 201000);
     Test.assertEqualMessage(p.state(201000), PhoneLink.CONNECTING, "back: connecting");
-    Test.assertMessage(p.due(true, true, 201000), "asked right away");
     p.asked(201000);
     Test.assertEqualMessage(p.state(202000), PhoneLink.CONNECTING, "waiting for the answer");
     p.answered(false, 203000);
@@ -256,17 +231,5 @@ function phoneStateConnectionComesBack(logger as Test.Logger) as Boolean {
     p.asked(203000);
     p.answered(true, 204000);
     Test.assertEqualMessage(p.state(204000), PhoneLink.FRESH, "answered");
-    return true;
-}
-
-(:test)
-function phoneShortDropDoesNotAskAgain(logger as Test.Logger) as Boolean {
-    var p = phoneKnown();
-    phoneWatch(p, true, 0, 1);
-    p.asked(1000);
-    p.answered(true, 2000);
-    phoneWatch(p, false, 3, 7);
-    p.watch(true, 8000);
-    Test.assertMessage(!p.due(true, true, 8000), "every 2 min as before");
     return true;
 }

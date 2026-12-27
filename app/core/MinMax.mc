@@ -1,10 +1,8 @@
 import Toybox.Lang;
 
-// Highest and lowest point of the route under the profile: which values to show and whether the block fits.
+// Highest and lowest point of the route (which values to trust), and the place of a text between two others (the rain
+// on the grey line of Route).
 module MinMax {
-    const TRI = 12;     // triangle width / height, px
-    const GAP_TRI = 3;  // triangle to number
-    const GAP_MID = 8;  // highest number to the second triangle
     const MIN_GAP = 12; // least free space to a neighbouring text
 
     // [highest, lowest] in whole metres: the exact values from the server when both are Numbers and lo <= hi, else the
@@ -14,11 +12,6 @@ module MinMax {
             return [hi, lo] as Array<Number>;
         }
         return [shapeHi, shapeLo] as Array<Number>;
-    }
-
-    // Width of the whole block "▲400 ▼4 m" from the widths of the highest number and of "4 m".
-    function blockW(wHi as Number, wLo as Number) as Number {
-        return TRI + GAP_TRI + wHi + GAP_MID + TRI + GAP_TRI + wLo;
     }
 
     // Left edge of a block `w` wide, or -1 when it does not fit. `leftEnd` / `rightStart` are the real ends of the

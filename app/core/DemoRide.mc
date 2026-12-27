@@ -12,7 +12,6 @@ import Toybox.System;
 // "rain" | "rain-light" | "rain-dry" | "rain-garmin" (Garmin's fallback: first 15 h unknown, 12 h known, no mm): the ride of route:0.47
 // with that rain data at fixed hours of today and tomorrow; "-open" at the end starts with the RAIN screen. Every other
 // scenario has the "rain-light" data.
-// "minmax-big": the climbs list with the highest / lowest point 4808 / 1035 m (its widest text).
 // "loading": course selected, the Edge is not ready (0 m to go, off 0, name "--") -> the checklist ("Edge is loading the course").
 // "toroute": rider 1.1 km from the course start, route matched provisionally by name -> "1.1 km to route".
 // "steps-phone" | "steps-code" | "steps-done" | "steps-upload" | "steps-error" | "steps-gps" | "steps-course" | "steps-away" | "steps-upload-new" (paired, the server has answered: "Elevation: tap for QR") | "steps-waiting-new" (the same after Done on the QR: "Elevation: waiting for GPX…") | "steps-match" (paired, Edge ready, server not asked yet: "Elevation: loading…"): one state of the checklist each (the view sets pairing and course details).
@@ -28,7 +27,7 @@ import Toybox.System;
 // ":nospeed", ":noride", ":nobattery" (Daylight, combinable) after any scenario switch "Show speed" / "Show riding time" / "Show battery" off.
 // "surface-none" (the ride of route:0.47 without surface data: no band, no NEXT 20 KM) | "surface-end" (the last 8 km of the route: the
 // window is cut at the route end) | "surface-off" (the ride of "off": off route, the strip stays at the last on-course position).
-// "surface-asphalt" (almost all asphalt) | "surface-list" / "surface-list-asphalt" (the surface of the whole route is open).
+// "arc" | "arc-off" (Daylight: the day arc opened by a tap, on / off route) | "surface-list-off" (that screen off route) | "surface-list-crumbs" (with pieces too short to draw) | "surface-asphalt" (almost all asphalt) | "surface-list" / "surface-list-asphalt" (the surface of the whole route is open).
 // "surface-short" (route start, many short pieces: A 1.2, R 0.4, A 0.8, G 2.0, U 0.3, T 6.3, A ...).
 // "offstart" (a course is loaded and the rider is off it from the start: the Off route look must show on every screen).
 // "climbs-route" (matched route with climbs: the tab bar) | "climbs-on" | "climbs-steep" (steep first, then nearly flat: the profile reaches the text at the top left) | "climbs-top" (the top 1.5 km ahead: the GRADE strip ends with a flag) | "climbs-approach" | "climbs-list" | "climbs-list2" (second page) | "climbs-list3" (only three climbs) | "climbs-listnow" (the list while riding climb 5: outlined "now" row) |
@@ -73,7 +72,9 @@ class DemoRide {
     var phoneMode as String = "";   // ":phone-<mode>" after a scenario (Daylight: the PHONE row), "" = no row
     var battMode as String = "ok";  // "batt:<mode>" (Daylight battery block)
     var climbAt as Number = -1;         // "climbs-*": the rider's place on the route, m (before the detour)
-    var bigMinMax as Boolean = false;   // "minmax-big"
+    var crumbMode as Boolean = false;   // "surface-list-crumbs"
+    var arcOpen as Boolean = false;     // "arc", "arc-off"
+    var sigMode as String = "";        // ":sig-<mode>"
     var rainMode as String = "rain-light";
     var rainOpen as Boolean = false;    // "-open"
     var windFrom as Number = 20;    // degrees right of ahead
@@ -101,7 +102,11 @@ class DemoRide {
             endMode = !noSurface;
             scenario = "route";
             fixed = 0.47;
-        } else if (scenario.equals("surface-asphalt") || scenario.find("surface-list") == 0) {
+        } else if (scenario.equals("surface-list-crumbs")) {
+            crumbMode = true;   // mostly asphalt, 14 % trail, under 1 % gravel
+            scenario = "route";
+            fixed = 0.3;
+        } else if (scenario.equals("surface-asphalt") || scenario.find("surface-list") == 0 && !scenario.equals("surface-list-off")) {
             asphaltMode = scenario.find("asphalt") != null;
             scenario = "route";
             fixed = 0.3;
@@ -129,11 +134,12 @@ class DemoRide {
             }
         } else if (scenario.equals("surface-off")) {
             scenario = "off";
-        } else if (scenario.equals("minmax-big")) {
-            bigMinMax = true;   // the climbs list of "climbs-list": between UP and DOWN is the narrowest place
-            scenario = "route";
-            fixed = 0.3;
-            climbAt = 12000;
+        } else if (scenario.equals("arc") || scenario.equals("arc-off")) {   // Daylight: the arc screen, opened by a tap
+            arcOpen = true;
+            fixed = 0.47;
+            scenario = scenario.equals("arc") ? "route" : "off";
+        } else if (scenario.equals("surface-list-off")) {
+            scenario = "off";
         } else if (scenario.equals("batt")) {
             battMode = (parts.size() > 1) ? parts[1] : "ok";
             scenario = battMode.equals("noroute") ? "noroute" : "route";
@@ -152,11 +158,19 @@ class DemoRide {
             rainMode = rainOpen ? scenario.substring(0, scenario.length() - 5) as String : scenario;
             scenario = "route";
             fixed = 0.47;
+            if (rainMode.equals("rain-off")) {   // that screen off route
+                rainMode = "rain";
+                scenario = "off";
+                fixed = -1.0;
+            }
         } else if (scenario.equals("noprofile")) {
             scenario = "route";     // a course on the way (the view then shows "no profile for this route")
             fixed = 0.3;
         }
         for (var i = 1; i < parts.size(); i++) {
+            if (parts[i].find("sig-") == 0) {
+                sigMode = parts[i].substring(4, parts[i].length()) as String;
+            }
             if (parts[i].find("phone-") == 0) {
                 phoneMode = parts[i].substring(6, parts[i].length()) as String;
             }
@@ -274,6 +288,13 @@ class DemoRide {
             var sh = "s1;A120R40A80G200U30T630A";
             return sh + (len / 10 - 1100).format("%d");
         }
+        if (crumbMode) {   // trail 14 %, three scraps of gravel under 1 % together
+            var u = len / 10;
+            var a = u * 30 / 100;
+            var t = u * 14 / 100;
+            return "s1;A" + a.format("%d") + "G10A" + a.format("%d") + "T" + t.format("%d") + "G10A"
+                   + (u - 2 * a - t - 20).format("%d");
+        }
         if (asphaltMode) {   // A 21.3, R 0.2, A 17.1, G 0.4 km, then asphalt to the end
             return "s1;A2130R20A1710G40A" + (len / 10 - 3900).format("%d");
         }
@@ -296,7 +317,7 @@ class DemoRide {
         if (label.equals("climbs-flat")) {
             return "c1;50;";
         }
-        if (label.find("climbs-") != 0 && !label.equals("rain-route") && !label.equals("minmax-big")) {
+        if (label.find("climbs-") != 0 && !label.equals("rain-route")) {
             return null;
         }
         if (label.equals("climbs-small")) {   // one climb just over the limit: 80 m in 2.7 km at 20 km
@@ -402,6 +423,15 @@ class DemoRide {
         return b;
     }
 
+    // ":sig-5g" | ":sig-4g" | ":sig-3g" | ":sig-weak" (4G, one stair) | ":sig-none" after any scenario: the phone's signal.
+    function signal(s as PhoneSignal) as Void {
+        if (sigMode.length() == 0) {
+            return;
+        }
+        s.bars = sigMode.equals("none") ? 0 : (sigMode.equals("weak") ? 1 : (sigMode.equals("4g") ? 2 : 4));
+        s.net = sigMode.equals("5g") ? "5G" : (sigMode.equals("3g") ? "3G" : (sigMode.equals("none") ? "" : "4G"));
+    }
+
     // Called right before drawing (after the view's own matching): force the "wide" and wind scenario values.
     function post(m as RideModel) as Void {
         var worst = windMode.equals("wind-long");
@@ -417,10 +447,6 @@ class DemoRide {
         m.windRefresh();
         if (label.equals("rain-route")) {   // a slow average, stops included: an hour is short enough for three levels
             m.elapsedMs = (m.done / 1.93 * 1000).toNumber();
-        }
-        if (bigMinMax) {
-            m.routeHi = 4808;
-            m.routeLo = 1035;
         }
         if (isScenario("wide")) {
             m.approx = (wideV == 1);
