@@ -32,10 +32,14 @@ final class Screens {
     static final String ADD = "Add GPX";
     static final String READING = "Reading the route\u2026";
     static final String ROUTES = "Routes";
-    static final String ON_EDGE = "On your Edge. Go ride.";
-    static final String GOING = "Goes to your Edge by itself.";
-    static final String TOO_MANY = "Not on your Edge: newer routes took its place.";
-    static final String TO_FRONT = "Put it on my Edge";
+    static final String ON_EDGE = "On your Unf*cked screen. Go ride.";
+    static final String GOING = "Goes to your Unf*cked screen by itself.";
+    static final String TOO_MANY = "Not on your Unf*cked screen: you left it on the phone.";
+    static final String PICK_ROUTES = "Pick what goes\nto Unf*cked.";
+    static final String PICK_ROUTES_LINE = "The Unf*cked screen on your Edge can't take all of them. The rest stay on your phone.";
+    static final String SEND = "Send to Unf*cked";
+    static final String NO_ROOM = "No room next to the ones you picked";
+    static final String TO_FRONT = "Put it on my Unf*cked screen";
     static final String SURFACE_WAIT = "Looking up the surface\u2026";
     static final String SURFACE_FAILED = "No surface yet. It tries again when you are online.";
     static final String NO_CLIMBS = "No climbs worth a name.";
@@ -103,6 +107,11 @@ final class Screens {
     /** What the screen of a route says about the way to the Edge. The number comes first, as everywhere. */
     static String onEdge(boolean taken, boolean fits) {
         return !fits ? TOO_MANY : taken ? ON_EDGE : GOING;
+    }
+
+    /** The same in the list of routes. */
+    static String mark(boolean taken, boolean on) {
+        return !on ? "Not on Unf*cked screen" : taken ? "On your Unf*cked screen" : "Going to your Unf*cked screen";
     }
 
     static String km(int m) {

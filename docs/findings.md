@@ -209,3 +209,12 @@ must not push the pending event back).
   (encrypted by Garmin, unreadable for us). Where to look after a restart: `Debug/EventLogs/`, `Debug/dump/`.
 - No `CIQ_LOG` entry for any field since 12 Dec. Our Route log has its last line at 17:09:10, ordinary. Neither shows that a field
   did it, neither rules it out.
+
+## Out of memory on a long route (fixed 27 Dec 2026)
+- `CIQ_LOG.YML`: Out Of Memory in Route on a tap to the climbs tab. Device logs keep the old app name (`EdgePretty-Route.*`).
+- The limit is 127424 B. Before: 114.5 KB with no route loaded; after: 102 KB, ~116 KB with a 400 km route on the climbs screens.
+- Peaks were temporary copies: all characters of the profile string as one array, and a second copy of every stored route.
+- Cost of code is the largest part: parts a field does not use are cut by annotation (`hr`, `sun`, `testOnly`) and by folder
+  (`app/daylight`); `-O 3z`.
+- A demo build carries the ride simulation on top (~8 KB): measure memory on a normal build with a route injected.
+- Also fixed: at home, off the course, a shorter stored route was taken for the selected one (now rejected by the Edge's distance to go).

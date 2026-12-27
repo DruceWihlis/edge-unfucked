@@ -23,12 +23,8 @@ class TapLock {
         return _armed;
     }
 
-    // The end of a draw. Returns the ms from the tap to this draw when it is the first draw after a tap (and unlocks), else -1.
-    function drawn(now as Number) as Number {
-        if (!_armed) {
-            return -1;
-        }
+    // The end of a draw: unlock.
+    function drawn() as Void {
         _armed = false;
-        return now - _at;
     }
 }

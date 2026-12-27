@@ -16,6 +16,8 @@ class RouteView extends EpField {
     private var _fTime as Graphics.FontType = Graphics.FONT_XTINY;  // 72
     private var _fUnit as Graphics.FontType = Graphics.FONT_XTINY;  // 44
     private var _cur as Dictionary or Null = null;      // matched stored route (candidate), null = none
+    private var _courseDtd as Number = 0;               // m, see courseLength()
+    private var _courseName as String or Null = null;
     private var _surf as Surface or Null = null;         // surface of the matched route, null = none / invalid
     private var _surfPend as Boolean = false;            // the server says the surface of the matched route is still being computed
     private var _rc as RouteClimbs or Null = null;       // climbs of the matched route, null = none / unknown
@@ -340,10 +342,7 @@ class RouteView extends EpField {
 
     // The end of every draw: the first one after a tap closes the tap lock (EpField.onUpdate) and logs the tap-to-draw latency.
     protected function afterDraw() as Void {
-        var ms = _lock.drawn(System.getTimer());
-        if (ms >= 0) {
-            System.println("TAP->DRAW " + ms.format("%d"));
-        }
+        _lock.drawn();
     }
 
     protected function closeOverlays() as Void {
@@ -562,7 +561,6 @@ class RouteView extends EpField {
         demoNoProfile();
         pollFg();
         logState();
-        logStep();
         return r;
     }
 
@@ -630,25 +628,6 @@ class RouteView extends EpField {
         return c;
     }
 
-    // One log line per change of the current checklist step: "EU t=<epoch> step-<name> code=- phone=<0|1>".
-    (:nodemo)
-    private function logStep() as Void {
-        var step = -1;
-        var now = Time.now().value();
-        if (noMatchView(now) == Steps.VIEW_STEPS) {
-            step = Steps.currentFor(stepCtx());
-        }
-        if (step != _lastStep) {
-            _lastStep = step;
-            if (step >= 0) {
-                System.println(FetchSchedule.line(now, "step-" + Steps.stepName(step), null, _su.phone));
-            }
-        }
-    }
-
-    (:demo)
-    private function logStep() as Void {}
-
     // The app's reply carries the version of its route list.
     protected function onPhoneReply(code as Number, data as Object or Null) as Void {
         if (code == 200 && data instanceof Dictionary) {
@@ -661,18 +640,6 @@ class RouteView extends EpField {
 
     function logSignal(code as Number) as Void {
         System.println(FetchSchedule.line(Time.now().value(), "signal", code, System.getDeviceSettings().phoneConnected));
-    }
-
-    // "EU t=<epoch> page-show|page-hide|page-gap code=- phone=<0|1>"
-    (:nodemo)
-    protected function logPage(how as String) as Void {
-        System.println(FetchSchedule.line(Time.now().value(), "page-" + how, null, _su.phone));
-    }
-
-    // "EU t=<epoch> wind-cur|wind-hour|wind-none code=- phone=<0|1>" when the source of the wind data changes.
-    (:nodemo)
-    protected function logWind(src as String) as Void {
-        System.println(FetchSchedule.line(Time.now().value(), src, null, _su.phone));
     }
 
     private function readPosition(info as Activity.Info) as Void {
@@ -692,9 +659,13 @@ class RouteView extends EpField {
     // One matching run (every MATCH_EVERY_MS while a course is active, at once on new data).
     // dtd: the distance to destination to match with (null / 0 = not on the course).
     private function matchRoute(dtd as Numeric or Null) as Void {
-        var cands = candidates();
+        courseLength();
         var cur = _cur;
         var onCourse = (dtd != null && dtd > 0);
+        if (cur != null && _prov && RouteMatch.tooShort(cur["len"] as Object or Null, _courseDtd, _m.offDist)) {
+            dropMatch("another course");
+            cur = null;
+        }
         if (cur != null && onCourse && dtd != null && (_prov || _how.equals("GEO"))) {
             // re-validate the match against the rider's position (the rider may have switched courses); a length
             // match stays (the odometer drifts from the course length after detours)
@@ -710,7 +681,7 @@ class RouteView extends EpField {
             _failN++;
             if (_prov || _failN >= 3) {
                 _failN = 0;
-                var res = RouteMatch.find(cands, _m.posLat, _m.posLon, dtd, _m.offDist, _m.done, _m.destName);
+                var res = RouteMatch.find(candidates(), _m.posLat, _m.posLon, dtd, _m.offDist, _m.done, _m.destName);
                 if (res != null) {
                     adopt(res);
                 } else {
@@ -720,11 +691,33 @@ class RouteView extends EpField {
             return;
         }
         if (cur == null || _prov) {
-            var res = RouteMatch.find(cands, _m.posLat, _m.posLon, dtd, _m.offDist, _m.done, _m.destName);
+            var res = RouteMatch.find(fitting(candidates()), _m.posLat, _m.posLon, dtd, _m.offDist, _m.done, _m.destName);
             if (res != null) {
                 adopt(res);
             }
         }
+    }
+
+    // The longest distance to go the Edge has named for this course, also while it is not believed (away from the course).
+    private function courseLength() as Void {
+        var n = _m.destName;
+        if (n != null && !n.equals(_courseName)) {
+            _courseName = n;
+            _courseDtd = 0;
+        }
+        var d = _m.dtdSeen;
+        if (d != null && d > _courseDtd) {
+            _courseDtd = d.toNumber();
+        }
+    }
+
+    private function fitting(c as Array<Dictionary>) as Array<Dictionary> {
+        for (var i = c.size() - 1; i >= 0; i--) {
+            if (RouteMatch.tooShort(c[i]["len"] as Object or Null, _courseDtd, _m.offDist)) {
+                c.remove(c[i]);
+            }
+        }
+        return c;
     }
 
     // Is this sample Garmin's path to the start of a loop rather than progress on the matched route? Only until real
@@ -799,6 +792,7 @@ class RouteView extends EpField {
 
     private function endCourse() as Void {
         dropMatch("course ended");
+        _courseDtd = 0;
         _m.clearCourse();
         _su.courseEnded();
     }
@@ -838,8 +832,8 @@ class RouteView extends EpField {
                 if (trk != null) {
                     any = true;
                 }
-                c.add({"id" => rt["id"], "name" => rt["name"], "len" => rt["len"], "p" => rt["p"], "e" => rt["e"],
-                       "t" => t, "trk" => trk, "hi" => rt["hi"], "lo" => rt["lo"], "s" => rt["s"], "sp" => rt["sp"], "c" => rt["c"]});
+                rt["trk"] = trk;   // the stored copy is our own: no second one (memory)
+                c.add(rt as Dictionary);
             }
         }
         _anyTrack = any;
@@ -1022,7 +1016,11 @@ class RouteView extends EpField {
     (:demo)
     private function demoNav(before as Boolean) as Void {
         var s = demoScenario();
-        if (s.find("climbs-") != 0) {
+        if (s.find("climbs-") != 0) {   // every other scenario shows the Route screen, also with the rider on a climb
+            var rc = climbs();
+            if (before && rc != null) {
+                _nav.dismissed = ClimbNav.windowAt(rc, _m.routePos, -1);
+            }
             return;
         }
         if (before) {

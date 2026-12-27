@@ -197,6 +197,19 @@ class DemoRide {
         return scenario.equals(name);
     }
 
+    (:sun) private function place(m as RideModel) as Void {
+        m.setPlace(41.98, 2.82, 2026, 12, 6, 1.0);
+    }
+
+    (:nosun) private function place(m as RideModel) as Void {}
+
+    // Fixed demo zones (max HR 185), not the simulator profile's.
+    (:hr) private function zones(m as RideModel) as Void {
+        m.bounds = Zones.fallbackBounds(185);
+    }
+
+    (:nohr) private function zones(m as RideModel) as Void {}
+
     // Advance the model to the scenario's current state. false = no profile baked (nothing to simulate).
     function drive(m as RideModel) as Boolean {
         if (!m.profile.hasProfile()) {
@@ -205,8 +218,8 @@ class DemoRide {
         var len = m.profile.length();
         var total = len + DETOUR_M;
         if (!_placed) {
-            m.setPlace(41.98, 2.82, 2026, 12, 6, 1.0);
-            m.bounds = Zones.fallbackBounds(185); // fixed demo zones (max HR 185), not the simulator profile's
+            place(m);
+            zones(m);
             _placed = true;
         }
         if (isScenario("loading") || isScenario("toroute")) {
@@ -250,7 +263,7 @@ class DemoRide {
     function rain(day0 as Number) as RainData {
         var garmin = rainMode.equals("rain-garmin");
         var d = new RainData(day0, day0 + 15 * 3600, !garmin);
-        var t3 = [8, 8, 7, 9, 11, 11, 10, 9, 9, 9, 8, 10, 12, 12, 10, 9] as Array<Number>;   // temperatures every 3 h
+        var t3 = [8, 8, 9, 11, 14, 15, 12, 10, 9, 9, 8, 10, 12, 12, 10, 9] as Array<Number>;   // temperatures every 3 h
         var hours = [] as Array<Number>;   // wet hours and their mm * 10
         var mm = [] as Array<Number>;
         if (rainMode.equals("rain")) {
@@ -312,13 +325,11 @@ class DemoRide {
     }
 
     // Climbs string of the baked route: ten synthetic climbs on the 47 km demo route (rider at 12 km: three done; "climbs-on" at 21.2 km =
-    // 40 % up climb 5, "climbs-approach" at 18.7 km = 300 m before it); "climbs-flat" = no climbs; null for every other scenario.
+    // 40 % up climb 5, "climbs-approach" at 18.7 km = 300 m before it); "climbs-flat" = no climbs. Every scenario has them, as a
+    // real route would (its tabs show on every Route screen).
     function climbs() as String or Null {
         if (label.equals("climbs-flat")) {
             return "c1;50;";
-        }
-        if (label.find("climbs-") != 0 && !label.equals("rain-route")) {
-            return null;
         }
         if (label.equals("climbs-small")) {   // one climb just over the limit: 80 m in 2.7 km at 20 km
             return "c1;50;GQA2BQELLKMLLKLMLL";
@@ -424,9 +435,13 @@ class DemoRide {
     }
 
     // ":sig-5g" | ":sig-4g" | ":sig-3g" | ":sig-weak" (4G, one stair) | ":sig-none" after any scenario: the phone's signal.
+    // Without one: 5G, so every screen shows its whole status row; ":sig-off" = no answer from the phone app.
     function signal(s as PhoneSignal) as Void {
-        if (sigMode.length() == 0) {
+        if (sigMode.equals("off")) {
             return;
+        }
+        if (sigMode.length() == 0) {
+            sigMode = "5g";
         }
         s.bars = sigMode.equals("none") ? 0 : (sigMode.equals("weak") ? 1 : (sigMode.equals("4g") ? 2 : 4));
         s.net = sigMode.equals("5g") ? "5G" : (sigMode.equals("3g") ? "3G" : (sigMode.equals("none") ? "" : "4G"));
@@ -439,6 +454,10 @@ class DemoRide {
             m.wTemp = -12;
             m.wLo = -15;
             m.wHi = -10;
+            var r = m.rain;
+            for (var h = 0; r != null && h < 24; h++) {
+                r.temp[h] = (h % 2 == 0) ? -15 : -10;
+            }
         }
         var none = windMode.equals("wind-none");
         m.wWind = none ? null : (worst ? 45.0 : 28.0) / 3.6;

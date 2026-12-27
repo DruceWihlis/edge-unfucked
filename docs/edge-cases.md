@@ -54,6 +54,9 @@ Build one with `make demo-<screen> DEMO=<scenario>`; screenshots and the full li
 
 | Situation | What you should see | Screen | Scenario |
 |---|---|---|---|
+| A very long route (~400 km) | Loads, with its climbs; fewer of the small ones | route | |
+| A stored route shorter than the Edge's distance to go | Not used: "Tap to add elevation & surface" | route | unit test |
+| No answer from the phone app | Four grey stairs | all | `route:0.47:sig-off` |
 | Flat route | Low profile, no tab bar | route | `climbs-flat` with `GPX=tools/testdata/flat_70km.gpx` |
 | One small climb | "1 CLIMB", light green | route | `climbs-small` |
 | Three climbs | The list keeps its row spacing, no UP / DOWN | route | `climbs-list3` |

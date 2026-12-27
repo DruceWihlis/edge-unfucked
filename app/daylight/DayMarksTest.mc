@@ -2,6 +2,7 @@ import Toybox.Lang;
 import Toybox.Test;
 
 // Unit tests of DayMarks. Order of the arrays: now, Edge empty, phone empty, finish.
+(:testOnly)
 function marksAre(at as Array<Number>, x as Array<Number>, msg as String) as Void {
     var m = new DayMarks();
     m.place(at, 456);

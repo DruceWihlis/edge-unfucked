@@ -80,3 +80,17 @@ function testEstimateRemaining(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(p.remainingAscent(estimateRemaining(450, 0, 200).toNumber()), 50, "ascent left after 200 m");
     return true;
 }
+
+(:test)
+function profileLongAcrossPieces(logger as Test.Logger) as Boolean {
+    // 1000 steps of 100 m: the 3-char values land on every offset of the pieces the string is read in
+    var data = "";
+    for (var i = 0; i < 100; i++) {
+        data += "BBBBBBB_BABB";   // 7 x 1, then _ B A = 64, then 2 x 1: 10 steps, 73 m up
+    }
+    var p = new RouteProfile();
+    Test.assertMessage(p.load("v1;100000;100;" + data), "loaded");
+    Test.assertEqualMessage(p.totalAscent(), 7300, "total");
+    Test.assertEqualMessage(p.ascentAt(50000), 3650, "half way");
+    return true;
+}

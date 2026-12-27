@@ -19,7 +19,6 @@ class EpField extends WatchUi.DataField {
     protected var _fRange as Graphics.FontType = Graphics.FONT_XTINY; // Barlow Condensed Bold 28 (low-high)
     protected var _fCol as Graphics.FontType = Graphics.FONT_XTINY;   // 20 (low / high as a column)
     private var _fontsLoaded as Boolean = false;
-    private var _windSrc as String = "";
     private var _tick as Number = 0;
     protected var _rainOpen as Boolean = false;                  // the RAIN screen shows instead of the field's own
     private var _fullSize as Boolean = false;                    // full-size field: it can be tapped
@@ -35,7 +34,7 @@ class EpField extends WatchUi.DataField {
     private const X_TEMP = 3;
     private const X_LEFT = 4;
     private const ROW_GAP = 16;   // least distance between the clock (or the signal) and the row
-    private const SIG_GAP = 18;   // clock -> signal
+    private const SIG_GAP = 10;   // clock -> signal
     private const SIG_BARS_W = 30;
     private var _placeIsFallback as Boolean = false;  // sun place comes from Storage, a real fix is still awaited
 
@@ -80,7 +79,7 @@ class EpField extends WatchUi.DataField {
         // Not being drawn for a second means the rider is on another page (onShow / onHide are not to be relied on).
         _unseen++;
         if (_unseen == 2) {
-            leftPage("gap");
+            leftPage();
         }
         if (demoCompute()) {
             return null;
@@ -96,15 +95,9 @@ class EpField extends WatchUi.DataField {
         _m.update(timer != null ? timer : 0, elapsed != null ? elapsed : 0,
                   dist != null ? dist : 0, asc != null ? asc : 0, info.distanceToDestination,
                   info.currentHeartRate, clockHours());
-        if (!_m.sun.valid || (_placeIsFallback ? _tick % 10 : _tick % 900) == 0) {
-            updatePlace(info);
-        }
+        updatePlace(info);
         if (_tick % (_m.wTemp == null ? 5 : 60) == 0) {
-            var src = Wx.read(_m);
-            if (src != null && !src.equals(_windSrc)) {
-                _windSrc = src;
-                logWind(src);
-            }
+            Wx.read(_m);
         }
         _m.windHeading(info.currentHeading, info.currentSpeed, System.getTimer());
         rainTick(info);
@@ -119,10 +112,13 @@ class EpField extends WatchUi.DataField {
     }
 
     // Sun times for the current position and today's date; retried every 15 min / until a position exists.
-    // Heart has no sun parts: built with the :nosun variant (no Positioning permission).
+    // Heart and Route have no sun parts: built with the :nosun variant.
     (:nosun) protected function updatePlace(info as Activity.Info) as Void {}
 
     (:sun) protected function updatePlace(info as Activity.Info) as Void {
+        if (_m.sun.valid && (_placeIsFallback ? _tick % 10 : _tick % 900) != 0) {
+            return;
+        }
         var loc = info.currentLocation;
         if (loc == null) {
             try {
@@ -184,17 +180,16 @@ class EpField extends WatchUi.DataField {
 
     function onShow() as Void {
         _sig.wake();
-        leftPage("show");
+        leftPage();
     }
 
     function onHide() as Void {
-        leftPage("hide");
+        leftPage();
     }
 
     // The rider was away: what was opened by a tap is closed. Not before the first draw (demo builds start with RAIN open).
-    private function leftPage(how as String) as Void {
+    private function leftPage() as Void {
         if (_drawn) {
-            logPage(how);
             closeOverlays();
         }
     }
@@ -211,10 +206,6 @@ class EpField extends WatchUi.DataField {
 
     // Log the answers about the phone's signal (each new code once); only the Route field does.
     protected function logSignal(code as Number) as Void {}
-
-    // Log how the Edge tells us about a page change; only the Route field does.
-    protected function logPage(how as String) as Void {
-    }
 
     // SURFACE, RAIN, the arc of Daylight: screens with a BACK button. They do not wait for the rider on another page.
     protected function closeOverlays() as Void {
@@ -314,7 +305,7 @@ class EpField extends WatchUi.DataField {
     }
 
     private function drawRain(dc as Dc) as Void {
-        RainScreen.draw(dc, _m.rain, _m.nowHours, _fLbl, _fSub, _fRange, _m.offRoute() && !overlayShown());
+        RainScreen.draw(dc, _m.rain, _m.nowHours, _fLbl, _fSub, _fRange, _m.offRoute() && !overlayShown(), todayRange());
     }
 
     // Ask the companion app: every 10 s on screen (signal, battery, route version in one reply); hidden only if the
@@ -384,6 +375,10 @@ class EpField extends WatchUi.DataField {
     protected function afterDraw() as Void {
     }
 
+    private function todayRange() as Array<Number or Null> {
+        return Rain.today(_m.rain, _m.wTemp, _m.wLo, _m.wHi);
+    }
+
     // Bottom status row: clock left (white = now); right, built right to left from SAFE_R as in the mockup:
     // icon + temperature now (white) / low-high (grey) / wind arrow + km/h (white).
     // Too close to the clock: low and high become a small column (high above low). Nothing is ever dropped.
@@ -391,8 +386,9 @@ class EpField extends WatchUi.DataField {
         var y = Gfx.CLOCK_BASE;
         Gfx.text(dc, Gfx.SAFE_L, y, _fClock, Fmt.hm(_m.nowHours), Gfx.FG, Graphics.TEXT_JUSTIFY_LEFT);
         var t = _m.wTemp;
-        var lo = _m.wLo;
-        var hi = _m.wHi;
+        var range = todayRange();
+        var lo = range[0];
+        var hi = range[1];
         var stack = lo != null && hi != null && (lo < 0 || hi < 0);   // a minus next to a dash is unreadable
         var px = rowX(dc, stack);
         var left = Gfx.SAFE_L + Gfx.textW(dc, "00:00", _fClock);      // where the clock and the signal end
@@ -431,25 +427,20 @@ class EpField extends WatchUi.DataField {
 
     // Width of the signal block: four stairs, then the network. 0 = nothing to show.
     private function signalW(dc as Dc) as Number {
-        if (_sig.bars < 0) {
-            return 0;
-        }
         var n = _sig.label();
         return SIG_BARS_W + ((n.length() > 0) ? 7 + Gfx.textW(dc, n, _fClock) : 0);
     }
 
     // The phone's signal right of the clock: stairs and network, white; yellow when weak (3G, 2G or one stair); no signal =
-    // four dark red stairs alone. named = false: no room for the network.
+    // four dark red stairs alone; not known (no fresh answer of the phone app) = four grey ones. named = false: no room for
+    // the network.
     private function drawSignal(dc as Dc, x as Number, named as Boolean) as Void {
         var bars = _sig.bars;
-        if (bars < 0) {
-            return;
-        }
         var y = Gfx.CLOCK_BASE;
         var c = _sig.isWeak() ? Gfx.OFF : Gfx.FG;
         for (var i = 0; i < 4; i++) {
             var h = 8 + i * 6;
-            dc.setColor((bars == 0) ? Gfx.NO_SIGNAL : ((i < bars) ? c : Gfx.SIGNAL_OFF), Gfx.BG);
+            dc.setColor((bars < 0) ? Gfx.SUBTLE : ((bars == 0) ? Gfx.NO_SIGNAL : ((i < bars) ? c : Gfx.SIGNAL_OFF)), Gfx.BG);
             dc.fillRectangle(x + i * 8, y - h, 6, h);
         }
         var n = _sig.label();
@@ -468,8 +459,9 @@ class EpField extends WatchUi.DataField {
             px[X_ARROW] = x - Gfx.textW(dc, windText(w), _fClock) - 33;   // the arrow reaches 16 px from its centre in any direction: >= 4 px to the number
             x = px[X_ARROW] - 17;
         }
-        var lo = _m.wLo;
-        var hi = _m.wHi;
+        var range = todayRange();
+        var lo = range[0];
+        var hi = range[1];
         if (lo != null && hi != null) {
             px[X_RANGE] = x;
             x -= (stack ? colW(dc, lo, hi) : Gfx.textW(dc, rangeText(lo, hi), _fRange)) + 8;
@@ -496,10 +488,6 @@ class EpField extends WatchUi.DataField {
         var a = Gfx.textW(dc, hi.format("%d") + "°", _fCol);
         var b = Gfx.textW(dc, lo.format("%d") + "°", _fCol);
         return (a > b) ? a : b;
-    }
-
-    // Log the source of the wind data when it changes; only the Route field does (the others have no log helper).
-    protected function logWind(src as String) as Void {
     }
 
     // ---- Demo hooks: real implementations only in demo builds (see DemoRide.mc), no-ops otherwise ----

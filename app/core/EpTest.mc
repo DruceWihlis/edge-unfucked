@@ -4,6 +4,7 @@ import Toybox.Test;
 // Unit tests (stripped from normal builds). Run: make test-mc (see README). Sun references come from independent
 // implementations (PyEphem 4.2.1 and Astral 3.2), not from SunTimes: Girona (41.98 N, 2.82 E), 6 Dec 2026 (UTC+1):
 // civil dawn 7:30, sunrise 8:02, sunset 17:17, civil dusk 17:49; 21 Jun 2026 (UTC+2): sunrise 6:13, sunset 21:28.
+(:testOnly)
 function near(a as Float, b as Float, tol as Float) as Boolean {
     var d = a - b;
     return (d < 0.0 ? -d : d) <= tol;
@@ -231,6 +232,7 @@ function testWxFresh(logger as Test.Logger) as Boolean {
 }
 
 // A profile of `len` m with no ascent (200 m steps, all deltas 0 = "A").
+(:testOnly)
 function flatProfile(len as Number) as String {
     var s = "v1;" + len + ";200;";
     for (var i = 0; i < (len + 199) / 200; i++) {
@@ -310,6 +312,7 @@ function testUnjoin(logger as Test.Logger) as Boolean {
 }
 
 // Both halves of the riding note joined with "|" for one assert.
+(:testOnly)
 function rn(a as Array<String>) as String {
     return a[0] + "|" + a[1];
 }

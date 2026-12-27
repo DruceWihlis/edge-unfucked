@@ -4,6 +4,7 @@ import Toybox.Test;
 // Unit tests of PhoneLink (stripped from normal builds). Times are milliseconds.
 
 // One ride of the timer: start, `answers` replies, reset.
+(:testOnly)
 function phoneRide(p as PhoneLink, answers as Number) as Void {
     p.tick(false);
     p.tick(true);
@@ -149,6 +150,7 @@ function phoneBeforeTheFirstTick(logger as Test.Logger) as Boolean {
 }
 
 // A known app, the field opened at 0.
+(:testOnly)
 function phoneKnown() as PhoneLink {
     var p = new PhoneLink();
     p.opened(0);
@@ -157,6 +159,7 @@ function phoneKnown() as PhoneLink {
 }
 
 // watch() once per second from `from` to `to` s.
+(:testOnly)
 function phoneWatch(p as PhoneLink, phone as Boolean, from as Number, to as Number) as Void {
     for (var s = from; s <= to; s++) {
         p.watch(phone, s * 1000);

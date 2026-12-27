@@ -46,23 +46,23 @@ class RideModel {
 
     // ---- heart rate
     var hr as Number or Null = null;
-    var hrMax as Number = 0;
-    var bounds as Array<Number> = Zones.loadBounds();
-    var zoneMs as Array<Number> = [0, 0, 0, 0, 0] as Array<Number>;
-    var surges as Number = 0;
-    var spark as Array<Number> = new [120] as Array<Number>;
-    var sparkN as Number = 0;
-    private var _hrSum as Float = 0.0;       // sum of hr * seconds
-    private var _hrMs as Number = 0;
-    private var _hardMs as Number = 0;
-    private var _surgeCounted as Boolean = false;
-    private var _stride as Number = SPARK_STRIDE0;
-    private var _accMs as Number = 0;
-    private var _accSum as Float = 0.0;
+    (:hr) var hrMax as Number = 0;
+    (:hr) var bounds as Array<Number> = Zones.loadBounds();
+    (:hr) var zoneMs as Array<Number> = [0, 0, 0, 0, 0] as Array<Number>;
+    (:hr) var surges as Number = 0;
+    (:hr) var spark as Array<Number> = new [120] as Array<Number>;
+    (:hr) var sparkN as Number = 0;
+    (:hr) private var _hrSum as Float = 0.0;       // sum of hr * seconds
+    (:hr) private var _hrMs as Number = 0;
+    (:hr) private var _hardMs as Number = 0;
+    (:hr) private var _surgeCounted as Boolean = false;
+    (:hr) private var _stride as Number = SPARK_STRIDE0;
+    (:hr) private var _accMs as Number = 0;
+    (:hr) private var _accSum as Float = 0.0;
     private var _lastTimer as Number = -1;
 
     // ---- sun (local hours)
-    var sun as SunTimes = new SunTimes();
+    (:sun) var sun as SunTimes = new SunTimes();
 
     // ---- weather (Wx.read; null = not available yet)
     var wTemp as Number or Null = null;   // deg C now
@@ -114,6 +114,24 @@ class RideModel {
         wState = (w != null && r != null) ? Wind.state(Wind.along(Wind.kmh(w), r), wState) : Wind.NONE;
     }
 
+    (:nohr) private function resetHr() as Void {}
+
+    (:hr) private function resetHr() as Void {
+        for (var i = 0; i < 5; i++) {
+            zoneMs[i] = 0;
+        }
+        hrMax = 0;
+        surges = 0;
+        sparkN = 0;
+        _hrSum = 0.0;
+        _hrMs = 0;
+        _hardMs = 0;
+        _surgeCounted = false;
+        _stride = SPARK_STRIDE0;
+        _accMs = 0;
+        _accSum = 0.0;
+    }
+
     // Forget the ride (demo loop restart). Keeps profile, zones and sun.
     function reset() as Void {
         timerMs = 0;
@@ -133,19 +151,7 @@ class RideModel {
         routePos = 0;
         preStart = false;
         hr = null;
-        hrMax = 0;
-        for (var i = 0; i < 5; i++) {
-            zoneMs[i] = 0;
-        }
-        surges = 0;
-        sparkN = 0;
-        _hrSum = 0.0;
-        _hrMs = 0;
-        _hardMs = 0;
-        _surgeCounted = false;
-        _stride = SPARK_STRIDE0;
-        _accMs = 0;
-        _accSum = 0.0;
+        resetHr();
         _lastTimer = -1;
     }
 
@@ -217,7 +223,7 @@ class RideModel {
         updateAscentRemaining();
     }
 
-    function setPlace(lat as Float, lon as Float, year as Number, month as Number, day as Number, tzHours as Float) as Void {
+    (:sun) function setPlace(lat as Float, lon as Float, year as Number, month as Number, day as Number, tzHours as Float) as Void {
         sun.compute(lat, lon, year, month, day, tzHours);
     }
 
@@ -241,7 +247,9 @@ class RideModel {
         updateCourse(distance, ascent, dtd);
     }
 
-    private function addHr(h as Number, dt as Number) as Void {
+    (:nohr) private function addHr(h as Number, dt as Number) as Void {}
+
+    (:hr) private function addHr(h as Number, dt as Number) as Void {
         var z = Zones.zoneOf(h, bounds);
         zoneMs[z] += dt;
         _hrSum += h * (dt / 1000.0);
@@ -276,7 +284,7 @@ class RideModel {
         }
     }
 
-    function hrAvg() as Number {
+    (:hr) function hrAvg() as Number {
         return (_hrMs > 0) ? (_hrSum / (_hrMs / 1000.0) + 0.5).toNumber() : 0;
     }
 

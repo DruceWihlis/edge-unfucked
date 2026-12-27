@@ -11,7 +11,7 @@
 | [findings.md](findings.md) | Surprises found while building (API limits, device behaviour) |
 | [roadmap.md](roadmap.md) | What is done and what comes next |
 | [phone-app.md](phone-app.md) | Routes on the phone: how the Android app and the Route field work together |
-| [compare.md](compare.md) | Garmin vs Unf*cked, screen by screen (draft, waits for a ride) |
+| [compare.md](compare.md) | Garmin vs Unf*cked, screen by screen |
 | [research/](research/) | Background research behind a feature (climbs, surface) |
 | [release-notes/](release-notes/) | One file per version, `<version>.md` |
 | [mockups/](mockups/) | Design explorations, one folder per version they went into (`mockups/0.7.0/`) |

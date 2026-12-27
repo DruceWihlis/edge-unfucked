@@ -12,7 +12,7 @@ What every number, colour and arrow means.
 | **13:51** | Clock, always 24 h. |
 | Stairs + **4G** | The phone's cellular signal, with [the phone app](#the-phone-app). See below. |
 | Weather icon, **12°** | Now, from the forecast your phone syncs to the Edge. |
-| **8-15°** | Today's low and high. Below zero they stand in a column, the warmer on top. |
+| **8-15°** | Today's low and high, the same as on the rain screen. Below zero they stand in a column, the warmer on top. |
 | Arrow + **28** | Wind, km/h. See below. |
 
 A tap on the weather or the wind opens the [rain screen](#rain).
@@ -26,7 +26,7 @@ So you know without touching the phone whether a message or a call can reach you
 | White, **5G** / **4G** | Fine. |
 | Yellow | Weak: 3G or 2G at any strength, or one stair. |
 | Four dark red stairs, no name | No cellular signal. |
-| Nothing | No phone app, or the phone is not connected to the Edge. |
+| Four grey stairs, no name | Not known: no phone app, it has not answered yet, or the phone is not connected to the Edge. |
 
 ### The wind arrow
 
@@ -67,6 +67,8 @@ climbs has no bar ([edge cases](edge-cases.md)).
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | under 2 % and descents | 2-5 % | 5-8 % | 8-12 % | 12-18 % | 18 %+ |
 
+Routes up to about 400 km are fine; the climbs list keeps the biggest ones that fit in the route data.
+
 Red means hard, pink means brutal. On long routes one colour covers a longer piece of road, so the profile shows red and pink
 even for a single short piece; the [climb screen](#climbs) shows it in more detail.
 
@@ -77,6 +79,9 @@ even for a single short piece; the [climb screen](#climbs) shows it in more deta
 | **30% done** | Your position along the route, not the odometer. |
 | **~45 min to rain** | When you reach the rain on the road ahead, see [Rain](#rain). |
 | **~2h 0m left** | Time to the estimated finish. |
+
+Which stored route is yours is decided from where you are and how far the Edge still has to go: a route clearly shorter than
+that is never taken for your course.
 
 **Without server data** (a Garmin course is loaded but no uploaded route matches, or you tapped Skip) there is no
 half-way state: no bar, no "% done", no surface, only one grey line, **Tap to add elevation & surface**. Tap it
@@ -286,7 +291,8 @@ The forecast comes from [Open-Meteo](https://open-meteo.com/) through your phone
 <img src="images/rain.png" height="400" alt="Rain screen: today and tomorrow hour by hour">
 
 Tap the weather at the bottom of any screen, or the RAIN row on Daylight. **Today** and **tomorrow**, hour by hour, with the day's low
-and high. The peak of each shower is written above it; the highest one carries **mm**.
+and high (today's are the same as in the bottom row). Peaks of the showers are written above them, the strongest first, four a
+day at most; the highest one carries **mm**.
 
 | Bar | Means |
 |---|---|
@@ -308,7 +314,7 @@ Times to rain are rough on purpose, the forecast is not better than that: "<5 mi
 
 ## The phone app
 
-<img src="images/phone-app.png" height="400" alt="Three screens of the app: the first start with one button, the everyday screen without buttons, a problem with the button that fixes it">
+<img src="images/phone-app.png" height="400" alt="Three screens of the app: the first start with one button, the list of routes, a problem with the button that fixes it">
 
 **Unf\*cked** for Android does three things for the Edge:
 
@@ -316,6 +322,9 @@ Times to rain are rough on purpose, the forecast is not better than that: "<5 mi
 - **Signal**: 5G, 4G or nothing, in the bottom row of all three screens.
 - **Routes without a QR code**: share a GPX to the app (Komoot, Strava, a file) and the Route field picks it up, also in the middle of
   a ride. No account, no server. The road surface needs the internet once per route.
+
+The Edge takes only a few routes at a time (a long one alone can fill it). The list says which are on your Edge. When there are more
+than fit complete, climbs and surface included, the app asks you to tick the ones to send, or delete some, before anything else.
 
 Setup is one button: **Connect Edge**, then say yes to Android's questions. The Edge must be paired in Garmin Connect already. After
 that Android starts it when the Edge connects, and it stops about 6 minutes after the Edge is gone. The Edge asks through Garmin Connect;

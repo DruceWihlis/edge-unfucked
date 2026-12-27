@@ -393,6 +393,38 @@ module Rain {
     }
 
     // "7–11°" ("-15° -10°" below zero): the known temperatures of the day that starts at hour off; "" when there are none.
+    // Today's low and high, the one pair both the status row and the rain screen show: from the hourly forecast of that screen,
+    // else (no such forecast: Garmin's covers only the hours ahead) Garmin's day `lo` / `hi`; widened to the temperature now.
+    function today(d as RainData or Null, now as Number or Null, lo as Number or Null, hi as Number or Null) as Array<Number or Null> {
+        if (d != null && d.exact) {
+            var a = null;
+            var b = null;
+            for (var h = 0; h < 24; h++) {
+                var t = d.temp[h];
+                if (t != NO_TEMP) {
+                    a = (a == null || t < a) ? t : a;
+                    b = (b == null || t > b) ? t : b;
+                }
+            }
+            if (a != null) {
+                lo = a;
+                hi = b;
+            }
+        }
+        if (now != null && lo != null && hi != null) {
+            lo = (now < lo) ? now : lo;
+            hi = (now > hi) ? now : hi;
+        }
+        return [lo, hi] as Array<Number or Null>;
+    }
+
+    function rangeText(lo as Number, hi as Number) as String {
+        if (lo == hi) {
+            return hi.format("%d") + "°";
+        }
+        return lo.format("%d") + ((lo < 0) ? "° " : "–") + hi.format("%d") + "°";   // below zero: no dash next to a minus
+    }
+
     function tempRange(d as RainData or Null, off as Number) as String {
         var lo = NO_TEMP;
         var hi = NO_TEMP;
@@ -406,10 +438,7 @@ module Rain {
         if (lo == NO_TEMP) {
             return "";
         }
-        if (lo == hi) {
-            return hi.format("%d") + "°";
-        }
-        return lo.format("%d") + ((lo < 0) ? "° " : "–") + hi.format("%d") + "°";   // below zero: no dash next to a minus
+        return rangeText(lo, hi);
     }
 
     // Where the rider will meet rain on a route of len m drawn over w px: per stretch of one level [x0, x1, level, metres
@@ -472,22 +501,45 @@ class RainLayout {
     static const HOUR_DY = 33;         // hour labels under the bars (baseline)
     static const PEAK_DY = 6;          // peak number baseline above its bar
     static const PEAK_BOX = 28;        // its black backing starts this far above the bar (25 px high)
+    static const MAX_PEAKS = 4;        // numbers on one day chart
+    static const PEAK_GAP = 16;        // clear px between two of them
     static const TAP_TOP = 728;        // a tap from here down, right of the clock, opens the screen
     static const TAP_X = 120;
 
-    // x of the centre of a peak number w px wide over the bar of hour k (0..23): inside 24..456 and, when `minLeft` says
-    // that the number before is at the same height, right of it. -1 = no room.
-    static function peakX(k as Number, w as Number, minLeft as Number) as Number {
-        var half = (w + 1) / 2;
-        var cx = X0 + k * STEP + BAR_W / 2;
-        cx = (cx < X0 + half) ? X0 + half : cx;
-        cx = (cx - half < minLeft) ? minLeft + half : cx;
-        return (cx + half > 456) ? ((456 - half - half < minLeft) ? -1 : 456 - half) : cx;
-    }
-
-    // Do the backings of two numbers over bars of heights a and b share any row?
-    static function sameRows(a as Number, b as Number) as Boolean {
-        return (a - b).abs() < PEAK_BOX - 3;
+    // Which peak numbers to show, not all of many short showers: the highest first, at most MAX_PEAKS, each over its own bar
+    // (inside 24..456) and PEAK_GAP clear of the others. hours = bar of each peak (0..23), mm = its height, w = width of its
+    // number. Returns the x of the centre per peak, -1 = not shown.
+    static function peakXs(hours as Array<Number>, mm as Array<Number>, w as Array<Number>) as Array<Number> {
+        var n = hours.size();
+        var cx = new [n] as Array<Number>;
+        for (var i = 0; i < n; i++) {
+            cx[i] = -1;
+        }
+        var tried = new [n] as Array<Boolean>;
+        var shown = 0;
+        for (var round = 0; round < n && shown < MAX_PEAKS; round++) {
+            var best = -1;
+            for (var i = 0; i < n; i++) {
+                if (tried[i] != true && (best < 0 || mm[i] > mm[best])) {
+                    best = i;
+                }
+            }
+            tried[best] = true;
+            var half = (w[best] + 1) / 2;
+            var x = X0 + hours[best] * STEP + BAR_W / 2;
+            x = (x < X0 + half) ? X0 + half : ((x > 456 - half) ? 456 - half : x);
+            var free = true;
+            for (var i = 0; i < n; i++) {
+                if (cx[i] >= 0 && (x - cx[i]).abs() < half + (w[i] + 1) / 2 + PEAK_GAP) {
+                    free = false;
+                }
+            }
+            if (free) {
+                cx[best] = x;
+                shown++;
+            }
+        }
+        return cx;
     }
 
     static function statusHit(x as Number, y as Number) as Boolean {

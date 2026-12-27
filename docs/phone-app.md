@@ -18,7 +18,7 @@ Edge, Route field -> Garmin Connect -> http://127.0.0.1:27615/v1/routes -> the a
 | `MainActivity`, `Screens`, `ProfileView` | the screens; the profile has the colours of the Edge (`Shape` = `RouteShape` + `ClimbNav`) |
 
 - Changing the maths in Python means changing it in Java too: the build fails until both agree.
-- About five routes fit into one reply. The others stay on the phone; **Put it on my Edge** moves one to the front.
+- Only a few routes fit complete into one reply. The rider ticks which ones; the others stay on the phone (**Put it on my Unf\*cked screen**).
 - The GPX is not kept. While the surface is missing, the thinned out track is kept to try again.
 
 ## On the Edge (`app/pairing/PhoneApp.mc`, `RouteFetcher.mc`)

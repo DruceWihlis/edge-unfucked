@@ -21,16 +21,17 @@ function splitString(text as String, sep as String) as Array<String> {
 }
 
 class RouteProfile {
+    static const CHUNK = 64;
     private var _length as Number = 0;   // route length, m (0 = no profile)
     private var _step as Number = 0;     // m
-    private var _cum as Array<Number> = [] as Array<Number>; // cumulative ascent at i*step, N+1 entries
+    private var _cum as ByteArray = []b;  // cumulative ascent at i*step, N+1 entries of 2 bytes (an array of Numbers costs 3x)
     private var _planned as Number = 0;  // fallback: total planned ascent, m (0 = none)
 
     // Parse a profile string. Returns true if a usable profile or planned-ascent number was loaded.
     function load(text as String or Null) as Boolean {
         _length = 0;
         _step = 0;
-        _cum = [] as Array<Number>;
+        _cum = []b;
         _planned = 0;
         if (text == null || text.length() == 0) {
             return false;
@@ -53,40 +54,53 @@ class RouteProfile {
             return false;
         }
         var steps = (length + step - 1) / step;
-        var chars = parts[3].toCharArray();
-        var cum = new [steps + 1] as Array<Number>;
-        cum[0] = 0;
+        // The data is read in small pieces: one array of all its characters would not fit beside a long route.
+        var data = parts[3];
+        var size = data.length();
+        var chars = [] as Array<Char>;
+        var from = 0;        // index of chars[0] in data
+        var cum = new [2 * (steps + 1)]b;
+        var total = 0;
         var count = 0;
         var i = 0;
-        var n = chars.size();
-        while (i < n && count < steps) {
-            var v = decodeChar(chars[i]);
+        while (i < size && count < steps) {
+            if (i - from + 3 > chars.size()) {
+                from = i;
+                chars = (data.substring(i, (i + CHUNK < size) ? i + CHUNK : size) as String).toCharArray();
+            }
+            var v = decodeChar(chars[i - from]);
             if (v < 0) {
                 return false;
             }
             if (v == 63) {
-                if (i + 2 >= n) {
+                if (i + 2 >= size) {
                     return false;
                 }
-                var hi = decodeChar(chars[i + 1]);
-                var lo = decodeChar(chars[i + 2]);
+                var hi = decodeChar(chars[i - from + 1]);
+                var lo = decodeChar(chars[i - from + 2]);
                 if (hi < 0 || lo < 0) {
                     return false;
                 }
                 v = hi * 64 + lo;
                 i += 2;
             }
-            cum[count + 1] = cum[count] + v;
+            total = (total + v > 65535) ? 65535 : total + v;
             count++;
+            cum[2 * count] = total >> 8;
+            cum[2 * count + 1] = total & 0xff;
             i++;
         }
-        if (count != steps || i != n) {
+        if (count != steps || i != size) {
             return false; // truncated (e.g. cut by a settings limit) or trailing garbage
         }
         _length = length;
         _step = step;
         _cum = cum;
         return true;
+    }
+
+    private function cumAt(i as Number) as Number {
+        return (_cum[2 * i] << 8) | _cum[2 * i + 1];
     }
 
     // Alphabet index of a profile character, -1 if invalid.
@@ -119,7 +133,7 @@ class RouteProfile {
     }
 
     function totalAscent() as Number {
-        return (_length > 0) ? _cum[_cum.size() - 1] : 0;
+        return (_length > 0) ? cumAt(_cum.size() / 2 - 1) : 0;
     }
 
     // Cumulative ascent (m) at distance s (m) along the route, linearly interpolated; s clamped to [0, L].
@@ -139,8 +153,8 @@ class RouteProfile {
         if (segLen > _step) {
             segLen = _step;
         }
-        var delta = _cum[i + 1] - _cum[i];
-        return _cum[i] + (delta * (s - segStart)) / segLen;
+        var base = cumAt(i);
+        return base + ((cumAt(i + 1) - base) * (s - segStart)) / segLen;
     }
 
     // Ascent still to climb when `distToDest` metres remain (null/invalid handled by the caller).

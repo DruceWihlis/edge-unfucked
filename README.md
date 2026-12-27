@@ -1,37 +1,37 @@
 # Edge Unfucked
 
+[![tests](https://github.com/DruceWihlis/edge-unfucked/actions/workflows/tests.yml/badge.svg)](https://github.com/DruceWihlis/edge-unfucked/actions/workflows/tests.yml)
+
 **Your $800 bike computer has the UI of a 2014 printer menu.**
 
 Nine numbers, all shouting at the same volume. Red grid lines. A map, a climb, a power plan and a heart rate fighting for
 one screen. Garmin builds great hardware and then ships *that* on it, year after year. We got tired of waiting, so we
 fixed it.
 
-**What Garmin ships**
+**Same ride, same minute**
+
+Real screenshots from one Edge 1050 on 26 December, seconds apart. First the best Garmin can do with its own data fields:
 
 <table>
 <tr>
-<td align="center" valign="top" width="50%"><img src="docs/images/garmin-data.png" width="240" alt="Garmin data page"></td>
-<td align="center" valign="top" width="50%"><img src="docs/images/garmin-climb.png" width="240" alt="Garmin map with ClimbPro"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/compare/garmin-route.png" width="240" alt="Garmin route screen"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/compare/garmin-heart.png" width="240" alt="Garmin heart screen"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/compare/garmin-daylight.png" width="240" alt="Garmin daylight screen"></td>
 </tr>
 <tr>
-<td align="center" valign="top" width="50%"><b>Data page</b></td>
-<td align="center" valign="top" width="50%"><b>Map with ClimbPro</b></td>
-</tr>
-<tr>
-<td align="center" valign="top" width="50%">What matters here? Good<br>luck.</td>
-<td align="center" valign="top" width="50%">Everything, everywhere, all<br>at once.</td>
+<td align="center" valign="top" width="33%">10 numbers. What matters<br>here? Good luck.</td>
+<td align="center" valign="top" width="33%">A gauge, a graph and six<br>more numbers</td>
+<td align="center" valign="top" width="33%">No daylight screen: four<br>clocks, to the second</td>
 </tr>
 </table>
-
-<sub>© [road.cc](https://road.cc/content/review/garmin-edge-1050-310155)</sub>
 
 **What you get**
 
 <table>
 <tr>
-<td align="center" valign="top" width="33%"><img src="docs/images/route.png" width="240" alt="Route screen"></td>
-<td align="center" valign="top" width="33%"><img src="docs/images/heart.png" width="240" alt="Heart screen"></td>
-<td align="center" valign="top" width="33%"><img src="docs/images/daylight.png" width="240" alt="Daylight screen"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/compare/ours-route.png" width="240" alt="Unf*cked route screen"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/compare/ours-heart.png" width="240" alt="Unf*cked heart screen"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/compare/ours-daylight.png" width="240" alt="Unf*cked daylight screen"></td>
 </tr>
 <tr>
 <td align="center" valign="top" width="33%"><b>Route</b></td>
@@ -44,6 +44,8 @@ fixed it.
 <td align="center" valign="top" width="33%">Sunset, twilight and your<br>finish, plus riding time,<br>speed and battery</td>
 </tr>
 </table>
+
+[Full comparison, screen by screen](docs/compare.md)
 
 Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
 
@@ -102,7 +104,7 @@ What every number, colour and arrow means: [field guide](docs/features.md).
 </table>
 
 **Leave the phone in your pocket.** With our small Android app the Edge shows its signal (5G, 4G, nothing) and its battery, with the
-forecast for the finish, and takes routes straight from the phone, no QR code. A test version,
+forecast for the finish, and takes routes straight from the phone, no QR code, and you pick which ones go to the Edge. A test version,
 only as an APK for now: [how it works and how to get it](docs/features.md#the-phone-app). Google Play costs money, so the app goes
 there once enough of you want it: star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
 
@@ -185,8 +187,10 @@ Garmin Edge 1050. Other models: not yet, but the code is ready for it: logic is 
 ```
 app/core/              shared logic
 app/pairing/           QR pairing
+app/daylight/          Daylight's own logic
 app/devices/edge1050/  screens, fonts, layout
 server/                route server
+android/               the phone app
 ```
 
 Want it on your 840? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -194,7 +198,7 @@ Want it on your 840? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Docs
 
 [Field guide](docs/features.md) · [Settings](docs/settings.md) · [Edge cases](docs/edge-cases.md) · [Development](docs/development.md) · [Design principles](docs/design-principles.md) ·
-[Garmin platform notes](docs/platform-notes.md) · [Server](server/README.md) · [Roadmap](docs/roadmap.md)
+[Garmin platform notes](docs/platform-notes.md) · [Server](server/README.md) · [Garmin vs Unf\*cked](docs/compare.md) · [Release notes](docs/release-notes/) · [Roadmap](docs/roadmap.md)
 
 ## License
 

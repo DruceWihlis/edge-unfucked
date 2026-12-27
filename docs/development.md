@@ -101,14 +101,20 @@ Docs layout: `docs/README.md`. Anything generated on the way (screenshots, rende
 (git-ignored, delete freely). `docs/images/` holds only pictures the README / field guide use; a mockup that decided a
 version goes to `docs/mockups/<version>/`; release notes to `docs/release-notes/<version>.md`.
 
+## Tests in GitHub
+`.github/workflows/tests.yml` runs on every push to main and every pull request: the Python tools, the route server and the
+Android app. The Monkey C tests are not there (simulator and device files need a Garmin login): run `make test` before a release.
+
 ## Release
 The store only gets a version that already has a GitHub release; version numbers match.
 1. Bump `VERSION` in `server/web.py` (shown on the Privacy page) and `server/surface.py`, and `versionCode` + `versionName` in
    `android/AndroidManifest.xml`.
 2. `make store`, `make test`, `make server-test` and `tools/build_apk.sh`. The APK must always be signed with the same key
    (`~/.android/debug.keystore` on the developer's machine), else nobody can update.
-3. Commit. Create the branch `release-vX.Y.Z` holding only the `.prg` files, `Unfucked.apk`, `SHA256SUMS` and `NOTES.md`
+3. `tools/screens.sh docs/release-notes/X.Y.Z` (every screen state on five sheets), look through them, link them from
+   `docs/release-notes/X.Y.Z.md`.
+4. Commit. Create the branch `release-vX.Y.Z` holding only the `.prg` files, `Unfucked.apk`, `SHA256SUMS` and `NOTES.md`
    (`.github/workflows/release.yml` checks out that branch) and push it. Tag `vX.Y.Z` on main and push the tag: the
    workflow creates the GitHub release.
-4. Check that the release exists on GitHub.
-5. Upload the same `.iq` files to the Connect IQ Store with the same version number.
+5. Check that the release exists on GitHub.
+6. Upload the same `.iq` files to the Connect IQ Store with the same version number.

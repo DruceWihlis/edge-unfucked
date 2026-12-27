@@ -1,0 +1,5 @@
+# unit tests (make test): every module, nothing stripped but the demo code.
+project.manifest = manifest-route.xml
+base.sourcePath = ../../core;../../daylight;../../pairing;source/common;source/route;../../../gen/route/source
+base.resourcePath = resources/common;resources/route;../../../gen/route
+base.excludeAnnotations = demo;nosun;nohr

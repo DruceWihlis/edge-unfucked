@@ -3,12 +3,14 @@ import Toybox.Test;
 
 // Unit tests of DayTicks (stripped from normal builds). Order of the arrays: now, Edge empty, phone empty, finish.
 
+(:testOnly)
 function ticks(at as Array<Number>) as DayTicks {
     var t = new DayTicks();
     t.place(at, 456);
     return t;
 }
 
+(:testOnly)
 function ticksAre(t as DayTicks, x as Array<Number>, part as Array<Number>, msg as String) as Void {
     for (var i = 0; i < 4; i++) {
         Test.assertEqualMessage(t.x[i], x[i], msg + ": x of " + i);

@@ -1,6 +1,6 @@
 # Garmin vs Unf*cked
 
-Same Edge 1050, same data, same moment. Left: the closest you can get with Garmin's own data fields. Right: ours.
+Same Edge 1050, same ride, the same minute (26 December 2026, paused: the yellow frame is Garmin's). Left: the closest you can get with Garmin's own data fields. Right: ours.
 
 [Route](#route) · [Heart rate](#heart-rate) · [Daylight](#daylight)
 
@@ -14,7 +14,7 @@ Same Edge 1050, same data, same moment. Left: the closest you can get with Garmi
 |---|---|---|
 | Elevation | What you have already ridden | The whole route ahead, coloured by grade, you on it |
 | Distance and climbing left | Two of ten equal cells | TO GO / TO CLIMB, the biggest numbers on the screen |
-| Finish | ETA and time to destination | ETA, time left, and where it lands against sunset |
+| Finish | ETA 18:35 and time to destination, stops not counted | Time left here; finish with your stops (19:15) against sunset on Daylight |
 | Wind | — | Arrow relative to you: red against, green with you |
 | What to look at first | Everything is the same size | Size and colour say what matters |
 
@@ -26,9 +26,9 @@ Same Edge 1050, same data, same moment. Left: the closest you can get with Garmi
 
 | | Garmin | Unf\*cked |
 |---|---|---|
-| Zone | "0.6" | Z1 RECOVERY, in the zone's colour |
+| Zone | "Zone 1" on a small gauge | Z1 RECOVERY, in the zone's colour |
 | Time in zones | Only the current zone | All five, as bars |
-| Curve | Grey | Coloured by zone |
+| Curve | Green and blue, the last few minutes | Coloured by zone |
 | Average / maximum | Average only | Both |
 | Kind of ride | Aerobic TE: a number | "So far this is a Tempo ride: steady, comfortably hard" |
 

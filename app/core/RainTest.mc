@@ -5,6 +5,7 @@ import Toybox.Weather;
 const RAIN_DAY0 = 1800000000;
 
 // A reply with hours 0..71 from RAIN_DAY0; precipitation and temperature as given per time index.
+(:testOnly)
 function rainReply(n as Number, p as Dictionary, t as Dictionary) as Dictionary {
     var time = [] as Array;
     var tt = [] as Array;
@@ -17,6 +18,7 @@ function rainReply(n as Number, p as Dictionary, t as Dictionary) as Dictionary 
     return {"utc_offset_seconds" => 3600, "hourly" => {"time" => time, "temperature_2m" => tt, "precipitation" => pp}};
 }
 
+(:testOnly)
 function rainData(wetHours as Dictionary) as RainData {
     var d = new RainData(RAIN_DAY0, RAIN_DAY0 + 15 * 3600, true);
     for (var i = 0; i < 48; i++) {
@@ -197,15 +199,13 @@ function testRainLayout(logger as Test.Logger) as Boolean {
     Test.assertMessage(RainLayout.TOMORROW_BASE + RainLayout.HOUR_DY < back[1], "hours clear BACK");
     Test.assertMessage(back[1] + back[3] + 12 < RainLayout.TAP_TOP, "BACK and the status row are separate tap zones");
     Test.assertEqualMessage(RainLayout.X0 + 24 * RainLayout.STEP, 456, "24 h fill the width");
-    // peak numbers stay inside and apart
-    var w = 34;
-    var a = RainLayout.peakX(0, w, 24);
-    Test.assertEqualMessage(a - w / 2, 24, "left edge");
-    var b = RainLayout.peakX(2, w, a + w / 2 + 2);
-    Test.assertMessage(b - w / 2 >= a + w / 2, "pushed off its neighbour");
-    Test.assertEqualMessage(RainLayout.peakX(23, w, 24) + w / 2, 456, "right edge");
-    Test.assertEqualMessage(RainLayout.peakX(23, w, 440), -1, "no room");
-    Test.assertMessage(RainLayout.sameRows(70, 60) && !RainLayout.sameRows(70, 30), "only numbers at one height collide");
+    // peak numbers: the highest first, four at most, apart, inside the chart
+    var x = RainLayout.peakXs([0, 2, 6, 10, 14, 18, 23], [10, 30, 20, 25, 28, 15, 5], [34, 34, 34, 34, 34, 34, 34]);
+    Test.assertMessage(x[0] < 0, "too close to a higher one");
+    Test.assertMessage(x[1] >= 0 && x[3] >= 0 && x[4] >= 0 && x[2] >= 0, "the four highest that have room");
+    Test.assertMessage(x[5] < 0 && x[6] < 0, "no more than four");
+    var e = RainLayout.peakXs([0, 23], [10, 20], [34, 34]);
+    Test.assertMessage(e[0] - 17 == 24 && e[1] + 17 == 456, "inside the chart");
     Test.assertMessage(RainLayout.statusHit(240, 728) && !RainLayout.statusHit(240, 727)
                        && RainLayout.statusHit(120, 799) && !RainLayout.statusHit(119, 760), "tap zone: the weather, not the clock");
     return true;
@@ -231,5 +231,22 @@ function testRainAhead(logger as Test.Logger) as Boolean {
     var wetNow = Rain.ahead(d, 12000, 48000, v, 15.5, 480);
     Test.assertMessage(wetNow[0][0] == 120 && Rain.aheadText(d, wetNow, 15.5) == null, "raining: hatched from the rider, no text");
     Test.assertEqualMessage(Rain.aheadText(d, Rain.ahead(d, 12000, 48000, v, 14.95, 480), 14.95), "<5 min to rain", "almost there");
+    return true;
+}
+
+(:test)
+function testRainOneTodayRange(logger as Test.Logger) as Boolean {
+    var d = new RainData(0, 0, true);
+    d.temp[3] = 11;
+    d.temp[14] = 13;
+    d.temp[30] = 20;
+    var r = Rain.today(d, 12, 11, 12);
+    Test.assertMessage(r[0] == 11 && r[1] == 13, "the forecast of the rain screen, not Garmin's");
+    r = Rain.today(d, 15, 11, 12);
+    Test.assertEqualMessage(r[1], 15, "never contradicts the temperature now");
+    r = Rain.today(null, 12, 8, 15);
+    Test.assertMessage(r[0] == 8 && r[1] == 15, "no forecast: Garmin's day");
+    r = Rain.today(new RainData(0, 0, false), 12, null, null);
+    Test.assertMessage(r[0] == null && r[1] == null, "nothing known");
     return true;
 }

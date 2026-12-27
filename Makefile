@@ -75,12 +75,12 @@ define BUILD
 $(1): check
 	$$(call RESOURCES,$$(GPX))
 	@mkdir -p bin
-	$$(MONKEYC) -f $$(DEVDIR)/$(1).jungle -d $$(DEVICE) -o $$(PRG_$(1)) -y $$(DEV_KEY) -w -l 2
+	$$(MONKEYC) -f $$(DEVDIR)/$(1).jungle -d $$(DEVICE) -o $$(PRG_$(1)) -y $$(DEV_KEY) -w -l 2 -O 3z
 
 demo-$(1): check
 	$$(call RESOURCES,$$(or $$(strip $$(GPX)),$$(DEMO_GPX)))
 	@mkdir -p bin
-	$$(MONKEYC) -f $$(DEVDIR)/$(1)-demo.jungle -d $$(DEVICE) -o $$(DEMO_$(1)) -y $$(DEV_KEY) -w -l 2
+	$$(MONKEYC) -f $$(DEVDIR)/$(1)-demo.jungle -d $$(DEVICE) -o $$(DEMO_$(1)) -y $$(DEV_KEY) -w -l 2 -O 3z
 
 sideload-$(1): $(1)
 	@test -n "$$(DEVICE_APPS)" || { echo "Edge not mounted via MTP; see README (or set DEVICE_APPS)"; exit 1; }
@@ -97,10 +97,10 @@ $(foreach s,$(SCREENS),$(eval $(call BUILD,$(s))))
 .PHONY: varia demo-varia sideload-varia
 varia: check
 	@mkdir -p bin
-	$(MONKEYC) -f $(DEVDIR)/varia.jungle -d $(DEVICE) -o bin/VariaTest.prg -y $(DEV_KEY) -w -l 2
+	$(MONKEYC) -f $(DEVDIR)/varia.jungle -d $(DEVICE) -o bin/VariaTest.prg -y $(DEV_KEY) -w -l 2 -O 3z
 demo-varia: check
 	@mkdir -p bin
-	$(MONKEYC) -f $(DEVDIR)/varia-demo.jungle -d $(DEVICE) -o bin/VariaTestDemo.prg -y $(DEV_KEY) -w -l 2
+	$(MONKEYC) -f $(DEVDIR)/varia-demo.jungle -d $(DEVICE) -o bin/VariaTestDemo.prg -y $(DEV_KEY) -w -l 2 -O 3z
 sideload-varia: varia
 	@test -n "$(DEVICE_APPS)" || { echo "Edge not mounted via MTP; see README (or set DEVICE_APPS)"; exit 1; }
 	gio copy bin/VariaTest.prg "$(DEVICE_APPS)/"
@@ -121,12 +121,12 @@ release: check
 	@case "$(SERVER_URL)" in https://*) ;; *) echo "SERVER_URL must start with https://"; exit 1;; esac
 	$(call RESOURCES,)
 	@mkdir -p $(RELEASE_DIR)
-	$(foreach s,$(SCREENS),$(MONKEYC) -f $(DEVDIR)/$(s).jungle -d $(DEVICE) -o $(RELEASE_DIR)/$(notdir $(PRG_$(s))) -y $(DEV_KEY) -r -w -l 2 &&) true
+	$(foreach s,$(SCREENS),$(MONKEYC) -f $(DEVDIR)/$(s).jungle -d $(DEVICE) -o $(RELEASE_DIR)/$(notdir $(PRG_$(s))) -y $(DEV_KEY) -r -w -l 2 -O 3z &&) true
 	python3 tools/release_check.py $(SERVER_SRC) $(ROUTE_RES) $(RELEASE_DIR)/EdgeUnfucked-*.prg
 
 # Connect IQ Store packages (.iq), from the same checked sources as `release`.
 store: release
-	$(foreach s,$(SCREENS),$(MONKEYC) -e -r -f $(DEVDIR)/$(s).jungle -o $(RELEASE_DIR)/$(notdir $(PRG_$(s):.prg=.iq)) -y $(DEV_KEY) -w -l 2 &&) true
+	$(foreach s,$(SCREENS),$(MONKEYC) -e -r -f $(DEVDIR)/$(s).jungle -o $(RELEASE_DIR)/$(notdir $(PRG_$(s):.prg=.iq)) -y $(DEV_KEY) -w -l 2 -O 3z &&) true
 
 # ---- tests: Python (gpx2profile) + Monkey C unit tests on the simulator (headless under Xvfb if no DISPLAY)
 test: test-py test-mc
@@ -139,7 +139,7 @@ $(addprefix demo-,$(SCREENS)) sideload-demo-all: override SERVER_URL :=
 test-mc: check
 	$(call RESOURCES,$(GPX))
 	@mkdir -p bin
-	$(MONKEYC) -f $(DEVDIR)/route.jungle -d $(DEVICE) -o bin/test.prg -y $(DEV_KEY) -w -l 2 -t
+	$(MONKEYC) -f $(DEVDIR)/test.jungle -d $(DEVICE) -o bin/test.prg -y $(DEV_KEY) -w -l 2 -O 3z -t
 	SDK_HOME=$(SDK_HOME) bash tools/run_mc_tests.sh bin/test.prg $(DEVICE)
 
 # Which build is installed on the Edge? Reads Garmin/Apps/OUT.BIN (state after the last restart / unplug). Optional: OUT=path/to/OUT.BIN

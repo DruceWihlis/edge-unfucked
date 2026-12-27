@@ -1,8 +1,8 @@
 import Toybox.Lang;
 
 // The cellular signal of the phone, from the companion app's reply ({..,"sig":2,"net":"4G"}), and when to ask the app: the
-// one request for signal, battery and route version. Never a long pause. Shown in the status row of every field; nothing
-// without a fresh answer. Pure logic (PhoneSignalTest); the request is PhoneClient.
+// one request for signal, battery and route version. Never a long pause. Shown in the status row of every field; grey
+// stairs without a fresh answer. Pure logic (PhoneSignalTest); the request is PhoneClient.
 class PhoneSignal {
     static const ASK_MS = 10000;       // the field is on screen
     static const SLOW_MS = 30000;      // hidden (Daylight's battery), or the requests keep failing
@@ -10,7 +10,7 @@ class PhoneSignal {
     static const FRESH_MS = 60000;     // an older answer is not shown
     static const QUICK = 3;            // so many failures in a row, then SLOW_MS until one gets through
 
-    var bars as Number = -1;           // 0..4, -1 = unknown (nothing drawn); 0 = no signal
+    var bars as Number = -1;           // 0..4, -1 = unknown; 0 = no signal
     var net as String = "";            // "5G", "4G", "3G", "2G" or "" (not told)
     private var _askedAt as Number or Null = null;
     private var _flight as Boolean = false;

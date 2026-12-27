@@ -37,6 +37,15 @@ public final class RouteStoreTest {
         return pts;
     }
 
+    private static boolean sends(RouteStore s, String id, long now) {
+        for (RouteStore.Route r : s.reply(8, true, now).routes) {
+            if (r.id.equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static List<?> routes(RouteStore.Reply r) {
         return (List<?>) ((Map<?, ?>) Json.parse(r.body)).get("routes");
     }
@@ -85,13 +94,42 @@ public final class RouteStoreTest {
         check(r.body.getBytes("UTF-8").length <= RouteStore.MAX_RESPONSE && routes(r).size() == r.routes.size() && r.routes.size() >= 3,
                 "a full phone: " + r.routes.size() + " of 10 routes in " + r.body.getBytes("UTF-8").length + " bytes");
         check(first(r).get("name").equals("Loop 9") && first(r).containsKey("c"), "the newest first and complete");
-        check(s.list().size() == 10 && !s.fits(demo.id, t) && s.fits(r.routes.get(0).id, t), "the old one stays on the phone only");
+        check(s.list().size() == 10 && !sends(s, demo.id, t) && sends(s, r.routes.get(0).id, t), "the old one stays on the phone only");
         s.toFront(demo.id, t);
-        check(s.fits(demo.id, t) && first(s.reply(8, true, t)).get("id").equals(demo.id), "to the front: it goes to the Edge again");
+        check(sends(s, demo.id, t) && first(s.reply(8, true, t)).get("id").equals(demo.id), "to the front: it goes to the Edge again");
         check(s.list().get(9).id.equals(demo.id), "but the list stays in the order of adding");
         RouteStore.Route late = s.add(gpx("flat_70km"), "Late", t - 5000);
         check(s.list().get(0) == late && first(s.reply(8, true, t)).get("name").equals("Late"), "just added: on top, even with a wrong clock");
         s.delete(late.id);
+
+        check(s.crowded(t), "ten routes: the rider has to pick");
+        List<RouteStore.Route> some = new java.util.ArrayList<RouteStore.Route>();
+        for (RouteStore.Route x : s.list()) {
+            some.add(x);
+            if (!s.whole(some, t)) {
+                some.remove(x);
+                break;
+            }
+        }
+        java.util.List<String> ids = new java.util.ArrayList<String>();
+        for (RouteStore.Route x : some) {
+            ids.add(x.id);
+        }
+        check(!ids.isEmpty() && ids.size() < 9, ids.size() + " fit complete");
+        s.choose(ids);
+        RouteStore.Reply picked = s.reply(8, true, t + 200);
+        check(!s.crowded(t) && picked.routes.size() == ids.size() && s.chosen().size() == ids.size(), "only the picked ones go");
+        for (Object o : routes(picked)) {
+            check(((Map<?, ?>) o).containsKey("c"), "each of them with its climbs");
+        }
+        check(new RouteStore(dir).chosen().size() == ids.size(), "the choice survives a restart");
+        String left = null;
+        for (RouteStore.Route x : s.list()) {
+            left = x.off ? x.id : left;
+        }
+        s.toFront(left, t);
+        check(!s.get(left).off && s.crowded(t), "one more put on the Edge: pick again");
+        s.choose(ids);
 
         RouteStore.Route gone = s.delete(demo.id);
         check(s.get(demo.id) == null && new RouteStore(dir).list().size() == 9, "deleted");

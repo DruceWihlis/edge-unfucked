@@ -12,13 +12,15 @@ module RainScreen {
     // lbl = l23, sub = s22, num = n28; now = hours from local midnight. Per day: label, temperature range, the one fact at
     // the right, the chart.
     function draw(dc as Dc, d as RainData or Null, now as Float, lbl as Graphics.FontType, sub as Graphics.FontType,
-                  num as Graphics.FontType, off as Boolean) as Void {
+                  num as Graphics.FontType, off as Boolean, today as Array<Number or Null>) as Void {
         var data = (d != null) ? d : new RainData(0, 0, false);   // no data: both days unknown
         for (var day = 0; day < 2; day++) {
             var y = (day == 0) ? RainLayout.TODAY_LABEL : RainLayout.TOMORROW_LABEL;
             var base = (day == 0) ? RainLayout.TODAY_BASE : RainLayout.TOMORROW_BASE;
             var name = (day == 0) ? "TODAY" : "TOMORROW";
-            var temp = Rain.tempRange(d, day * 24);
+            var lo = today[0];
+            var hi = today[1];
+            var temp = (day == 1) ? Rain.tempRange(d, 24) : ((lo != null && hi != null) ? Rain.rangeText(lo, hi) : "");
             var tempX = Gfx.SAFE_L + Gfx.textW(dc, name, lbl) + RainLayout.TEMP_GAP;
             var fact = (day == 0) ? Rain.todayFact(d, now) : Rain.tomorrowFact(d);
             if (off && day == 0) {   // only today's row lies on the stripes
@@ -106,7 +108,7 @@ module RainScreen {
         Gfx.text(dc, Gfx.SAFE_R, y, num, "24:00", Gfx.SUBTLE, Graphics.TEXT_JUSTIFY_RIGHT);
     }
 
-    // The peak of each wet run above its bar, on black; the highest one of the day says the unit.
+    // The peaks of the wet runs above their bars, on black (RainLayout.peakXs picks which); the highest of the day says the unit.
     function numbers(dc as Dc, d as RainData, off as Number, base as Number, num as Graphics.FontType, sub as Graphics.FontType,
                      striped as Boolean) as Void {
         var pk = Rain.peaks(d.mm, off, off + 24);
@@ -114,20 +116,25 @@ module RainScreen {
         for (var i = 1; i < pk.size(); i++) {
             top = (d.mm[pk[i]] > d.mm[pk[top]]) ? i : top;
         }
-        var right = RainLayout.X0;   // end of the number before
-        var lastH = 0;
+        var hours = new [pk.size()] as Array<Number>;
+        var mm = new [pk.size()] as Array<Number>;
+        var wide = new [pk.size()] as Array<Number>;
         for (var i = 0; i < pk.size(); i++) {
-            var v = d.mm[pk[i]];
-            var h = Rain.barH(v, RainLayout.CHART_H, RainLayout.BAR_MIN);
-            var s = Rain.mmText(v);
-            var nw = Gfx.textW(dc, s, num);
-            var w = nw + ((i == top) ? 4 + Gfx.textW(dc, "mm", sub) : 0);
-            var cx = RainLayout.peakX(pk[i] - off, w, RainLayout.sameRows(h, lastH) ? right : RainLayout.X0);
+            hours[i] = pk[i] - off;
+            mm[i] = d.mm[pk[i]];
+            wide[i] = Gfx.textW(dc, Rain.mmText(mm[i]), num) + ((i == top) ? 4 + Gfx.textW(dc, "mm", sub) : 0);
+        }
+        var xs = RainLayout.peakXs(hours, mm, wide);
+        for (var i = 0; i < pk.size(); i++) {
+            var cx = xs[i];
             if (cx < 0) {
                 continue;
             }
-            right = cx + (w + 1) / 2 + 3;
-            lastH = h;
+            var v = mm[i];
+            var h = Rain.barH(v, RainLayout.CHART_H, RainLayout.BAR_MIN);
+            var s = Rain.mmText(v);
+            var w = wide[i];
+            var nw = Gfx.textW(dc, s, num);
             if (striped) {   // a roomier plate on the off route stripes
                 Gfx.plate(dc, cx - w / 2 - 6, base - h - RainLayout.PEAK_BOX - 2, w + 12, RainLayout.PEAK_BOX);
             } else {

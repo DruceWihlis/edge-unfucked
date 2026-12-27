@@ -7,6 +7,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -21,6 +22,7 @@ final class RouteStore {
     static final int MAX_RESPONSE = 4500;        // bytes, as on the server: the background of the Edge takes ~8 KB
     static final int LIMIT = 8;                  // routes the Edge keeps
     private static final int SURFACE_VERSION = 2;  // raise it when stored surface strings must not be trusted any more
+    private static final int SURFACE_ROOM = 400;   // bytes a surface string can take (server/surface.py MAX_STRING)
     private static final long PENDING_S = 600;   // a surface not there after this long: the Edge stops waiting for it
     static final String PENDING = "pending", OK = "ok", FAILED = "failed";
 
@@ -28,10 +30,11 @@ final class RouteStore {
         String id, name, p, e, t, c, s;
         String surface = PENDING;      // PENDING, OK or FAILED
         int len, asc, hi, lo;
-        long changed;                  // epoch s: the newest go to the Edge first ("Put it on my Edge" makes it new)
+        long changed;                  // epoch s: the newest go to the Edge first ("Put it on my Unf*cked screen" makes it new)
         long added;                    // epoch s: the order of the list, the last added on top
         long surfaceAt;                // epoch s of the last try to look up the surface
         boolean taken;                 // the Edge has fetched it as it is now
+        boolean off;                   // the rider left it on the phone: not for the Edge
         Surface.Prep prep;             // what the surface is looked up from; null once it is there
 
         List<Profile.Climb> climbs() {
@@ -154,6 +157,7 @@ final class RouteStore {
             }
             r.changed = last;
             r.taken = false;
+            r.off = false;
             put(r);
         }
     }
@@ -198,6 +202,36 @@ final class RouteStore {
         List<Route> routes = new ArrayList<Route>();     // the ones in it, as they were
     }
 
+    private static Map<String, Object> item(Route r, long now) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("id", r.id);
+        m.put("name", r.name);
+        m.put("len", r.len);
+        m.put("asc", r.asc);
+        m.put("p", r.p);
+        m.put("e", r.e);
+        m.put("t", r.t);
+        m.put("changed", r.changed);
+        m.put("hi", r.hi);
+        m.put("lo", r.lo);
+        m.put("c", r.c);
+        if (OK.equals(r.surface)) {
+            m.put("s", r.s);
+        } else if (PENDING.equals(r.surface) && now - Math.max(r.changed, r.surfaceAt) < PENDING_S) {
+            m.put("sp", 1);
+        }
+        return m;
+    }
+
+    private static String body(List<Map<String, Object>> items, boolean used) {
+        Map<String, Object> all = new LinkedHashMap<String, Object>();
+        all.put("v", 1);
+        all.put("routes", items);
+        all.put("paired", true);
+        all.put("app", used ? 1 : 0);
+        return Json.write(all);
+    }
+
     /**
      * used = the rider keeps routes in this app ("app":1): then the Edge does not ask the server, also when the list is empty. fit_routes of
      * the server: until it fits, the climbs go from the older routes, then their surface, then the oldest routes.
@@ -213,36 +247,18 @@ final class RouteStore {
             }
         });
         for (Route r : newest) {
+            if (r.off) {
+                continue;
+            }
             if (items.size() >= Math.min(limit, LIMIT)) {
                 break;
             }
-            Map<String, Object> m = new LinkedHashMap<String, Object>();
-            m.put("id", r.id);
-            m.put("name", r.name);
-            m.put("len", r.len);
-            m.put("asc", r.asc);
-            m.put("p", r.p);
-            m.put("e", r.e);
-            m.put("t", r.t);
-            m.put("changed", r.changed);
-            m.put("hi", r.hi);
-            m.put("lo", r.lo);
-            m.put("c", r.c);
-            if (OK.equals(r.surface)) {
-                m.put("s", r.s);
-            } else if (PENDING.equals(r.surface) && now - Math.max(r.changed, r.surfaceAt) < PENDING_S) {
-                m.put("sp", 1);
-            }
+            Map<String, Object> m = item(r, now);
             items.add(m);
             out.routes.add(r);
         }
         while (true) {
-            Map<String, Object> all = new LinkedHashMap<String, Object>();
-            all.put("v", 1);
-            all.put("routes", items);
-            all.put("paired", true);
-            all.put("app", used ? 1 : 0);
-            out.body = Json.write(all);
+            out.body = body(items, used);
             if (items.isEmpty() || utf8(out.body) <= MAX_RESPONSE) {
                 return out;
             }
@@ -277,14 +293,53 @@ final class RouteStore {
         }
     }
 
-    /** Does this route go to the Edge, or are there too many newer ones? */
-    synchronized boolean fits(String id, long now) {
-        for (Route r : reply(LIMIT, true, now).routes) {
-            if (r.id.equals(id)) {
-                return true;
+    /**
+     * Do all of these reach the Edge complete, climbs and surface included? The room of a surface not there yet is kept free, so the
+     * answer does not change when it arrives.
+     */
+    synchronized boolean whole(List<Route> routes, long now) {
+        if (routes.size() > LIMIT) {
+            return false;
+        }
+        List<Map<String, Object>> items = new ArrayList<Map<String, Object>>();
+        int room = 0;
+        for (Route r : routes) {
+            Map<String, Object> m = item(r, now);
+            if (!OK.equals(r.surface)) {
+                m.remove("sp");
+                room += SURFACE_ROOM;
+            }
+            items.add(m);
+        }
+        return utf8(body(items, true)) + room <= MAX_RESPONSE;
+    }
+
+    /** The routes meant for the Edge, the last added on top. */
+    synchronized List<Route> chosen() {
+        List<Route> out = list();
+        for (int i = out.size() - 1; i >= 0; i--) {
+            if (out.get(i).off) {
+                out.remove(i);
             }
         }
-        return false;
+        return out;
+    }
+
+    /** The rider has to pick: not all the routes meant for the Edge fit on it. */
+    synchronized boolean crowded(long now) {
+        return !whole(chosen(), now);
+    }
+
+    /** These go to the Edge, all the others stay on the phone. */
+    synchronized void choose(Collection<String> ids) throws IOException {
+        for (Route r : list()) {
+            boolean off = !ids.contains(r.id);
+            if (r.off != off) {
+                r.off = off;
+                r.taken = false;
+                put(r);
+            }
+        }
     }
 
     // ---- small things
@@ -383,6 +438,7 @@ final class RouteStore {
         m.put("changed", r.changed);
         m.put("added", r.added);
         m.put("taken", r.taken);
+        m.put("off", r.off);
         if (r.prep != null) {
             List<Object> prep = new ArrayList<Object>();     // lat, lon, distance, lat, lon, distance ...
             for (int i = 0; i < r.prep.cum.length; i++) {
@@ -418,6 +474,7 @@ final class RouteStore {
         r.changed = num(m, "changed").longValue();
         r.added = m.get("added") != null ? num(m, "added").longValue() : r.changed;
         r.taken = Boolean.TRUE.equals(m.get("taken"));
+        r.off = Boolean.TRUE.equals(m.get("off"));
         if (r.id == null || r.name == null || r.p == null || r.e == null || r.t == null || r.c == null || r.surface == null) {
             throw new IllegalArgumentException("not a route");
         }

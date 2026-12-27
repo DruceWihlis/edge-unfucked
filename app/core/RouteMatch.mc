@@ -29,6 +29,16 @@ module RouteMatch {
         return best;
     }
 
+    // Can a stored route of `len` m be the course the Edge still has `toGo` m of? No when it is clearly shorter: the margin
+    // covers the way to the course (`off`) and a different measuring.
+    function tooShort(len as Object or Null, toGo as Numeric, off as Numeric or Null) as Boolean {
+        if (!(len instanceof Number)) {
+            return false;
+        }
+        var margin = (len / 10 > 3000) ? len / 10 : 3000;
+        return toGo > len + margin + ((off != null) ? off : 0);
+    }
+
     // Provisional pick by the Edge's destination name (course end name, e.g. "Hill Summit") before the rider is on the
     // course: the candidate whose name contains `name` (case-insensitive). Exactly one distinct name must match
     // (the same route listed twice counts once); names under 4 chars are too vague. null otherwise.

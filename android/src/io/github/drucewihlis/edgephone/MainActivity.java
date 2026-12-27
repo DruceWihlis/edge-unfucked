@@ -36,6 +36,7 @@ import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -60,6 +61,8 @@ public final class MainActivity extends Activity {
     private boolean associating;     // waiting for Android's companion dialog
     private boolean allowTapped;
     private String openId;           // the route on the screen
+    private final Set<String> picked = new HashSet<String>();   // ticked on the "pick what goes" screen
+    private String wanted;           // the route the rider has just added or put on the Edge: ticked from the start
     private boolean edgePage;        // diary, another Edge
     private boolean problemPage;     // the line on top of the routes was tapped
     private boolean reading;         // a GPX is being read
@@ -170,6 +173,7 @@ public final class MainActivity extends Activity {
                     public void run() {
                         reading = false;
                         openId = newId;
+                        wanted = newId;
                         trouble = title;
                         troubleLine = small;
                         homeScroll = 0;
@@ -521,6 +525,12 @@ public final class MainActivity extends Activity {
             });
             return;
         }
+        if (Routes.store(this).crowded(Routes.now())) {
+            drawPick();
+            return;
+        }
+        picked.clear();
+        wanted = null;
         RouteStore.Route open = openId != null ? Routes.store(this).get(openId) : null;
         if (open != null) {
             drawRoute(open);
@@ -664,7 +674,7 @@ public final class MainActivity extends Activity {
         boolean undo = undo();
         StringBuilder key = new StringBuilder("home|" + line + "|" + undo);
         for (RouteStore.Route r : routes) {
-            key.append('|').append(r.id).append(r.name);
+            key.append('|').append(r.id).append(r.name).append(r.off).append(r.taken);
         }
         if (!fresh(key.toString())) {
             return;
@@ -704,6 +714,7 @@ public final class MainActivity extends Activity {
             item.addView(name, at(SIDE, 8));
             int n = r.climbs().size();
             item.addView(label(numbers(r) + (n > 0 ? "    " + n + (n == 1 ? " climb" : " climbs") : ""), text, 16, GREY), at(SIDE, 2));
+            item.addView(state(Screens.mark(r.taken, !r.off), !r.off && r.taken, 15), at(SIDE, 6));
             item.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -800,8 +811,7 @@ public final class MainActivity extends Activity {
     }
 
     private void drawRoute(final RouteStore.Route r) {
-        boolean fits = Routes.store(this).fits(r.id, Routes.now());
-        if (!fresh("route-" + r.id + "|" + r.name + r.surface + r.taken + fits)) {
+        if (!fresh("route-" + r.id + "|" + r.name + r.surface + r.taken + r.off)) {
             return;
         }
         LinearLayout box = column();
@@ -814,13 +824,7 @@ public final class MainActivity extends Activity {
         big.topMargin = dp(20);
         box.addView(new ProfileView(this, r, true), big);
         box.addView(label("\u25b2 " + r.hi + " m    \u25bc " + r.lo + " m", text, 16, GREY), at(SIDE, 8));
-        LinearLayout state = row();
-        state.setGravity(Gravity.CENTER_VERTICAL);
-        state.addView(dot(fits && r.taken ? GREEN : 0xff5a5a5a), new LinearLayout.LayoutParams(dp(10), dp(10)));
-        TextView where = label(Screens.onEdge(r.taken, fits), text, 17, fits && r.taken ? Color.WHITE : GREY);
-        where.setPadding(dp(10), 0, 0, 0);
-        state.addView(where);
-        box.addView(state, at(SIDE, 20));
+        box.addView(state(Screens.onEdge(r.taken, !r.off), !r.off && r.taken, 17), at(SIDE, 20));
         if (r.s == null) {
             box.addView(label(RouteStore.FAILED.equals(r.surface) ? Screens.SURFACE_FAILED : Screens.SURFACE_WAIT, text, 17, GREY), at(SIDE, 10));
         } else {
@@ -849,11 +853,12 @@ public final class MainActivity extends Activity {
             }
         });
         box.addView(del, at(SIDE, 18));
-        show(box, fits ? null : button(Screens.TO_FRONT, new View.OnClickListener() {
+        show(box, !r.off ? null : button(Screens.TO_FRONT, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 try {
                     Routes.store(MainActivity.this).toFront(r.id, Routes.now());
+                    wanted = r.id;
                 } catch (IOException e) {
                     trouble = Screens.NOT_SAVED;
                     troubleLine = Screens.NOT_SAVED_LINE;
@@ -861,6 +866,111 @@ public final class MainActivity extends Activity {
                 refresh();
             }
         }));
+    }
+
+    private View state(String s, boolean there, int size) {
+        LinearLayout line = row();
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.addView(dot(there ? GREEN : 0xff5a5a5a), new LinearLayout.LayoutParams(dp(10), dp(10)));
+        TextView t = label(s, text, size, there ? Color.WHITE : GREY);
+        t.setPadding(dp(10), 0, 0, 0);
+        line.addView(t);
+        return line;
+    }
+
+    /** More routes than the Edge can take: nothing else until the rider has picked some or deleted the rest. */
+    private void drawPick() {
+        final RouteStore store = Routes.store(this);
+        final long now = Routes.now();
+        List<RouteStore.Route> routes = store.chosen();
+        final List<RouteStore.Route> ticked = new ArrayList<RouteStore.Route>();
+        for (RouteStore.Route r : routes) {
+            if (r.id.equals(wanted) && !picked.contains(r.id)) {
+                picked.add(r.id);
+                wanted = null;
+            }
+            if (picked.contains(r.id)) {
+                ticked.add(r);
+            }
+        }
+        StringBuilder key = new StringBuilder("pick|" + picked + undo());
+        for (RouteStore.Route r : store.list()) {
+            key.append('|').append(r.id).append(r.off);
+        }
+        if (!fresh(key.toString())) {
+            return;
+        }
+        LinearLayout box = column();
+        TextView title = label(Screens.PICK_ROUTES, headline, 42, Color.WHITE);
+        title.setLineSpacing(0, 0.92f);
+        box.addView(title, at(SIDE, 36));
+        box.addView(label(Screens.PICK_ROUTES_LINE, text, 17, GREY), at(SIDE, 8));
+        for (final RouteStore.Route r : store.list()) {
+            final boolean on = picked.contains(r.id);
+            List<RouteStore.Route> with = new ArrayList<RouteStore.Route>(ticked);
+            with.add(r);
+            final boolean room = on || store.whole(with, now);
+            LinearLayout item = row();
+            item.setGravity(Gravity.CENTER_VERTICAL);
+            item.setPadding(dp(SIDE), dp(14), dp(SIDE), dp(14));
+            TextView tick = label(on ? "\u2713" : "", text, 18, INK);
+            tick.setGravity(Gravity.CENTER);
+            tick.setBackground(rounded(on ? GREEN : LINE));
+            item.addView(tick, new LinearLayout.LayoutParams(dp(32), dp(32)));
+            LinearLayout about = column();
+            about.setPadding(dp(14), 0, dp(10), 0);
+            about.addView(label(r.name, text, 19, room ? Color.WHITE : GREY));
+            about.addView(label(room ? numbers(r) : Screens.NO_ROOM, text, 15, GREY));
+            item.addView(about, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView del = label(Screens.DELETE.split(" ")[0], text, 15, RED);
+            del.setGravity(Gravity.CENTER);
+            del.setMinWidth(dp(56));
+            del.setMinHeight(dp(52));
+            del.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    picked.remove(r.id);
+                    deleted = store.delete(r.id);
+                    deletedAt = System.currentTimeMillis();
+                    refresh();
+                }
+            });
+            item.addView(del);
+            item.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (on) {
+                        picked.remove(r.id);
+                    } else if (room) {
+                        picked.add(r.id);
+                    }
+                    refresh();
+                }
+            });
+            box.addView(item);
+        }
+        View send = picked.isEmpty() ? null : button(Screens.SEND, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    store.choose(picked);
+                    openId = null;
+                } catch (IOException e) {
+                    trouble = Screens.NOT_SAVED;
+                    troubleLine = Screens.NOT_SAVED_LINE;
+                }
+                refresh();
+            }
+        });
+        if (undo()) {
+            LinearLayout both = column();
+            both.addView(undoBar());
+            if (send != null) {
+                both.addView(send, at(0, 12));
+            }
+            send = both;
+        }
+        show(box, send);
     }
 
     /** How much of each surface, the longest first, two in a row. */

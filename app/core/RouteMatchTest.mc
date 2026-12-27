@@ -245,3 +245,13 @@ function testKeepPlaceBelievesTheEdge(logger as Test.Logger) as Boolean {
     Test.assertMessage(RouteMatch.keepPlace(OutBack.track(), 50000, null, null, 44000, 5990, 10, 6000) == null, "no position");
     return true;
 }
+
+(:test)
+function matchNeverAShorterRoute(logger as Test.Logger) as Boolean {
+    // 27 Dec 2026: 93.5 km to go at home, 420 m off the course, and yesterday's 53.6 km route was shown
+    Test.assertMessage(RouteMatch.tooShort(53614, 93491, 420), "another course");
+    Test.assertMessage(!RouteMatch.tooShort(53614, 52432, 415), "this one");
+    Test.assertMessage(!RouteMatch.tooShort(53614, 58000, 2000), "on the way to it");
+    Test.assertMessage(!RouteMatch.tooShort(100000, 0, null), "the Edge says nothing");
+    return true;
+}

@@ -111,8 +111,12 @@ class RainClient {
 
     private function failed(code as Number or Null) as Void {
         _flightAt = null;
-        _fails++;
-        _nextAt = System.getTimer() + Rain.retryS(_fails) * 1000;
+        if (code == Communications.BLE_QUEUE_FULL) {
+            _nextAt = System.getTimer() + 15000;
+        } else {
+            _fails++;
+            _nextAt = System.getTimer() + Rain.retryS(_fails) * 1000;
+        }
         log("rain-fail", code);
     }
 

@@ -4,6 +4,7 @@ import Toybox.Test;
 // Unit tests of Battery (stripped from normal builds). Times are epoch seconds, one sample per minute.
 
 // Feed `minutes` samples (one per minute, from t0) falling or rising by `perHour` %/h from `start`; returns the last result.
+(:testOnly)
 function feed(b as Battery, t0 as Number, minutes as Number, start as Float, perHour as Float, plugged as Boolean,
               hoursLeft as Float or Null) as Void {
     for (var i = 0; i <= minutes; i++) {
