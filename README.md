@@ -4,14 +4,15 @@
 
 **Your $800 bike computer has the UI of a 2014 printer menu.** 🖨️
 
-**TL;DR** 🚴
-
-1. **Get the 3 screens** for your Edge 1050 from the [Garmin store](#install) (or [straight from here](https://github.com/DruceWihlis/edge-unfucked/releases/latest)).
-2. **Get the [Android app](https://github.com/DruceWihlis/edge-unfucked/releases/latest)** (don't want it, or on an iPhone?
-   [Scan a QR code](#without-the-app-qr-code) and our server does the job).
-3. **Go ride.** Climbs, surface, rain ahead, daylight left: useful, beautiful, and nobody else puts it on your Edge like this.
-
-Love riding, hate setting up screens? Same. Everything is ready out of the box 📦
+> [!TIP]
+> **TL;DR** 🚴
+>
+> 1. **Get the 3 screens** for your Edge 1050 from the [Garmin store](#install) (or [straight from here](https://github.com/DruceWihlis/edge-unfucked/releases/latest)).
+> 2. **Get the [Android app](https://github.com/DruceWihlis/edge-unfucked/releases/latest)** (don't want it, or on an iPhone?
+>    [Scan a QR code](#without-the-app-qr-code) and our server does the job).
+> 3. **Go ride.** Climbs, surface, rain ahead, daylight left: useful, beautiful, and nobody else puts it on your Edge like this.
+>
+> Love riding, hate setting up screens? Same. Everything is ready out of the box 📦
 
 Nine numbers, all shouting at the same volume. Garmin builds great hardware and then ships *that* on it, year after year.
 We got tired of waiting, so we fixed it.
