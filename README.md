@@ -8,11 +8,17 @@ Nine numbers, all shouting at the same volume. Red grid lines. A map, a climb, a
 one screen. Garmin builds great hardware and then ships *that* on it, year after year. We got tired of waiting, so we
 fixed it.
 
-**Same ride, same minute**
-
-Real screenshots from one Edge 1050 on 26 December, seconds apart. First the best Garmin can do with its own data fields:
+Real screenshots from an Edge 1050 on a ride (the best Garmin can do with its own data fields), and ours below them.
 
 <table>
+<tr>
+<th>Route</th>
+<th>Heart</th>
+<th>Daylight</th>
+</tr>
+<tr>
+<td align="center" colspan="3"><b>What Garmin ships</b></td>
+</tr>
 <tr>
 <td align="center" valign="top" width="33%"><img src="docs/images/compare/garmin-route.png" width="240" alt="Garmin route screen"></td>
 <td align="center" valign="top" width="33%"><img src="docs/images/compare/garmin-heart.png" width="240" alt="Garmin heart screen"></td>
@@ -23,20 +29,13 @@ Real screenshots from one Edge 1050 on 26 December, seconds apart. First the bes
 <td align="center" valign="top" width="33%">A gauge, a graph and six<br>more numbers</td>
 <td align="center" valign="top" width="33%">No daylight screen: four<br>clocks, to the second</td>
 </tr>
-</table>
-
-**What you get**
-
-<table>
 <tr>
-<td align="center" valign="top" width="33%"><img src="docs/images/compare/ours-route.png" width="240" alt="Unf*cked route screen"></td>
-<td align="center" valign="top" width="33%"><img src="docs/images/compare/ours-heart.png" width="240" alt="Unf*cked heart screen"></td>
-<td align="center" valign="top" width="33%"><img src="docs/images/compare/ours-daylight.png" width="240" alt="Unf*cked daylight screen"></td>
+<td align="center" colspan="3"><b>What you get</b></td>
 </tr>
 <tr>
-<td align="center" valign="top" width="33%"><b>Route</b></td>
-<td align="center" valign="top" width="33%"><b>Heart</b></td>
-<td align="center" valign="top" width="33%"><b>Daylight</b></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/route.png" width="240" alt="Unf*cked route screen"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/heart.png" width="240" alt="Unf*cked heart screen"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/daylight.png" width="240" alt="Unf*cked daylight screen"></td>
 </tr>
 <tr>
 <td align="center" valign="top" width="33%">Elevation, surface,<br>distance and climbing to<br>go, every climb ahead</td>
@@ -45,9 +44,27 @@ Real screenshots from one Edge 1050 on 26 December, seconds apart. First the bes
 </tr>
 </table>
 
-[Full comparison, screen by screen](docs/compare.md)
+[Garmin vs Unf\*cked on the same ride, screen by screen](docs/compare.md)
 
 Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
+
+**Rain, before it gets you**
+
+<table>
+<tr>
+<td align="center" valign="top" width="33%"><img src="docs/images/rain-ahead.png" width="240" alt="Rain ahead on the route profile"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/rain.png" width="240" alt="Today and tomorrow hour by hour"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/surface.png" width="240" alt="Surface of the whole route"></td>
+</tr>
+<tr>
+<td align="center" valign="top">Where on your road you<br>will meet it</td>
+<td align="center" valign="top">Today and tomorrow, one tap<br>on the weather</td>
+<td align="center" valign="top">And what you will ride on,<br>one tap on SURFACE</td>
+</tr>
+</table>
+
+Rain needs no extra app: the forecast comes through your phone with Garmin Connect. To see it on the road ahead, and for the
+surface, add the route: by [QR code](#how-to-use-it) or with the [phone app](android/README.md).
 
 **Every climb, one tap away**
 
@@ -71,42 +88,15 @@ Big numbers. Black background. Colour only when it means something. Readable at 
 
 **Wrong turn? You will notice**
 
-<table>
-<tr>
-<td align="center" valign="top" width="33%"><img src="docs/images/off-route.png" width="240" alt="Route screen off route"></td>
-<td align="center" valign="top" width="33%"><img src="docs/images/off-heart.png" width="240" alt="Heart screen off route"></td>
-<td align="center" valign="top" width="33%"><img src="docs/images/off-daylight.png" width="240" alt="Daylight screen off route"></td>
-</tr>
-<tr>
-<td align="center" valign="top" width="33%"><b>Route</b></td>
-<td align="center" valign="top" width="33%"><b>Heart</b></td>
-<td align="center" valign="top" width="33%"><b>Daylight</b></td>
-</tr>
-</table>
+<img src="docs/images/off-route.png" width="240" alt="Route screen off route">
 
 Off the route every screen gets yellow warning stripes. No beeping, nothing covered, nothing moves.
 
 What every number, colour and arrow means: [field guide](docs/features.md).
 
-**Rain, before it gets you**
-
-<table>
-<tr>
-<td align="center" valign="top" width="33%"><img src="docs/images/rain-ahead.png" width="240" alt="Rain ahead on the route profile"></td>
-<td align="center" valign="top" width="33%"><img src="docs/images/rain.png" width="240" alt="Today and tomorrow hour by hour"></td>
-<td align="center" valign="top" width="33%"><img src="docs/images/surface.png" width="240" alt="Surface of the whole route"></td>
-</tr>
-<tr>
-<td align="center" valign="top">Where on your road you<br>will meet it</td>
-<td align="center" valign="top">Today and tomorrow, one tap<br>on the weather</td>
-<td align="center" valign="top">And what you will ride on,<br>one tap on SURFACE</td>
-</tr>
-</table>
-
-**Leave the phone in your pocket.** With our small Android app the Edge shows its signal (5G, 4G, nothing) and its battery, with the
-forecast for the finish, and takes routes straight from the phone, no QR code, and you pick which ones go to the Edge. A test version,
-only as an APK for now: [how it works and how to get it](docs/features.md#the-phone-app). Google Play costs money, so the app goes
-there once enough of you want it: star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
+**Leave the phone in your pocket.** With our small Android app the Edge shows the phone's signal (5G, 4G, nothing) and its battery,
+with the forecast for the finish, and takes routes straight from the phone, no QR code. A test version, only as an APK for now:
+[what it does and how to install it](android/README.md).
 
 ## Install
 

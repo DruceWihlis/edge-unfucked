@@ -1,6 +1,6 @@
 # Garmin vs Unf*cked
 
-Same Edge 1050, same ride, the same minute (26 December 2026, paused: the yellow frame is Garmin's). Left: the closest you can get with Garmin's own data fields. Right: ours.
+Same Edge 1050, same ride, the same minute (26 December 2026). Left: the closest you can get with Garmin's own data fields. Right: ours.
 
 [Route](#route) · [Heart rate](#heart-rate) · [Daylight](#daylight)
 

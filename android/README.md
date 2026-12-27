@@ -4,6 +4,17 @@ Android app (12+) with two jobs: it keeps the routes for the [Route](../docs/fea
 Edge how full the phone is and how strong its signal is. The launcher shows it as "Unf*cked", with "99%" as the icon.
 How the parts fit together: [phone-app.md](../docs/phone-app.md).
 
+## Do you need it?
+| On the Edge | Without the app | With the app |
+|---|---|---|
+| Rain: forecast and the rain screen | yes, through Garmin Connect | yes |
+| Elevation, surface, climbs, rain on the road ahead | yes, add the GPX by [QR code](../README.md#how-to-use-it) | yes, share the GPX to the app, no server |
+| Phone signal in the bottom row | no | yes |
+| Phone battery on Daylight | no | yes |
+
+Android 12 or newer. A test version: an APK from the releases, not on Google Play. Google Play costs money, so the app goes there
+once enough of you want it: star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
+
 ## Routes
 Any GPX track or route with elevation: Komoot, Strava, Garmin Connect, a file from a friend. Open it with the app, share it to the app, or
 tap **Add GPX**. The last added is on top. Elevation and climbs are there at once, worked out on the phone. The road

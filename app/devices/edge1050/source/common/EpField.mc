@@ -194,6 +194,18 @@ class EpField extends WatchUi.DataField {
         }
     }
 
+    // Demo "-open": the first frame stands in a climb window, which would close RAIN before it is ever seen.
+    (:demo)
+    private function demoStays() as Boolean {
+        var d = _demo;
+        return d != null && d.rainOpen;
+    }
+
+    (:nodemo)
+    private function demoStays() as Boolean {
+        return false;
+    }
+
     // Override: ask the app also while another page is shown.
     protected function asksHidden() as Boolean {
         return false;
@@ -240,7 +252,7 @@ class EpField extends WatchUi.DataField {
             _fontsLoaded = true;
         }
         demoPost();
-        if (_rainOpen && (overlayShown() || !rainKeeps())) {
+        if (_rainOpen && !demoStays() && (overlayShown() || !rainKeeps())) {
             closeRain();
         }
         if (!overlayShown() && _m.offRoute()) {
