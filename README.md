@@ -1,8 +1,8 @@
-# Edge Unfucked
+### Edge Unfucked
 
 [![tests](https://github.com/DruceWihlis/edge-unfucked/actions/workflows/tests.yml/badge.svg)](https://github.com/DruceWihlis/edge-unfucked/actions/workflows/tests.yml)
 
-## Your $800 bike computer has the UI of a 2014 printer menu.
+# Your $800 bike computer has the UI of a 2014 printer menu.
 
 > [!TIP]
 > **TL;DR** 🚴
@@ -14,7 +14,7 @@
 >
 > Love riding, hate setting up screens? Same. Everything is ready out of the box.
 
-## Same Edge, same ride
+### Same Edge, same ride
 
 <table>
 <tr>
@@ -52,7 +52,7 @@
 
 [Compare them screen by screen](docs/compare.md)
 
-## On the road
+### On the road
 
 <table>
 <tr>
@@ -79,7 +79,7 @@
 
 What every number, colour and arrow means: [field guide](docs/features.md).
 
-## Install
+### Install
 
 | | | What it shows | Get it |
 |:---:|---|---|---|
@@ -92,7 +92,7 @@ Then, on the Edge, add a data page with **one field** for each screen and pick i
 
 No store? Copy the `.prg` files from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases/latest) by USB to `Internal Storage/Garmin/Apps`.
 
-## Android app or QR code?
+### Android app or QR code?
 
 Heart and Daylight just work. Route needs the GPX of your route once, and there are two ways to give it:
 
@@ -111,17 +111,17 @@ star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/is
 
 No account either way. [What is sent where](docs/privacy.md). Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 
-## Supported devices
+### Supported devices
 
 Garmin Edge 1050. Want it on your 840? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Docs
+### Docs
 
 **Riding:** [Field guide](docs/features.md) · [Settings](docs/settings.md) · [Edge cases](docs/edge-cases.md) · [Release notes](docs/release-notes/) · [Roadmap](docs/roadmap.md)
 
 **Building:** [Development](docs/development.md) · [Design principles](docs/design-principles.md) · [Garmin platform notes](docs/platform-notes.md) · [Server](server/README.md)
 
-## License
+### License
 
 [PolyForm Noncommercial 1.0.0](LICENSE): free for any noncommercial purpose. **Commercial use needs a separate license:** write to
 [drucewihlis@gmail.com](mailto:drucewihlis@gmail.com) or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
