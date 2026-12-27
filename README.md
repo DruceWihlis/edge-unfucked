@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/DruceWihlis/edge-unfucked/actions/workflows/tests.yml/badge.svg)](https://github.com/DruceWihlis/edge-unfucked/actions/workflows/tests.yml)
 
-**Your $800 bike computer has the UI of a 2014 printer menu.**
+**Your $800 bike computer has the UI of a 2014 printer menu.** 🖨️
 
 Nine numbers, all shouting at the same volume. Garmin builds great hardware and then ships *that* on it, year after year.
 We got tired of waiting, so we fixed it.
@@ -56,10 +56,10 @@ and the Edge picks it up. No QR code, no account, no server of ours. After the s
 
 | On the Edge | With the Android app | With the QR code and our server |
 |---|:---:|:---:|
-| Elevation, surface, climbs, rain on the road ahead | yes | yes |
-| Routes without scanning or uploading to a website | **yes** | no |
-| Phone signal: 5G, 4G, nothing | **yes** | no |
-| Phone battery, with the forecast for the finish | **yes** | no |
+| Elevation, surface, climbs, rain on the road ahead | ✅ | ✅ |
+| Routes without scanning or uploading to a website | ✅ | ❌ |
+| Phone signal: 5G, 4G, nothing 🏔️ | ✅ | ❌ |
+| Phone battery, with the forecast for the finish 🪫 | ✅ | ❌ |
 
 **[Download the APK](https://github.com/DruceWihlis/edge-unfucked/releases/latest)** (`Unfucked.apk`, Android 12 or newer) ·
 [How to set it up](android/README.md#set-up-once)
@@ -69,7 +69,7 @@ star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/is
 
 ## What you get on the road
 
-**Rain, before it gets you**
+**☔ Rain, before it gets you**
 
 <table>
 <tr>
@@ -87,7 +87,7 @@ star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/is
 The forecast needs no extra app, only Garmin Connect. Rain on the road ahead and the surface need your route: from the
 [Android app](#get-the-android-app) or by [QR code](#without-the-app-qr-code).
 
-**Every climb, one tap away**
+**🥵 Every climb, one tap away**
 
 <table>
 <tr>
@@ -107,7 +107,7 @@ The forecast needs no extra app, only Garmin Connect. Rain on the road ahead and
 </tr>
 </table>
 
-**Wrong turn? You will notice**
+**🙈 Wrong turn? You will notice**
 
 <img src="docs/images/off-route.png" width="240" alt="Route screen off route">
 
