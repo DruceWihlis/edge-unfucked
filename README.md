@@ -9,15 +9,12 @@
 >
 > 1. **Get the 3 screens** for your Edge 1050 from the [Garmin store](#install) (or [straight from here](https://github.com/DruceWihlis/edge-unfucked/releases/latest)).
 > 2. **Get the [Android app](https://github.com/DruceWihlis/edge-unfucked/releases/latest)** (don't want it, or on an iPhone?
->    [Scan a QR code](#without-the-app-qr-code) and our server does the job).
+>    [Scan a QR code](docs/qr-code.md) and our server does the job).
 > 3. **Go ride.** Climbs, surface, rain ahead, daylight left: useful, beautiful, and nobody else puts it on your Edge like this.
 >
 > Love riding, hate setting up screens? Same. Everything is ready out of the box.
 
-Nine numbers, all shouting at the same volume. Garmin builds great hardware and then ships *that* on it, year after year.
-We got tired of waiting, so we fixed it.
-
-Real screenshots from an Edge 1050 on a ride, and ours below them.
+## Same Edge, same ride
 
 <table>
 <tr>
@@ -53,158 +50,78 @@ Real screenshots from an Edge 1050 on a ride, and ours below them.
 </tr>
 </table>
 
-[Garmin vs Unf\*cked on the same ride, screen by screen](docs/compare.md)
+[Compare them screen by screen](docs/compare.md)
 
-Big numbers. Black background. Colour only when it means something. Readable at 40 km/h with sweat in your eyes.
-
-## Get the Android app
-
-**The screens work without it, but this is the way to get everything.** Share a GPX from Komoot, Strava or a file to the app
-and the Edge picks it up. No QR code, no account, no server of ours. After the setup the phone stays in your pocket.
-
-<img src="docs/images/phone-app.png" width="720" alt="The app: first start with one button, the list of routes, a problem with the button that fixes it">
-
-| On the Edge | With the Android app | With the QR code and our server |
-|---|:---:|:---:|
-| Elevation, surface, climbs, rain on the road ahead | ✅ | ✅ |
-| Routes without scanning or uploading to a website | ✅ | ❌ |
-| Phone signal: 5G, 4G, nothing | ✅ | ❌ |
-| Phone battery, with the forecast for the finish | ✅ | ❌ |
-
-**[Download the APK](https://github.com/DruceWihlis/edge-unfucked/releases/latest)** (`Unfucked.apk`, Android 12 or newer) ·
-[How to set it up](android/README.md#set-up-once)
-
-Android only for now. iOS, Google Play and the App Store will come if enough of you want them:
-star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues). On an iPhone, use the [QR code](#without-the-app-qr-code).
-
-## What you get on the road
-
-**☔ Rain, before it gets you**
+## On the road
 
 <table>
 <tr>
 <td align="center" valign="top" width="33%"><img src="docs/images/rain-ahead.png" width="240" alt="Rain ahead on the route profile"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/climb.png" width="240" alt="The climb you are on"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/off-route.png" width="240" alt="Route screen off route"></td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%"><b>☔ Rain on your road</b><br>Where you will meet it<br>and how soon</td>
+<td align="center" valign="top" width="33%"><b>🥵 The climb you are on</b><br>What is left and how steep<br>it gets. Opens by itself</td>
+<td align="center" valign="top" width="33%"><b>🙈 Wrong turn?</b><br>Yellow stripes on every<br>screen. No beeping</td>
+</tr>
+<tr>
 <td align="center" valign="top" width="33%"><img src="docs/images/rain.png" width="240" alt="Today and tomorrow hour by hour"></td>
+<td align="center" valign="top" width="33%"><img src="docs/images/climbs-list.png" width="240" alt="The list of climbs"></td>
 <td align="center" valign="top" width="33%"><img src="docs/images/surface.png" width="240" alt="Surface of the whole route"></td>
 </tr>
 <tr>
-<td align="center" valign="top">Where on your road you<br>will meet it</td>
-<td align="center" valign="top">Today and tomorrow, one tap<br>on the weather</td>
-<td align="center" valign="top">And what you will ride on,<br>one tap on SURFACE</td>
+<td align="center" valign="top" width="33%"><b>Rain, hour by hour</b><br>Today and tomorrow</td>
+<td align="center" valign="top" width="33%"><b>All climbs</b><br>How far, how long, how steep</td>
+<td align="center" valign="top" width="33%"><b>Surface</b><br>Asphalt, gravel or trail,<br>for the whole route</td>
 </tr>
 </table>
-
-The forecast needs no extra app, only Garmin Connect. Rain on the road ahead and the surface need your route: from the
-[Android app](#get-the-android-app) or by [QR code](#without-the-app-qr-code).
-
-**🥵 Every climb, one tap away**
-
-<table>
-<tr>
-<td align="center" valign="top" width="33%"><img src="docs/images/climb.png" width="240" alt="The climb you are on"></td>
-<td align="center" valign="top" width="33%"><img src="docs/images/climb-ahead.png" width="240" alt="A climb ahead"></td>
-<td align="center" valign="top" width="33%"><img src="docs/images/climbs-list.png" width="240" alt="The list of climbs"></td>
-</tr>
-<tr>
-<td align="center" valign="top" width="33%"><b>The climb you are on</b></td>
-<td align="center" valign="top" width="33%"><b>A climb ahead</b></td>
-<td align="center" valign="top" width="33%"><b>All climbs</b></td>
-</tr>
-<tr>
-<td align="center" valign="top" width="33%">What is left and how steep<br>the next 2 km get. Opens by<br>itself 300 m before the<br>start</td>
-<td align="center" valign="top" width="33%">How far it is, how long,<br>how high and how steep</td>
-<td align="center" valign="top" width="33%">Every climb of the route.<br>Tap one to open it</td>
-</tr>
-</table>
-
-**🙈 Wrong turn? You will notice**
-
-<img src="docs/images/off-route.png" width="240" alt="Route screen off route">
-
-Off the route every screen gets yellow warning stripes. No beeping, nothing covered, nothing moves.
 
 What every number, colour and arrow means: [field guide](docs/features.md).
 
 ## Install
 
-**From the Connect IQ Store** (easiest). In Garmin Connect on your phone, or on the store page, install:
+| | | What it shows | Get it |
+|:---:|---|---|---|
+| <img src="app/icons/route.svg" width="64" alt=""> | **Route** | Elevation, surface, climbs, rain ahead | [Garmin store](https://apps.garmin.com/apps/16bdeeba-bf33-4141-b2a5-65491f2e0854) |
+| <img src="app/icons/heart.svg" width="64" alt=""> | **Heart** | Heart rate and time in zones | [Garmin store](https://apps.garmin.com/apps/542e42a0-3a23-41a3-8bb7-c3b400a5addd) |
+| <img src="app/icons/daylight.svg" width="64" alt=""> | **Daylight** | Sunset against your finish, battery | [Garmin store](https://apps.garmin.com/apps/afefd98a-88be-499f-9e36-601766b81c86) |
+| <img src="app/icons/battery.svg" width="64" alt=""> | **Android app** | Your routes, phone signal and battery on the Edge | [APK](https://github.com/DruceWihlis/edge-unfucked/releases/latest) · [setup](android/README.md#set-up-once) |
 
-- [Unf\*cked: Route](https://apps.garmin.com/apps/16bdeeba-bf33-4141-b2a5-65491f2e0854)
-- [Unf\*cked: Heart](https://apps.garmin.com/apps/542e42a0-3a23-41a3-8bb7-c3b400a5addd)
-- [Unf\*cked: Daylight](https://apps.garmin.com/apps/afefd98a-88be-499f-9e36-601766b81c86)
+Then, on the Edge, add a data page with **one field** for each screen and pick it from the Connect IQ fields.
 
-Then, on the Edge, add a data page with **one field** and pick **Unf\*cked: Route**, **Heart** or **Daylight**
-from the Connect IQ fields.
+No store? Copy the `.prg` files from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases/latest) by USB to `Internal Storage/Garmin/Apps`.
 
-**Or sideload:** download the three `.prg` files from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases/latest),
-copy them by USB to `Internal Storage/Garmin/Apps` and add the data pages the same way. New versions land here before the store.
+## Android app or QR code?
 
-**On Android, add the [app](#get-the-android-app).**
+Heart and Daylight just work. Route needs the GPX of your route once, and there are two ways to give it:
 
-## How to use it
+| | 📱 Android app | [QR code](docs/qr-code.md) |
+|---|:---:|:---:|
+| Elevation, surface, climbs, rain ahead | ✅ | ✅ |
+| Add a route | share the GPX to the app | scan, then upload the GPX |
+| Works without our server | ✅ | ❌ |
+| Phone signal and battery on the Edge | ✅ | ❌ |
+| iPhone | ❌ | ✅ |
 
-Heart and Daylight just work. Route needs the GPX of your route once, for the elevation, the climbs and the surface. Start the
-route on the Edge as usual, then:
+<img src="docs/images/phone-app.png" width="600" alt="The app: first start with one button, the list of routes, a problem with the button that fixes it">
 
-### With the Android app
+The app needs Android 12 or newer. iOS, Google Play and the App Store will come if enough of you want them:
+star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
 
-Share the GPX to the app. That's it. Your routes stay on your phone until you delete them.
-
-### Without the app: QR code
-
-1. Open the Route page and scan the QR code. The first time it also pairs your phone. No account, no password.
-2. Add the GPX of the same route and tap **Done** on the Edge. Keep the Route page open and the phone nearby: the profile
-   should show up within seconds, at worst in about 5 minutes. After that the route is stored on the Edge.
-
-For the next route, tap the checklist on the Route page to see the QR code again.
-[What the checklist says](docs/features.md#the-checklist).
-
-| Checklist | QR code | On your phone |
-|:---:|:---:|:---:|
-| <img src="docs/images/checklist.png" width="220" alt="Checklist on the Edge"> | <img src="docs/images/setup.png" width="220" alt="QR code on the Edge"> | <img src="docs/images/site.png" width="220" alt="Pairing page"> |
-
-Don't care? Tap **Skip**: you still get distance and climbing to go.
-
-**Stuck with an old route, or the QR is gone?** On the Edge open Connect IQ Data Fields > Unf\*cked: Route > **Settings** >
-**Reset Unf\*cked route data**.
-
-## Where your data goes
-
-Garmin doesn't let apps read the elevation or the surface of a route, so we work them out from your GPX: the Android app does it
-on the phone, for everyone else a [small server](server/README.md) does.
-
-- **The server** never stores the GPX file. It keeps the route name, a compact profile, the climbs, a surface summary and a
-  rough 49-point outline, and deletes them after 30 days or when you press the button. Every Edge sees only its own routes.
-- **Surface:** the app or the server sends the line of your route (no name, no account, no device id) to public OpenStreetMap
-  services: [FOSSGIS Valhalla](https://valhalla.openstreetmap.de/) and, as a fallback, [Overpass](https://overpass-api.de/).
-- **Rain:** the Edge sends its approximate position (about 1 km) through your phone to Open-Meteo.
-  Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
+No account either way. [What is sent where](docs/privacy.md). Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 
 ## Supported devices
 
-Garmin Edge 1050. Other models: not yet, but the code is ready for it: logic is shared, every model gets its own folder with screens and layout.
-
-```
-app/core/              shared logic
-app/pairing/           QR pairing
-app/daylight/          Daylight's own logic
-app/devices/edge1050/  screens, fonts, layout
-server/                route server
-android/               the phone app
-```
-
-Want it on your 840? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+Garmin Edge 1050. Want it on your 840? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Docs
 
-[Field guide](docs/features.md) · [Settings](docs/settings.md) · [Edge cases](docs/edge-cases.md) · [Development](docs/development.md) · [Design principles](docs/design-principles.md) ·
-[Garmin platform notes](docs/platform-notes.md) · [Server](server/README.md) · [Garmin vs Unf\*cked](docs/compare.md) · [Release notes](docs/release-notes/) · [Roadmap](docs/roadmap.md)
+**Riding:** [Field guide](docs/features.md) · [Settings](docs/settings.md) · [Edge cases](docs/edge-cases.md) · [Release notes](docs/release-notes/) · [Roadmap](docs/roadmap.md)
+
+**Building:** [Development](docs/development.md) · [Design principles](docs/design-principles.md) · [Garmin platform notes](docs/platform-notes.md) · [Server](server/README.md)
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE): free to use, study, change and share for any noncommercial purpose
-(personal riding, hobby projects, research, clubs, charities, schools). **Commercial use** (selling it, building it into a
-paid product or service, using it in a company's business) **needs a separate license:** write to [drucewihlis@gmail.com](mailto:drucewihlis@gmail.com) or ask in
-[Issues](https://github.com/DruceWihlis/edge-unfucked/issues).
-
-Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+[PolyForm Noncommercial 1.0.0](LICENSE): free for any noncommercial purpose. **Commercial use needs a separate license:** write to
+[drucewihlis@gmail.com](mailto:drucewihlis@gmail.com) or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).

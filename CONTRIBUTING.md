@@ -4,12 +4,22 @@
 - **No personal data:** no real routes, locations, tokens or server credentials. Use the synthetic GPX files in `tools/testdata/`.
 - **Design:** follow [docs/design-principles.md](docs/design-principles.md). Garmin's platform limits are in
   [docs/platform-notes.md](docs/platform-notes.md).
-- **Another Edge model:** shared logic lives in `app/core/`; add screens, fonts and layout as a new folder next to
-  `app/devices/edge1050/`.
+- **Another Edge model:** the logic is shared; add screens, fonts and layout as a new folder next to `app/devices/edge1050/`.
 - **Branches:** once the work of a branch is merged into `main`, delete the branch, on GitHub too. Check first that nothing is left
   behind: `git merge-base --is-ancestor origin/<branch> origin/main`. The `release-v*` branches stay: they hold the files of
   the releases and are never merged.
 - Run `make test`, `make server-test` and `make build-all` before opening a pull request. Add a simulator screenshot for UI changes.
+
+## What lives where
+
+```
+app/core/              shared logic
+app/pairing/           QR pairing
+app/daylight/          Daylight's own logic
+app/devices/edge1050/  screens, fonts, layout
+server/                route server
+android/               the phone app
+```
 
 ## License of contributions
 

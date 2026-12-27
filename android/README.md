@@ -8,7 +8,7 @@ How the parts fit together: [phone-app.md](../docs/phone-app.md).
 | On the Edge | Without the app | With the app |
 |---|---|---|
 | Rain: forecast and the rain screen | ✅ through Garmin Connect | ✅ |
-| Elevation, surface, climbs, rain on the road ahead | ✅ add the GPX by [QR code](../README.md#without-the-app-qr-code) | ✅ share the GPX to the app, no server |
+| Elevation, surface, climbs, rain on the road ahead | ✅ add the GPX by [QR code](../docs/qr-code.md) | ✅ share the GPX to the app, no server |
 | Phone signal in the bottom row | ❌ | ✅ |
 | Phone battery on Daylight | ❌ | ✅ |
 
