@@ -17,7 +17,7 @@ trap 'rm -r "$W"' EXIT
 mkdir -p "$W/classes" "$(dirname "$OUT")"
 A=android/src/io/github/drucewihlis/edgephone
 javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath "$SDK" -d "$W/classes" \
-  $A/HeartStrap.java $A/HeartRate.java $A/Api.java $A/Store.java $(find android/hrtest/src -name '*.java')
+  $A/HeartStrap.java $A/HeartRate.java $A/WatchHeart.java $A/MultiLink.java $A/Api.java $A/Store.java $(find android/hrtest/src -name '*.java')
 if command -v d8 >/dev/null; then
   d8 --min-api 31 --lib "$SDK" --output "$W" $(find "$W/classes" -name '*.class')
 else

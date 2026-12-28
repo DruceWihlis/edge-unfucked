@@ -101,7 +101,14 @@ It does **not** reach the goal:
 ride or deleting the first one.
 
 ### Probe before building anything
-B is built: [HR test 111](../../android/hrtest/README.md), not tried on a phone yet. A is not.
+Test app for both: [HR test](../../android/hrtest/README.md).
+
+**Results, 2026-12-28, Pixel 9 XL and Edge 1050:**
+- B1 ✅ The Edge paired the phone as a heart rate sensor and showed 111, with the Edge and the Epix linked to the phone before.
+- B4 ✅ in small: Edge off for half a minute and on again, it listened again 7 s after the link was back, nothing touched. Not tried after a night.
+- To watch: when the sensor was added, the link of the Edge went away and came back within a second. Harmless or not is what B2a will tell.
+- Open: B2, B2a, B2b, B3 and all of A (built, not tried).
+
 The finished feature goes into the Unf\*cked app, no second app.
 
 Throwaway Android code, one screen, one log. The two halves are independent. **B first**: it needs no secret protocol, a made-up number is

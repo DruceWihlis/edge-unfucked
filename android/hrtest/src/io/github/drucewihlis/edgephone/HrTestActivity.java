@@ -14,12 +14,13 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** One screen: is somebody listening, start / stop, the log and a button to share it. */
+/** One screen: the heart rate and who gets it, start / stop, the log and a button to share it. */
 public final class HrTestActivity extends Activity {
     private static final String[] NEEDED = {"android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_ADVERTISE"};
 
     private TextView state, log;
-    private Button toggle;
+    private Button toggle, real;
+    private boolean wantReal;     // which button is waiting for the permissions
     private final Handler h = new Handler();
     private final Runnable tick = new Runnable() {
         @Override
@@ -42,9 +43,20 @@ public final class HrTestActivity extends Activity {
         toggle.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                wantReal = false;
                 toggle();
             }
         });
+        real = new Button(this);
+        real.setText("Start with my watch");
+        real.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                wantReal = true;
+                toggle();
+            }
+        });
+        box.addView(real);
         box.addView(toggle);
         Button share = new Button(this);
         share.setText("Share the log");
@@ -98,7 +110,7 @@ public final class HrTestActivity extends Activity {
         if (HrTestService.running != null) {
             stopService(new Intent(this, HrTestService.class));
         } else if (allowed()) {
-            Api.startForegroundService(this, new Intent(this, HrTestService.class));
+            Api.startForegroundService(this, new Intent(this, HrTestService.class).putExtra(HrTestService.FROM_WATCH, wantReal));
         } else {
             requestPermissions(new String[] {NEEDED[0], NEEDED[1], "android.permission.POST_NOTIFICATIONS"}, 1);
         }
@@ -119,8 +131,11 @@ public final class HrTestActivity extends Activity {
     private void refresh() {
         HrTestService s = HrTestService.running;
         String who = s != null ? s.listeners() : "";
-        state.setText(s == null ? "Fake heart rate is off" : who.length() == 0 ? "ON, nobody listens yet" : "ON, " + HrTestService.BPM + " goes to " + who);
-        state.setTextColor(s == null ? Color.WHITE : who.length() == 0 ? 0xffff8f1f : 0xff22e06a);
+        int bpm = s != null ? s.current() : 0;
+        String from = s == null ? "" : !s.real() ? "Fake " + bpm : bpm > 0 ? "Watch " + bpm : "Watch --";
+        state.setText(s == null ? "Off" : from + "\n" + (who.length() == 0 ? "Edge does not listen" : "goes to " + who));
+        state.setTextColor(s == null ? Color.WHITE : who.length() == 0 || bpm == 0 ? 0xffff8f1f : 0xff22e06a);
+        real.setVisibility(s == null ? View.VISIBLE : View.GONE);
         toggle.setText(s == null ? "Start fake " + HrTestService.BPM + " bpm" : "Stop");
         log.setText(Store.prefs(this).getString("log", ""));
     }
