@@ -195,10 +195,15 @@ final class HeartStrap extends BluetoothGattServerCallback {
                     return;
                 }
                 // also comes for devices linked to the phone for something else: only a subscription means "it listens"
-                if (state == BluetoothProfile.STATE_DISCONNECTED) {
+                boolean here = state == BluetoothProfile.STATE_CONNECTED;
+                listener.strap((here ? "link: " : "link gone: ") + name(d));
+                if (!here) {
                     subscribed.remove(d.getAddress());
+                } else if (d.getBondState() == BluetoothDevice.BOND_BONDED && Store.prefs(context).getBoolean(key(d), false)) {
+                    // a paired device subscribes once and expects us to remember it, also after a restart of the app
+                    subscribed.put(d.getAddress(), d);
+                    listener.strap(name(d) + " LISTENS, as before");
                 }
-                listener.strap((state == BluetoothProfile.STATE_CONNECTED ? "link: " : "link gone: ") + name(d));
             }
         });
     }
@@ -242,6 +247,7 @@ final class HeartStrap extends BluetoothGattServerCallback {
                 } else {
                     subscribed.remove(d.getAddress());
                 }
+                Store.prefs(context).edit().putBoolean(key(d), on).apply();
                 listener.strap(name(d) + (on ? " LISTENS" : " stopped listening"));
             }
         });
@@ -266,6 +272,10 @@ final class HeartStrap extends BluetoothGattServerCallback {
                 }
             }
         });
+    }
+
+    private static String key(BluetoothDevice d) {
+        return "listens " + d.getAddress();
     }
 
     private static String shortId(UUID u) {

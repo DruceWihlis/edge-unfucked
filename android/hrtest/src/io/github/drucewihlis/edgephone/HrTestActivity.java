@@ -18,6 +18,8 @@ import android.widget.TextView;
 public final class HrTestActivity extends Activity {
     private static final String[] NEEDED = {"android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_ADVERTISE"};
 
+    static final String VERSION = "3";     // the same in the manifest: which one is on the phone must be plain to see
+
     private TextView state, log;
     private Button toggle, real;
     private boolean wantReal;     // which button is waiting for the permissions
@@ -133,7 +135,7 @@ public final class HrTestActivity extends Activity {
         String who = s != null ? s.listeners() : "";
         int bpm = s != null ? s.current() : 0;
         String from = s == null ? "" : !s.real() ? "Fake " + bpm : bpm > 0 ? "Watch " + bpm : "Watch --";
-        state.setText(s == null ? "Off" : from + "\n" + (who.length() == 0 ? "Edge does not listen" : "goes to " + who));
+        state.setText(s == null ? "HR test, version " + VERSION : from + "\n" + (who.length() == 0 ? "Edge does not listen" : "goes to " + who));
         state.setTextColor(s == null ? Color.WHITE : who.length() == 0 || bpm == 0 ? 0xffff8f1f : 0xff22e06a);
         real.setVisibility(s == null ? View.VISIBLE : View.GONE);
         toggle.setText(s == null ? "Start fake " + HrTestService.BPM + " bpm" : "Stop");

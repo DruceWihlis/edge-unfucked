@@ -87,7 +87,7 @@ public final class HrTestService extends Service implements HeartStrap.Listener,
                 .setOngoing(true).build();
         try {
             startForeground(1, n);
-            strap(real ? "---- started, watch" : "---- started, fake " + BPM);
+            strap("---- version " + HrTestActivity.VERSION + " started, " + (real ? "watch" : "fake " + BPM));
             if (!strap.start()) {
                 stopSelf();
                 return START_NOT_STICKY;

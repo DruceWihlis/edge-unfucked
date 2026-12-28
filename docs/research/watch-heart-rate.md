@@ -107,6 +107,8 @@ Test app for both: [HR test](../../android/hrtest/README.md).
 - B1 ✅ The Edge paired the phone as a heart rate sensor and showed 111, with the Edge and the Epix linked to the phone before.
 - B4 ✅ in small: Edge off for half a minute and on again, it listened again 7 s after the link was back, nothing touched. Not tried after a night.
 - To watch: when the sensor was added, the link of the Edge went away and came back within a second. Harmless or not is what B2a will tell.
+- Found: after a restart of the app the Edge does not subscribe again as long as the Bluetooth link stays up. It is paired and expects the
+  strap to remember it. `HeartStrap` does so now (not tried yet).
 - Open: B2, B2a, B2b, B3 and all of A (built, not tried).
 
 The finished feature goes into the Unf\*cked app, no second app.
