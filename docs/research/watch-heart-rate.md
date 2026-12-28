@@ -99,6 +99,9 @@ It does **not** reach the goal:
 ride or deleting the first one.
 
 ### Probe before building anything
+B is built: [HR test 111](../../android/hrtest/README.md), not tried on a phone yet. A is not.
+The finished feature goes into the Unf\*cked app, no second app.
+
 Throwaway Android code, one screen, one log. The two halves are independent. **B first**: it needs no secret protocol, a made-up number is
 enough, and if it fails the recorded ride is out of reach.
 
