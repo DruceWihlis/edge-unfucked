@@ -6,20 +6,22 @@ Devices: Epix Gen 2 (watch), Edge 1050, Pixel 9 XL with our Android app.
 Wanted:
 1. Edge and watch are on -> the heart rate is on the Edge. No button, ever.
 2. The watch keeps its normal watch face.
+3. The heart rate is in the recorded ride and uploaded with it, as from a strap. Nothing to do after the ride.
 
 ## Answer
 - Garmin has built exactly this, it is called **Garmin Link**. The Edge 1050 has it in beta. **The Epix Gen 2 is not on Garmin's list of watches.**
 - With the Epix there is **no supported way** to get both. Our Android app cannot press "Broadcast Heart Rate" on the watch: we found no
   public API for it.
 - One unofficial way may give both: the phone reads the live heart rate from the watch and hands it to our Heart field. It has to be
-  proven first, and the number would live **only in our field**, not in Garmin's own heart rate data.
+  proven first. For the recorded ride (3.) the phone must also **pretend to be a heart rate strap** for the Edge; our field alone cannot do it.
 - What works for certain today is a separate heart rate sensor (chest strap or arm band): no broadcast to start, the watch is left alone.
 
 | Way | No button | Watch face stays | Garmin's own heart rate on the Edge | Works with the Epix |
 |---|---|---|---|---|
 | Garmin Link | ✅ | ✅ | ✅ | ❌ not listed |
 | Chest strap / arm band | ✅ put it on | ✅ | ✅ | ✅ not involved |
-| **Phone reads the watch, our field shows it** | ✅ if it works | ✅ if it works | ❌ | ❓ needs a probe |
+| **Phone reads the watch and plays a strap** | ✅ if it works | ✅ if it works | ✅ if it works | ❓ needs two probes |
+| Phone reads the watch, our field shows it | ✅ if it works | ✅ if it works | ❌ | ❓ needs one probe |
 | Bike activity on the watch with Broadcast Heart Rate | ❌ start and stop | ❌ but your own data screens | ✅ | ✅ |
 | Broadcast by hot key (today, shorter) | ❌ | ❌ | ✅ | ✅ |
 | Our own Connect IQ app on the watch | ❌ must be opened | ❌ | ❌ | ✅ |
@@ -57,7 +59,8 @@ has not said "never", but nothing points to it. The Edge beta alone is not expec
 
 ## 3. Phone as the middleman
 ```
-Epix, normal watch face --Bluetooth--> our Android app --127.0.0.1, as the battery today--> Heart field on the Edge
+Epix, normal watch face --Bluetooth--> our Android app --a: Bluetooth, as a strap--------> the Edge itself -> recorded ride -> Garmin Connect -> Strava
+                                                      --b: 127.0.0.1, as the battery--> Heart field only
 ```
 
 **Watch -> phone. This is the open question.**
@@ -73,29 +76,44 @@ Epix, normal watch face --Bluetooth--> our Android app --127.0.0.1, as the batte
 - Gadgetbridge and that library are AGPL: use the facts, do not copy the code.
 - Garmin can break it with any update. Extra battery use of watch and phone is unknown.
 
-**Phone -> Edge**
-- **Through our field (preferred).** All parts exist: `EdgeService` starts when the Edge connects and stops after it is gone, `BatteryServer`
-  answers, `PhoneClient` asks. Add `hr` and its age to a reply. Ask every 2-3 s while the native value is missing; whether the Edge
-  keeps that pace is to be measured. An old value is shown as `--`, never as live.
-- **As a fake Bluetooth strap.** Would give Garmin's own heart rate everywhere. Known from iPhone apps: with the Edge 1050 the phone link
-  may have to be off while pairing, and [Garmin Connect has to be closed](https://airhrm.app/guides/garmin/). That would take away our battery, routes and rain. Not
-  tested on Android; a second experiment at most.
+**Phone -> Edge, a: as a Bluetooth heart rate strap (the goal).** The phone offers the standard heart rate service (0x180D), the Edge
+pairs it once as a sensor. For the Edge it is a strap: heart rate in Garmin's fields and zones, in the recorded ride and in the normal
+automatic upload. No file to change afterwards.
+- For: [HR Bridge](https://github.com/Merciful12/hr-bridge) (Android 12+, MIT) does this half: it takes a Fitbit band's heart rate and
+  offers it as a strap; tested with a fenix 7 Pro, not with an Edge. Two iPhone apps list the Edge 1050 as working.
+- **Biggest risk: the Edge is linked to the same phone already**, for Garmin Connect. HR Bridge warns that a second connection may be
+  refused. The iPhone apps say: phone link off while pairing if needed, on again after it, but
+  [Garmin Connect closed](https://gethrm.app/guides/garmin/). If Android needs that too, our battery, routes and rain are gone during the ride: not acceptable.
+- The Edge also stops looking after a while (see above), so the phone must offer the sensor as soon as the Edge appears, and after a gap.
+- When the watch sends nothing, the phone must send nothing: an old number would be recorded as real.
+- If only this half fails: a small Bluetooth box on the bike (ESP32) as the strap, fed by the phone. One more thing to charge; a strap is simpler.
 
-**What we would lose with our field:** Garmin's heart rate fields and zones, heart rate in the recorded ride, training load. Our field could
-record its own extra curve (`FitContributor`), which Garmin does not treat as heart rate.
+**Phone -> Edge, b: through our field (fallback).** All parts exist: `EdgeService` starts when the Edge connects and stops after it is gone,
+`BatteryServer` answers, `PhoneClient` asks. Add `hr` and its age to a reply, ask every 2-3 s (pace to be measured), old values are `--`.
+It does **not** reach the goal:
+- A field cannot write Garmin's heart rate. It can add its own curve (`FitContributor`), marked "same as heart rate" (`nativeNum`).
+- [Garmin Connect ignores the mark](https://forums.garmin.com/developer/connect-iq/f/discussion/4854/fitcontributor-nativenum-functionality/1758405), by design: an extra chart, no zones, no training load.
+- [Strava does not show it as heart rate](https://communityhub.strava.com/developers-api-7/displaying-heart-rate-values-from-fit-files-developer-fields-1793) (last post June 2026), although it does so for power.
+
+**Not chosen: add the heart rate to the file after the ride.** The ride is uploaded without it by then, so a corrected copy would mean a second
+ride or deleting the first one.
 
 ### Probe before building anything
-A throwaway Android app, one screen, one log. Stop at the first ❌.
+Throwaway Android code, one screen, one log. The two halves are independent. **B first**: it needs no secret protocol, a made-up number is
+enough, and if it fails the recorded ride is out of reach.
 
 | # | Question | Pass |
 |---|---|---|
-| 1 | Garmin Connect is running: does the Epix offer the Multi-Link service to our app? | service found, Garmin Connect still syncs |
-| 2 | Does it accept a request for real-time heart rate? | a number at least every 5 s for 10 min |
-| 3 | What does the watch show? | its normal face, nothing to confirm |
-| 4 | Walk away and come back; restart the phone | starts again by itself |
-| 5 | 2 h ride: battery of watch and phone, Garmin Connect, Edge notifications | nothing else breaks |
+| B1 | Garmin Connect is running, the Edge is linked: does the Edge find the phone as a heart rate sensor and connect? | a made-up 111 bpm on the Edge |
+| B2 | Do battery, routes and rain still work meanwhile? | all three |
+| B3 | Short test ride: is it in the ride, uploaded by itself? | heart rate chart in Garmin Connect and Strava; delete the ride after |
+| B4 | Next day, Edge on, phone in the pocket | connects by itself, nothing touched |
+| A1 | Garmin Connect is running: does the Epix offer the Multi-Link service to our app and accept a request for heart rate? | a number at least every 5 s for 10 min |
+| A2 | What does the watch show? | its normal face, nothing to confirm |
+| A3 | Walk away and come back; restart the phone | starts again by itself |
+| A4 | 2 h ride: battery of watch and phone, Garmin Connect, notifications | nothing else breaks |
 
-If 1 or 2 fails with Garmin Connect running, this way is dead: no workaround by closing Garmin Connect.
+A fails -> no way with the Epix. B fails, A passes -> only way b, on our screen.
 
 ## 4. Smaller help in our Heart field
 Neither removes the button, both remove "tap through the sensors on the Edge".
@@ -111,6 +129,6 @@ Neither removes the button, both remove "tap through the sensors on the Edge".
    or the ride is there twice. Leaving it for a widget may [stop the broadcast](https://forums.garmin.com/developer/connect-iq/f/discussion/351008/watch-app-that-sends-heart-rate-sensor-data-to-edge-device) (disputed).
 
 ## Recommendation
-1. Run probe 1-3 (small, decides everything). ✅ -> build way 3 into the Android app and Heart.
+1. Probe B, then A. Both ✅ -> build it into the Android app: no new screen, one switch at most.
 2. ❌ -> strap or arm band now, or a watch from the Garmin Link list when the Epix is replaced anyway.
 3. The early hint in Heart is worth it in both cases, also for other riders.
