@@ -63,7 +63,9 @@ public final class MainActivity extends Activity {
     private String openId;           // the route on the screen
     private final Set<String> picked = new HashSet<String>();   // ticked on the "pick what goes" screen
     private String wanted;           // the route the rider has just added or put on the Edge: ticked from the start
-    private boolean edgePage;        // diary, another Edge
+    private boolean edgePage;        // heart rate, diary, another Edge
+    private boolean heartPage;       // on top of the Edge page
+    private boolean heartTried;      // "Turn it on" was tapped
     private boolean problemPage;     // the line on top of the routes was tapped
     private boolean reading;         // a GPX is being read
     private String trouble, troubleLine;     // what was wrong with that GPX
@@ -107,6 +109,8 @@ public final class MainActivity extends Activity {
             choosingName = b.getString("choosingName");
             openId = b.getString("openId");
             edgePage = b.getBoolean("edgePage");
+            heartPage = b.getBoolean("heartPage");
+            heartTried = b.getBoolean("heartTried");
         } else {
             receive(getIntent());
         }
@@ -141,7 +145,7 @@ public final class MainActivity extends Activity {
         reading = true;
         trouble = null;
         openId = null;
-        diary = edgePage = problemPage = picking = false;
+        diary = edgePage = heartPage = problemPage = picking = false;
         new Thread("gpx") {
             @Override
             public void run() {
@@ -227,6 +231,8 @@ public final class MainActivity extends Activity {
         b.putString("choosingName", choosingName);
         b.putString("openId", openId);
         b.putBoolean("edgePage", edgePage);
+        b.putBoolean("heartPage", heartPage);
+        b.putBoolean("heartTried", heartTried);
     }
 
     @Override
@@ -259,6 +265,8 @@ public final class MainActivity extends Activity {
             picking = false;
         } else if (connecting) {
             connecting = false;
+        } else if (heartPage) {
+            heartPage = false;
         } else if (edgePage) {
             edgePage = false;
         } else if (problemPage) {
@@ -357,6 +365,8 @@ public final class MainActivity extends Activity {
         if (request == HEART) {
             if (has(HeartLink.ADVERTISE)) {
                 EdgeService.setHeart(this, true);
+            } else if (permissions.length > 0 && !shouldShowRequestPermissionRationale(HeartLink.ADVERTISE)) {     // Android asks no more
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
             }
             refresh();
             return;
@@ -502,6 +512,7 @@ public final class MainActivity extends Activity {
         connecting = false;
         picking = false;
         edgePage = false;
+        heartPage = false;
         problemPage = false;
         EdgeService.start(this, "app opened", false);
         if (!backgroundAllowed()) {
@@ -550,6 +561,10 @@ public final class MainActivity extends Activity {
         }
         boolean setup = connecting || associating || picking;
         if (edgePage && !setup && screen == Screens.Screen.HOME) {
+            if (heartPage) {
+                drawHeart();
+                return;
+            }
             drawEdge();
             return;
         }
@@ -1046,11 +1061,11 @@ public final class MainActivity extends Activity {
     private void drawEdge() {
         SharedPreferences p = Store.prefs(this);
         String line = connection(), asked = Screens.ago(p.getLong("asked", 0), System.currentTimeMillis());
-        final boolean on = EdgeService.heartWanted(this);
+        boolean on = EdgeService.heartWanted(this);
         HeartLink heart = EdgeService.heart();
-        String beat = Screens.heart(on, HeartStrap.known(this), heart != null && heart.listening(), heart != null && heart.found(),
-                heart != null ? heart.bpm() : 0);
-        if (!fresh("edge|" + line + asked + on + beat)) {
+        boolean listening = heart != null && heart.listening();
+        String beat = Screens.heartShort(on, listening, heart != null ? heart.bpm() : 0);
+        if (!fresh("edge|" + line + asked + beat)) {
             return;
         }
         LinearLayout box = column();
@@ -1058,20 +1073,26 @@ public final class MainActivity extends Activity {
         box.addView(label(p.getString("name", Screens.EDGE), headline, 42, Color.WHITE), at(SIDE, 0));
         box.addView(label(line, text, 17, GREY), at(SIDE, 4));
         box.addView(label(asked, text, 17, GREY), at(SIDE, 4));
-        link(box, Screens.HEART + (on ? ": on" : ": off"), 34, new View.OnClickListener() {
+        LinearLayout entry = row();
+        entry.setGravity(Gravity.CENTER_VERTICAL);
+        entry.setMinimumHeight(dp(72));
+        entry.addView(label(Screens.HEART, text, 19, Color.WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+        if (beat.endsWith("bpm")) {
+            LinearLayout.LayoutParams d = new LinearLayout.LayoutParams(dp(10), dp(10));
+            d.rightMargin = dp(8);
+            entry.addView(dot(GREEN), d);
+        }
+        entry.addView(label(beat + " \u203a", text, 19, on ? Color.WHITE : GREY));
+        entry.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (!on && !has(HeartLink.ADVERTISE)) {      // same group as Nearby devices: Android says yes by itself
-                    requestPermissions(new String[] {HeartLink.ADVERTISE}, HEART);
-                    return;
-                }
-                EdgeService.setHeart(MainActivity.this, !on);
+                heartPage = true;
+                heartTried = false;
                 refresh();
             }
         });
-        TextView under = label(beat, text, 16, GREY);
-        under.setPadding(0, 0, 0, dp(18));
-        box.addView(under, at(SIDE, 0));
+        box.addView(rule(), ruled(34));
+        box.addView(entry, at(SIDE, 0));
         link(box, Screens.DIARY, 0, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1089,12 +1110,139 @@ public final class MainActivity extends Activity {
         show(box, null);
     }
 
-    private void link(LinearLayout box, String s, int top, View.OnClickListener click) {
-        View line = new View(this);
-        line.setBackgroundColor(LINE);
+    // ---- heart rate from the watch: what it is, no watch, the step on the Edge, the number
+
+    private void drawHeart() {
+        final boolean on = EdgeService.heartWanted(this);
+        boolean watch = WatchHeart.find() != null;
+        HeartLink heart = EdgeService.heart();
+        boolean listening = heart != null && heart.listening();
+        int bpm = listening ? heart.bpm() : 0;
+        Screens.Heart which = Screens.heart(on, heartTried, watch, HeartStrap.known(this));
+        if (!fresh("heart|" + which + on + listening + bpm)) {
+            return;
+        }
+        LinearLayout box = column();
+        box.addView(back(Store.prefs(this).getString("name", Screens.EDGE)), at(SIDE, 0));
+        View bottom = null;
+        switch (which) {
+            case EXPLAIN:
+                box.addView(big(Screens.HEART_TITLE), at(SIDE, 48));
+                box.addView(label(Screens.HEART_LINE, text, 17, GREY), at(SIDE, 18));
+                box.addView(label(Screens.HEART_STAYS, text, 17, GREY), at(SIDE, 14));
+                bottom = button(Screens.HEART_ON, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        heartOn();
+                    }
+                });
+                break;
+            case NO_WATCH:
+                box.addView(big(Screens.NO_WATCH), at(SIDE, 48));
+                box.addView(label(Screens.NO_EDGE_LINE, text, 17, GREY), at(SIDE, 18));
+                if (on) {
+                    link(box, Screens.HEART_OFF, 34, heartOff());
+                }
+                bottom = button(Screens.OPEN_GARMIN, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        openGarmin();
+                    }
+                });
+                break;
+            case STEPS:
+                box.addView(big(Screens.STEPS_TITLE), at(SIDE, 48));
+                BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
+                String[] steps = Screens.steps(a != null ? a.getName() : null);
+                for (int i = 0; i < steps.length; i++) {
+                    LinearLayout step = row();
+                    step.setGravity(Gravity.CENTER_VERTICAL);
+                    step.setMinimumHeight(dp(64));
+                    step.addView(label(String.valueOf(i + 1), headline, 34, ORANGE), new LinearLayout.LayoutParams(dp(38), -2));
+                    step.addView(label(steps[i], text, 20, Color.WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+                    box.addView(rule(), ruled(i == 0 ? 30 : 0));
+                    box.addView(step, at(SIDE, 0));
+                }
+                box.addView(rule(), ruled(0));
+                box.addView(label(Screens.STEPS_HELP, text, 17, GREY), at(SIDE, 18));
+                box.addView(lamp(ORANGE, Screens.WAIT_EDGE), at(SIDE, 34));
+                link(box, Screens.HEART_OFF, 34, heartOff());
+                break;
+            default:
+                LinearLayout number = row();
+                number.setBaselineAligned(true);
+                number.addView(label(bpm > 0 ? String.valueOf(bpm) : "--", headline, 130, bpm > 0 ? Color.WHITE : GREY));
+                TextView unit = label("bpm", text, 24, GREY);
+                unit.setPadding(dp(10), 0, 0, 0);
+                number.addView(unit);
+                box.addView(number, at(SIDE, 24));
+                box.addView(lamp(bpm > 0 ? GREEN : ORANGE, Screens.heartNow(listening, bpm)), at(SIDE, 6));
+                box.addView(label(listening ? Screens.HEART_NEXT : Screens.ADD_AGAIN, text, 17, GREY), at(SIDE, 10));
+                link(box, Screens.HEART_OFF, 34, heartOff());
+                break;
+        }
+        show(box, bottom);
+    }
+
+    private void heartOn() {
+        heartTried = true;
+        if (WatchHeart.find() != null) {
+            if (!has(HeartLink.ADVERTISE)) {      // same group as Nearby devices: Android is expected to say yes by itself
+                requestPermissions(new String[] {HeartLink.ADVERTISE}, HEART);
+                return;
+            }
+            EdgeService.setHeart(this, true);
+        }
+        refresh();
+    }
+
+    private View.OnClickListener heartOff() {
+        return new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                EdgeService.setHeart(MainActivity.this, false);
+                heartPage = false;
+                refresh();
+            }
+        };
+    }
+
+    /** A headline with chosen line breaks: every line stays in one piece, also with large font settings. */
+    private TextView big(String title) {
+        TextView t = label(title, headline, 58, Color.WHITE);
+        float room = getResources().getDisplayMetrics().widthPixels - 2 * dp(SIDE) - dp(2), need = 1;
+        for (String part : title.split("\n")) {
+            need = Math.max(need, t.getPaint().measureText(part));
+        }
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * Math.min(1, room / need));
+        t.setLineSpacing(0, 0.9f);
+        return t;
+    }
+
+    private View lamp(int color, String s) {
+        LinearLayout l = row();
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        l.addView(dot(color), new LinearLayout.LayoutParams(dp(10), dp(10)));
+        TextView t = label(s, text, 17, Color.WHITE);
+        t.setPadding(dp(10), 0, 0, 0);
+        l.addView(t);
+        return l;
+    }
+
+    private View rule() {
+        View v = new View(this);
+        v.setBackgroundColor(LINE);
+        return v;
+    }
+
+    private LinearLayout.LayoutParams ruled(int top) {
         LinearLayout.LayoutParams p = at(SIDE, top);
         p.height = dp(1);
-        box.addView(line, p);
+        return p;
+    }
+
+    private void link(LinearLayout box, String s, int top, View.OnClickListener click) {
+        box.addView(rule(), ruled(top));
         TextView t = label(s, text, 19, Color.WHITE);
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setMinHeight(dp(60));

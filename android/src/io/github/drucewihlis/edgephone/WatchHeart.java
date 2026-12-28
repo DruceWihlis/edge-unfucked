@@ -27,6 +27,8 @@ final class WatchHeart extends BluetoothGattCallback {
 
     private static final String BASE = "-667b-11e3-949a-0800200c9a66";
     private static final UUID SERVICE = UUID.fromString("6a4e2800" + BASE), NOTIFY = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
+    private static final String[] WATCHES = {"epix", "fenix", "f\u0113nix", "forerunner", "venu", "v\u00edvoactive", "vivoactive", "instinct",
+            "enduro", "marq", "tactix", "quatix", "descent"};     // tried with an Epix Gen 2 only
     private static final long REPLY_MS = 5000, AGAIN_MS = 30000, SILENT_MS = 60000;
 
     private final Context context;
@@ -68,8 +70,10 @@ final class WatchHeart extends BluetoothGattCallback {
         if (a != null && a.getBondedDevices() != null) {
             for (BluetoothDevice d : a.getBondedDevices()) {
                 String n = d.getName() != null ? d.getName().toLowerCase(java.util.Locale.ROOT) : "";
-                if (n.startsWith("epix") || n.startsWith("fenix") || n.startsWith("f\u0113nix") || n.startsWith("forerunner")) {
-                    return d;
+                for (String w : WATCHES) {
+                    if (n.startsWith(w)) {
+                        return d;
+                    }
                 }
             }
         }

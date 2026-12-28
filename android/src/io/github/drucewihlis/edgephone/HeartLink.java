@@ -77,10 +77,6 @@ final class HeartLink implements HeartStrap.Listener, WatchHeart.Listener {
         return watch != null;
     }
 
-    boolean found() {
-        return found;
-    }
-
     /** What goes to the Edge now, 0 = nothing. */
     int bpm() {
         return readAt > 0 && SystemClock.elapsedRealtime() - readAt <= FRESH_MS ? bpm : 0;

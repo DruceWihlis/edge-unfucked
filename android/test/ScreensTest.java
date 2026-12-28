@@ -53,11 +53,17 @@ public final class ScreensTest {
         check(Screens.connection("Edge 1050", false, now - Screens.LATELY_MS, now).equals("Waiting for Edge 1050\u2026"), "asked long ago");
         check(Screens.connection("Edge 1050", false, 0, now).equals("Waiting for Edge 1050\u2026"), "never asked");
 
-        check(Screens.heart(false, true, true, true, 72).startsWith("Off"), "heart rate off");
-        check(Screens.heart(true, false, false, false, 0).startsWith("Once, on your Edge"), "heart rate: add the sensor");
-        check(Screens.heart(true, true, false, true, 0).startsWith("Waiting for your Edge"), "heart rate: Edge not here");
-        check(Screens.heart(true, true, true, false, 0).startsWith("I can't see your watch"), "heart rate: no watch");
-        check(Screens.heart(true, true, true, true, 0).startsWith("Waiting for your watch"), "heart rate: no reading");
-        check(Screens.heart(true, true, true, true, 72).equals("72 bpm, on your Edge"), "heart rate works");
+        check(Screens.heart(false, false, true, true) == Screens.Heart.EXPLAIN, "heart rate off: what it is");
+        check(Screens.heart(false, true, false, false) == Screens.Heart.NO_WATCH, "heart rate: turned on without a watch");
+        check(Screens.heart(false, true, true, false) == Screens.Heart.EXPLAIN, "heart rate: the watch is paired now, turn it on");
+        check(Screens.heart(true, false, false, true) == Screens.Heart.NO_WATCH, "heart rate: the watch is not paired any more");
+        check(Screens.heart(true, false, true, false) == Screens.Heart.STEPS, "heart rate: add the sensor");
+        check(Screens.heart(true, false, true, true) == Screens.Heart.RUNNING, "heart rate: set up");
+        check(Screens.steps("Pixel 9 XL")[2].equals("Pick Pixel 9 XL") && Screens.steps(null)[2].equals("Pick this phone"), "the name of the phone");
+        check(Screens.heartNow(false, 0).equals(Screens.WAIT_EDGE), "heart rate: Edge not here");
+        check(Screens.heartNow(true, 0).equals(Screens.WAIT_WATCH), "heart rate: no reading");
+        check(Screens.heartNow(true, 72).equals(Screens.HEART_GOES), "heart rate works");
+        check(Screens.heartShort(false, false, 0).equals("Off") && Screens.heartShort(true, false, 72).equals("On")
+                && Screens.heartShort(true, true, 72).equals("72 bpm"), "heart rate in the row");
     }
 }
