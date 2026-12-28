@@ -21,6 +21,20 @@ Edge, Route field -> Garmin Connect -> http://127.0.0.1:27615/v1/routes -> the a
 - Only a few routes fit complete into one reply. The rider ticks which ones; the others stay on the phone (**Put it on my Unf\*cked screen**).
 - The GPX is not kept. While the surface is missing, the thinned out track is kept to try again.
 
+## Heart rate from the watch
+```
+watch, normal watch face -> WatchHeart -> HeartLink -> HeartStrap (standard heart rate service 0x180D) -> the Edge, as from a strap -> the ride
+```
+- `HeartStrap`: the phone as a sensor. It is on as long as the switch is on, also without the Edge: the Edge looks for sensors only for a while after it is
+  switched on. So `EdgeService` does not stop then, and `StartReceiver` starts it after a restart of the phone or an update.
+- A paired Edge subscribes once and expects the sensor to remember it (`listens <address>` in the preferences).
+- `WatchHeart` + `MultiLink`: Garmin's own protocol, from public notes, next to Garmin Connect. Asked only while an Edge listens. **Not an official
+  interface: a watch update can end it.** Tried with an Epix Gen 2 only; `WatchHeart.find` has the names it looks for.
+- The watch sends a number about every 3 s, at rest with gaps of 13 s. The strap repeats the last one each second for 30 s, then nothing: no old numbers
+  in the ride. Watch gone = nothing at once.
+- Diary: one line at the end of a ride, "heart rate: N readings, longest gap N s".
+- How it was found out, and what is not proven: [research](research/watch-heart-rate.md).
+
 ## On the Edge (`app/pairing/PhoneApp.mc`, `RouteFetcher.mc`)
 - The reply of the app has `"app":1` once the rider has added a route to it. From then on the Edge asks only the app. If the app does not
   answer, the Edge keeps the routes it has; it never falls back to the list of the server, which would replace them.

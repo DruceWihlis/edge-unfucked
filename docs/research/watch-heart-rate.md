@@ -1,6 +1,6 @@
 # Research: heart rate from the watch without touching it
 
-Date: 2026-12-28. Status: desk research, **nothing tried on a real device**. (unverified) = one user's report, or our own conclusion.
+Date: 2026-12-28. Status: **works on real devices in a short test**, not yet on a ride (results below). (unverified) = one user's report, or our own conclusion.
 Devices: Epix Gen 2 (watch), Edge 1050, Pixel 9 XL with our Android app.
 
 Wanted:
@@ -101,17 +101,20 @@ It does **not** reach the goal:
 ride or deleting the first one.
 
 ### Probe before building anything
-Test app for both: [HR test](../../android/hrtest/README.md).
+**Results, 2026-12-28, Epix Gen 2, Pixel 9 XL, Edge 1050. It works, and is in the Unf\*cked app now** ([how](../phone-app.md#heart-rate-from-the-watch)).
 
-**Results, 2026-12-28, Pixel 9 XL and Edge 1050:**
-- B1 ✅ The Edge paired the phone as a heart rate sensor and showed 111, with the Edge and the Epix linked to the phone before.
-- B4 ✅ in small: Edge off for half a minute and on again, it listened again 7 s after the link was back, nothing touched. Not tried after a night.
-- To watch: when the sensor was added, the link of the Edge went away and came back within a second. Harmless or not is what B2a will tell.
-- Found: after a restart of the app the Edge does not subscribe again as long as the Bluetooth link stays up. It is paired and expects the
-  strap to remember it. `HeartStrap` does so now (not tried yet).
-- Open: B2, B2a, B2b, B3 and all of A (built, not tried).
+| Probe | Result |
+|---|---|
+| B1 the Edge takes the phone as a sensor | ✅ made-up 111 on the Edge |
+| A1 the Epix gives its heart rate, Garmin Connect running | ✅ on channel 2812; 2813 said "in use by 2812". 17-23 readings a minute at rest, 44-53 bpm, longest gap 13 s |
+| A + B: heart rate of the watch on the Edge | ✅ |
+| B4 comes back by itself | ❓ ✅ 7 s after the link was back with the app running; ❌ once, after the app had been restarted: the sensor had to be added again. The app now stays on and remembers the Edge, not tried |
+| B2 routes, battery, rain meanwhile | ❓ |
+| **B2a LiveTrack, B2b inReach** | ❓ **the condition. Before it goes to main** |
+| B3 in the recorded ride and uploaded | ❓ |
+| A2 watch face stays, A3 out of reach and back, A4 battery on a 2 h ride | ❓ |
 
-The finished feature goes into the Unf\*cked app, no second app.
+The test app that found this out was `android/hrtest`, deleted afterwards (last in commit `e80d028`).
 
 Throwaway Android code, one screen, one log. The two halves are independent. **B first**: it needs no secret protocol, a made-up number is
 enough, and if it fails the recorded ride is out of reach.
@@ -145,6 +148,6 @@ Neither removes the button, both remove "tap through the sensors on the Edge".
    or the ride is there twice. Leaving it for a widget may [stop the broadcast](https://forums.garmin.com/developer/connect-iq/f/discussion/351008/watch-app-that-sends-heart-rate-sensor-data-to-edge-device) (disputed).
 
 ## Recommendation
-1. Probe B, then A. Both ✅ -> build it into the Android app: no new screen, one switch at most.
-2. ❌ -> strap or arm band now, or a watch from the Garmin Link list when the Epix is replaced anyway.
+1. ✅ Built into the Android app, one switch. Next: a ride with LiveTrack and the inReach.
+2. LiveTrack or the inReach suffers -> strap or arm band now, or a watch from the Garmin Link list when the Epix is replaced anyway.
 3. The early hint in Heart is worth it in both cases, also for other riders.

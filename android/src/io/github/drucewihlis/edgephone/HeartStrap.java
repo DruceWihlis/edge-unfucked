@@ -28,12 +28,12 @@ import java.util.UUID;
 
 /**
  * Makes the phone a standard Bluetooth heart rate strap, so an Edge can pair it as a sensor and record it. Needs BLUETOOTH_CONNECT and
- * BLUETOOTH_ADVERTISE. Use it from the main thread; the listener is called there too. Only the test app (android/hrtest) uses it so far:
- * docs/research/watch-heart-rate.md.
+ * BLUETOOTH_ADVERTISE. Use it from the main thread; the listener is called there too.
  */
 final class HeartStrap extends BluetoothGattServerCallback {
     interface Listener {
-        void strap(String what);     // one line for the diary; ask listeners() for the state
+        void strap(String what);     // one line for the diary
+        void changed();              // listeners() may be different now
     }
 
     private static final UUID HEART_RATE = uuid(0x180D), MEASUREMENT = uuid(0x2A37), LOCATION = uuid(0x2A38), NOTIFY = uuid(0x2902),
@@ -156,7 +156,7 @@ final class HeartStrap extends BluetoothGattServerCallback {
     /** The name of the phone helps to find it in the list of the Edge, but a long one does not fit. */
     private void advertise(boolean withName) {
         named = withName;
-        AdvertiseSettings how = new AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
+        AdvertiseSettings how = new AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
                 .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH).setConnectable(true).setTimeout(0).build();
         AdvertiseData what = new AdvertiseData.Builder().addServiceUuid(new ParcelUuid(HEART_RATE)).build();
         AdvertiseData more = new AdvertiseData.Builder().setIncludeDeviceName(withName).build();
@@ -166,7 +166,7 @@ final class HeartStrap extends BluetoothGattServerCallback {
     private final AdvertiseCallback advertising = new AdvertiseCallback() {
         @Override
         public void onStartSuccess(AdvertiseSettings s) {
-            say("visible as a heart rate sensor" + (named ? "" : ", without a name"));
+            say("heart rate sensor is on" + (named ? "" : ", without a name"));
         }
 
         @Override
@@ -196,13 +196,13 @@ final class HeartStrap extends BluetoothGattServerCallback {
                 }
                 // also comes for devices linked to the phone for something else: only a subscription means "it listens"
                 boolean here = state == BluetoothProfile.STATE_CONNECTED;
-                listener.strap((here ? "link: " : "link gone: ") + name(d));
                 if (!here) {
                     subscribed.remove(d.getAddress());
+                    listener.changed();
                 } else if (d.getBondState() == BluetoothDevice.BOND_BONDED && Store.prefs(context).getBoolean(key(d), false)) {
                     // a paired device subscribes once and expects us to remember it, also after a restart of the app
                     subscribed.put(d.getAddress(), d);
-                    listener.strap(name(d) + " LISTENS, as before");
+                    listener.strap("heart rate goes to " + name(d) + ", as before");
                 }
             }
         });
@@ -215,7 +215,6 @@ final class HeartStrap extends BluetoothGattServerCallback {
                 : u.equals(LEVEL) ? new byte[] {100}
                 : u.equals(MAKER) ? "Unf*cked".getBytes() : u.equals(MODEL) ? "Heart".getBytes() : null;
         answer(d, id, offset, v);
-        say(name(d) + " read " + shortId(u));
     }
 
     @Override
@@ -248,7 +247,7 @@ final class HeartStrap extends BluetoothGattServerCallback {
                     subscribed.remove(d.getAddress());
                 }
                 Store.prefs(context).edit().putBoolean(key(d), on).apply();
-                listener.strap(name(d) + (on ? " LISTENS" : " stopped listening"));
+                listener.strap((on ? "heart rate goes to " : "no more heart rate for ") + name(d));
             }
         });
     }
@@ -274,12 +273,18 @@ final class HeartStrap extends BluetoothGattServerCallback {
         });
     }
 
-    private static String key(BluetoothDevice d) {
-        return "listens " + d.getAddress();
+    /** Has an Edge ever taken this phone as its sensor? */
+    static boolean known(Context c) {
+        for (Map.Entry<String, ?> e : Store.prefs(c).getAll().entrySet()) {
+            if (e.getKey().startsWith("listens ") && Boolean.TRUE.equals(e.getValue())) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    private static String shortId(UUID u) {
-        return u.toString().substring(4, 8);
+    private static String key(BluetoothDevice d) {
+        return "listens " + d.getAddress();
     }
 
     private static String name(BluetoothDevice d) {

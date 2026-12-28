@@ -49,7 +49,7 @@ import java.util.Set;
 public final class MainActivity extends Activity {
     private static final String BT = "android.permission.BLUETOOTH_CONNECT";
     private static final String GARMIN = "com.garmin.android.apps.connectmobile";
-    private static final int PERMISSIONS = 1, PAIR = 2, ENABLE_BT = 3, FILE = 4;
+    private static final int PERMISSIONS = 1, PAIR = 2, ENABLE_BT = 3, FILE = 4, HEART = 5;
     private static final int MAX_GPX = 5 * 1024 * 1024;
     private static final long UNDO_MS = 6000;
     private static final int ORANGE = 0xffff8f1f, INK = 0xff07090c, GREY = 0xff9a9a9a, ROW = 0xff1c1e22,
@@ -354,6 +354,13 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request == HEART) {
+            if (has(HeartLink.ADVERTISE)) {
+                EdgeService.setHeart(this, true);
+            }
+            refresh();
+            return;
+        }
         boolean tapped = allowTapped;
         allowTapped = false;
         if (request != PERMISSIONS || permissions.length == 0) {     // empty: interrupted, not answered
@@ -1039,7 +1046,11 @@ public final class MainActivity extends Activity {
     private void drawEdge() {
         SharedPreferences p = Store.prefs(this);
         String line = connection(), asked = Screens.ago(p.getLong("asked", 0), System.currentTimeMillis());
-        if (!fresh("edge|" + line + asked)) {
+        final boolean on = EdgeService.heartWanted(this);
+        HeartLink heart = EdgeService.heart();
+        String beat = Screens.heart(on, HeartStrap.known(this), heart != null && heart.listening(), heart != null && heart.found(),
+                heart != null ? heart.bpm() : 0);
+        if (!fresh("edge|" + line + asked + on + beat)) {
             return;
         }
         LinearLayout box = column();
@@ -1047,7 +1058,21 @@ public final class MainActivity extends Activity {
         box.addView(label(p.getString("name", Screens.EDGE), headline, 42, Color.WHITE), at(SIDE, 0));
         box.addView(label(line, text, 17, GREY), at(SIDE, 4));
         box.addView(label(asked, text, 17, GREY), at(SIDE, 4));
-        link(box, Screens.DIARY, 34, new View.OnClickListener() {
+        link(box, Screens.HEART + (on ? ": on" : ": off"), 34, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (!on && !has(HeartLink.ADVERTISE)) {      // same group as Nearby devices: Android says yes by itself
+                    requestPermissions(new String[] {HeartLink.ADVERTISE}, HEART);
+                    return;
+                }
+                EdgeService.setHeart(MainActivity.this, !on);
+                refresh();
+            }
+        });
+        TextView under = label(beat, text, 16, GREY);
+        under.setPadding(0, 0, 0, dp(18));
+        box.addView(under, at(SIDE, 0));
+        link(box, Screens.DIARY, 0, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 diary = true;

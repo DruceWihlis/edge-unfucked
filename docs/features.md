@@ -316,12 +316,15 @@ Times to rain are rough on purpose, the forecast is not better than that: "<5 mi
 
 <img src="images/phone-app.png" height="400" alt="Three screens of the app: the first start with one button, the list of routes, a problem with the button that fixes it">
 
-**Unf\*cked** for Android does three things for the Edge:
+**Unf\*cked** for Android does this for the Edge:
 
 - **Battery**: how full the phone is, for [Daylight](#phone-battery).
 - **Signal**: 5G, 4G or nothing, in the bottom row of all three screens.
 - **Routes without a QR code**: share a GPX to the app (Komoot, Strava, a file) and the Route field picks it up, also in the middle of
   a ride. No account, no server. The road surface needs the internet once per route.
+- **Heart rate from your Garmin watch** (a test, tried with an Epix Gen 2): no broadcast to start on the watch, it keeps its watch face. The Edge
+  takes the phone as a heart rate sensor, so it is in your ride. Tap the line on top, **Heart rate from my watch**, then once on the Edge:
+  Sensors > Add Sensor > Heart Rate, pick your phone. While it is on the app always runs in the background.
 
 The Edge takes only a few routes at a time (a long one alone can fill it). The list says which are on your Edge. When there are more
 than fit complete, climbs and surface included, the app asks you to tick the ones to send, or delete some, before anything else.

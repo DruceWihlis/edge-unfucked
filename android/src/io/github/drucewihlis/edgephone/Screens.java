@@ -147,6 +147,19 @@ final class Screens {
 
     static final String SHARING = "Sharing data while you ride";     // the silent notification: why the app is there
 
+    static final String READY = "Ready when you ride";                // the same with the heart rate on: the app is always there
+    static final String HEART = "Heart rate from my watch";
+
+    /** The line under the switch. known = an Edge has taken the phone as its sensor once. */
+    static String heart(boolean on, boolean known, boolean listening, boolean watch, int bpm) {
+        return !on ? "Off. No button on the watch, and your ride has it."
+                : bpm > 0 && listening ? bpm + " bpm, on your Edge"
+                : listening && !watch ? "I can't see your watch. Pair it in Garmin Connect first."
+                : listening ? "Waiting for your watch\u2026"
+                : known ? "Waiting for your Edge\u2026"
+                : "Once, on your Edge: Sensors > Add Sensor > Heart Rate, pick this phone.";
+    }
+
     /** The small line of the everyday screen. askedAt = 0: never. */
     static String connection(String name, boolean connected, long askedAt, long now) {
         boolean here = connected || askedAt > 0 && now - askedAt < LATELY_MS;

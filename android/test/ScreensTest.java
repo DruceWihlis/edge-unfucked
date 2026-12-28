@@ -52,5 +52,12 @@ public final class ScreensTest {
         check(Screens.connection("Edge 1050", false, now - 60000, now).equals("Edge 1050 is connected"), "asked lately");
         check(Screens.connection("Edge 1050", false, now - Screens.LATELY_MS, now).equals("Waiting for Edge 1050\u2026"), "asked long ago");
         check(Screens.connection("Edge 1050", false, 0, now).equals("Waiting for Edge 1050\u2026"), "never asked");
+
+        check(Screens.heart(false, true, true, true, 72).startsWith("Off"), "heart rate off");
+        check(Screens.heart(true, false, false, false, 0).startsWith("Once, on your Edge"), "heart rate: add the sensor");
+        check(Screens.heart(true, true, false, true, 0).startsWith("Waiting for your Edge"), "heart rate: Edge not here");
+        check(Screens.heart(true, true, true, false, 0).startsWith("I can't see your watch"), "heart rate: no watch");
+        check(Screens.heart(true, true, true, true, 0).startsWith("Waiting for your watch"), "heart rate: no reading");
+        check(Screens.heart(true, true, true, true, 72).equals("72 bpm, on your Edge"), "heart rate works");
     }
 }

@@ -10,3 +10,5 @@ on the phone, for everyone else a [small server](../server/README.md) does.
 - **Rain:** the Edge sends its approximate position (about 1 km) through your phone to Open-Meteo.
   Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 - **Phone signal and battery** never leave your phone and your Edge.
+- **Heart rate from the watch** (off until you switch it on) goes from the watch through your phone to your Edge, over Bluetooth. The app does not
+  store it; your Edge records it in the ride as from any heart rate sensor. While it is on, the phone is visible nearby as a heart rate sensor.
