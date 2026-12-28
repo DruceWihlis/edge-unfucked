@@ -14,9 +14,13 @@ Build: `tools/build_hrtest.sh` (`bin/HRtest.apk`).
 | 2 | Edge: Sensors > Add Sensor > Heart Rate, choose the phone | green, "111 goes to Edge" |
 | 2b | Not in the list: switch the phone link off on the Edge, add the sensor, switch it on again | the same |
 | 3 | Edge: routes, phone battery and rain on our screens | all still there |
-| 4 | Ride for 5 min (standing still is fine), save | 111 in Garmin Connect and Strava; delete the ride there |
+| 3b | Real 30 min outside with LiveTrack on and the inReach linked as always; somebody watches the LiveTrack page | the point keeps moving; the inReach stays linked, a test message arrives |
+| 4 | Save the ride | 111 in Garmin Connect and Strava; delete the ride there |
 | 5 | Edge off, 5 min, on again; touch nothing | 111 comes back by itself |
 | 6 | **Stop**, remove the sensor from the Edge | |
+
+**LiveTrack or the inReach got worse: stop, the test has failed**, even if the heart rate is perfect. Do the test on a ride where nobody
+depends on LiveTrack.
 
 It stops by itself after 3 hours. Not good somewhere: **Share the log**.
 

@@ -7,6 +7,8 @@ Wanted:
 1. Edge and watch are on -> the heart rate is on the Edge. No button, ever.
 2. The watch keeps its normal watch face.
 3. The heart rate is in the recorded ride and uploaded with it, as from a strap. Nothing to do after the ride.
+4. **LiveTrack and the inReach work exactly as before.** This is a condition, not a wish: people at home rely on it. LiveTrack goes Edge ->
+   Garmin Connect on the phone -> internet, the same link our strap could disturb. Any harm to it ends this way, whatever the heart rate does.
 
 ## Answer
 - Garmin has built exactly this, it is called **Garmin Link**. The Edge 1050 has it in beta. **The Epix Gen 2 is not on Garmin's list of watches.**
@@ -109,6 +111,8 @@ enough, and if it fails the recorded ride is out of reach.
 |---|---|---|
 | B1 | Garmin Connect is running, the Edge is linked: does the Edge find the phone as a heart rate sensor and connect? | a made-up 111 bpm on the Edge |
 | B2 | Do battery, routes and rain still work meanwhile? | all three |
+| B2a | LiveTrack for at least 30 min, watched from another device | the point keeps moving, no longer gaps than without the strap |
+| B2b | inReach linked as always (phone, Edge) | stays linked, a test message goes out and one comes in |
 | B3 | Short test ride: is it in the ride, uploaded by itself? | heart rate chart in Garmin Connect and Strava; delete the ride after |
 | B4 | Next day, Edge on, phone in the pocket | connects by itself, nothing touched |
 | A1 | Garmin Connect is running: does the Epix offer the Multi-Link service to our app and accept a request for heart rate? | a number at least every 5 s for 10 min |
