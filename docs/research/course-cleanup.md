@@ -1,6 +1,6 @@
 # Research: too many courses on the watch and the Edge
 
-Date: 2026-12-31. Status: **research only, nothing built, nothing tried on a device.** (unverified) = one user's report, or our own conclusion.
+Date: 2026-12-31. Status: **research only, one test app built, nothing tried on a device yet.** (unverified) = one user's report, or our own conclusion.
 Devices: Epix Gen 2 (33 courses on it), Edge 1050, Pixel 9 XL with our Android app, Garmin Connect, routes from Komoot.
 
 Wanted, in the Unf\*cked Android app, for the watch and for the Edge:
@@ -13,23 +13,28 @@ Wanted, in the Unf\*cked Android app, for the watch and for the Edge:
 
 LiveTrack and the inReach must work exactly as before, as with the [heart rate from the watch](https://github.com/DruceWihlis/edge-unfucked/blob/research/watch-heart-rate/docs/research/watch-heart-rate.md).
 
-## Answer
-- **The flood can be stopped today, without code:** switch off Courses in Komoot's Garmin connection. Without this every other step is mopping with the tap open.
-- **The Edge can already delete all and sort by name**, in its own menu. The watch cannot.
-- **Deleting from our app: yes with a cable** between phone and device, through a public Android API. All of 1, 2, 3 is possible that way.
-- **Deleting over Bluetooth: maybe.** The command is known from reverse engineering, but Garmin Connect probably holds the only door. One read-only probe tells.
-- **"At most 5, by itself" is only real over Bluetooth**, or for courses that an app of ours has put there. With a cable it happens when the cable is in.
+**Decided 2026-12-31:** no cable, everything from the phone. Komoot's automatic sync may go: routes come as GPX to the phone, and our app hands each one to the
+watch, to the Edge or to both.
 
-| Way | Count and list | Delete one / all | At most 5 by itself | Works for | Risk |
-|---|---|---|---|---|---|
-| Komoot: Courses off | ❌ | ❌ | ✅ nothing new arrives | both | none |
-| The Edge's own menu | ✅ on the Edge | ✅ | ❌ | Edge | none |
-| **Cable phone - device, in our app** | ✅ | ✅ | when plugged in | both (unverified) | low |
-| **Bluetooth, Garmin's own protocol** | ✅ if it works | ✅ if it works | ✅ if it works | ❓ probe | high |
-| Connect IQ: read what is there | ✅ names, count | ❌ not allowed | ❌ | both | low |
-| Connect IQ: our app brings the courses | only its own | ✅ only its own | ✅ only its own (unverified) | both | medium |
-| Garmin Explore app | ✅ | ✅ | ❌ | watch; Edge ❓ | ⚠️ inReach |
-| Garmin Connect account, unofficial login | only the online library | ❌ the copy on the device stays | ❌ | - | needs the Garmin password |
+## Answer
+```
+Komoot, a file --GPX--> Unf*cked on the phone: the one list --"Watch"--> Epix     at most 5
+                                                            --"Edge"---> Edge     at most 5
+```
+- **The direction is right and solves half of it alone:** with Komoot off nothing arrives unasked, and the phone knows what should be where. Undo is easy too: the route is still on the phone.
+- **The open question is the last step, phone -> device.** Two ways can both put a course there *and* take it away:
+
+| | A: Bluetooth, Garmin's own protocol | B: a small Connect IQ app of ours on each device |
+|---|---|---|
+| Delete the 33 old ones | ✅ if it works | ❌ only what it has brought itself |
+| Swipe on the phone -> gone from the device | ✅ in seconds, device in the pocket | when our app on the device is opened: Garmin asks "open?" on the device first |
+| At most 5 by itself | ✅ | ✅ each time it is opened |
+| Allowed by Garmin | ❌ reverse engineered, an update can end it | ✅ |
+| Next to Garmin Connect, LiveTrack, inReach | ❓ **decides everything** | ✅ goes through Garmin Connect |
+| Work | protocol, FIT writer | two device apps, FIT writer |
+
+- **First A, and first its one question** (probe G1, [Course test](../../android/coursetest/README.md)). Closed -> B.
+- Only *putting* a course on one chosen device works today: share the GPX to Garmin Connect, *Send to device*. It cannot delete.
 
 ## Why they pile up
 - Komoot [sends the last 10 planned routes of the past two months](https://support.komoot.com/hc/en-us/articles/6305042991514) to Garmin and never removes old ones.
@@ -51,28 +56,17 @@ LiveTrack and the inReach must work exactly as before, as with the [heart rate f
 ## 2. What the devices can do themselves
 - Edge: Navigation > Courses > menu: *Delete* takes [all or several](https://www8.garmin.com/manuals/webhelp/GUID-5BA20A50-BFFF-4418-AE4E-CA719C39EB05/EN-US/GUID-5FB6AF7B-6157-4AFC-B82B-C3AEED568646.html),
   *Sort* has name, distance, date. From Garmin's Edge manuals; the wording on the Edge 1050 is to be checked.
-- Watch: [one at a time](https://forums.garmin.com/outdoor-recreation/outdoor-recreation/f/fenix-7-series/335066/deleting-courses-on-the-watch) (fenix 7, same software as the Epix), or the files in `GARMIN/Courses` over USB.
+- Watch: [one at a time](https://forums.garmin.com/outdoor-recreation/outdoor-recreation/f/fenix-7-series/335066/deleting-courses-on-the-watch) (fenix 7, same software as the Epix).
 
-## 3. Cable: phone instead of a computer (recommended first)
-```
-Epix / Edge --USB--> phone: Unf*cked, android.mtp.MtpDevice --> GARMIN/Courses/*.fit
-```
-- Both devices speak MTP. Android has a public class for it: [`MtpDevice`](https://developer.android.com/reference/android/mtp/MtpDevice) lists, reads and
-  [deletes](https://developer.android.com/reference/android/mtp/MtpDevice?hl=sr) files. No root, no Garmin account, nothing reverse engineered. Android asks once per connection.
-- Somebody does it already: a small app [writes maps to a fenix](https://github.com/gabreslerwork-jpg/Garmin-shit) from an Android phone this way. One forum answer says a
-  [fenix 7 does not work with a phone](https://forums.garmin.com/outdoor-recreation/outdoor-recreation/f/fenix-7-series/329525/fenix-7-usb-otg-compatibility), without having tried. So test it.
-- Bluetooth is not touched: nothing changes for Garmin Connect, LiveTrack, inReach.
-- Needs: the watch's data cable plus a USB-C adapter (or a USB-C to Garmin data cable); for the Edge a USB-C data cable.
-- Names: the file name may be a number; the real name is inside the FIT file, so each file is read once.
-- **Undo:** the row goes at once, the file is deleted when the Undo bar goes (6 s, as for our own routes). Cable out before that = nothing deleted.
-  A copy of each file is kept on the phone for some days, so also "all" can be brought back.
-- **At most 5:** cable in -> "33 on your watch. Keep the newest 5?" The rider can pin some.
-- Only `*.fit` directly in `GARMIN/Courses` may ever be deleted. That check is the first thing to write and to test.
+## 3. The phone as the one list
+Needed for A and for B alike, so it can be built whatever the probe says:
+- Each route gets two switches, **Watch** and **Edge**, next to what it has now. A sixth one on a device: the oldest there goes, unless it is pinned.
+- Swipe, red bin, Undo: the row goes at once, the device is told when the Undo bar goes (6 s, as today).
+- What is on the device counts, not what we have sent: "on your watch" only after the device has confirmed it.
+- **A FIT course writer:** devices take courses as FIT, we have GPX. Turn cues are not in a GPX; whether the devices make their own from the map is to be checked.
+- `RouteStore` throws the track away once the surface is known. A course needs it, so it has to stay.
 
-**Test without code:** plug the Epix into the phone, open Android's Files app, look for the watch, `GARMIN/Courses`. If the files are there and one can be deleted, this way works.
-The same with the Edge. It also gets rid of the 33 at once.
-
-## 4. Bluetooth: the comfortable one, one open question
+## 4. Way A: Bluetooth
 - The heart rate branch already speaks Garmin's [Multi-Link protocol](https://gadgetbridge.org/internals/specifics/garmin-protocol/) with the Epix, next to Garmin Connect.
   Files go through another service of it, GFDI (service 1).
 - What is known there: a directory of files, courses are [FIT type 6](https://github.com/roleohibachi/gadgetpage), messages to
@@ -80,20 +74,24 @@ The same with the Edge. It also gets rid of the 33 at once.
   Gadgetbridge itself writes that the effect of the flag is not confirmed.
 - **Biggest risk: Garmin Connect holds GFDI all the time.** A service taken by another app answers
   [`ALREADY_IN_USE`](https://gadgetbridge.org/internals/specifics/garmin-protocol/). For heart rate that was no problem because Connect did not have it open. For files it probably is (unverified).
+  Another project saw the two apps [push each other out](https://github.com/vuongvm812/noop/issues/35), because each closes all handles when it starts. We never send that, but Garmin Connect may.
 - Not acceptable: throwing Garmin Connect out ("close all handles"), or asking the rider to stop it. On the Edge that is LiveTrack.
 - The watch [decides what it lists](https://github.com/roleohibachi/gadgetpage): the list may be empty although courses are there.
 - Gadgetbridge and GadgetPage are AGPL: use the facts, do not copy the code. A watch update can end it.
 
 | # | Probe (Epix only, at home, **reads only**) | Go on if |
 |---|---|---|
-| G1 | Garmin Connect running: ask for GFDI on each channel | any answer but "in use" |
+| **G1** ([app built](../../android/coursetest/README.md), not run yet) | Garmin Connect running: ask for GFDI on each channel, give it back after 5 s | "open", and Garmin Connect still syncs |
 | G2 | ask for the directory | it has the courses, as many as the watch shows |
 | G3 | Garmin Connect afterwards: sync, notifications, heart rate still there | all as before |
 | G4 | delete **one** test course | it is gone from the watch, also after the next sync |
 
-G1 says "in use" -> this way is closed, no G2. The Edge only after all four, with LiveTrack and inReach checked as in the heart rate probes.
+| G5 | send one test course | it is in the list and can be navigated |
 
-## 5. Connect IQ
+G1 says "in use" -> this way is closed, no G2. G1 may be asked of the Edge too, at home. G2 to G5 on the Edge only after the watch has passed, with LiveTrack and inReach
+checked as in the heart rate probes.
+
+## 5. Way B: Connect IQ
 - An app sees all courses: [`PersistedContent.getCourses()`](https://developer.garmin.com/connect-iq/api-docs/Toybox/PersistedContent.html), also a data field. So our Route field could tell the
   phone app "12 courses on your Edge", with their names. It needs one more permission and memory that Route hardly has.
 - It may delete only what it has brought itself: ["working by design"](https://forums.garmin.com/developer/connect-iq/i/bug-reports/toybox-persistedcontent-workout-remove-api-fails-on-device-but-works-in-simulator) says Garmin.
@@ -101,20 +99,24 @@ G1 says "in use" -> this way is closed, no G2. The Edge only after all four, wit
   ([FIT download](https://developer.garmin.com/connect-iq/api-docs/Toybox/Communications.html), it shows up
   [among the normal courses](https://forums.garmin.com/developer/connect-iq/f/discussion/409907/fit-gets-automatically-saved-and-can-t-be-removed-before-launching-it-as-intent)), owns it and
   removes the sixth. With Komoot's sync off that is "at most 5" by legal means, and swipe to delete would work for them without a cable.
-- Price: a new app for watch and Edge, a FIT course writer in the Android app (turn cues are lost unless we make them), and the rider probably has to open it on the device to fetch
-  (background download of FIT is not documented). Worth it only if G1 fails and the cable is too much bother.
+- **It has to be opened on the device.** The phone can ask for that, but the device [shows a question first](https://forums.garmin.com/developer/connect-iq/f/discussion/5983/sending-custom-notification-or-starting-app-from-received-message),
+  so that a running activity is not interrupted. The phone would show "5 on your watch, 1 change waiting".
+  Whether the background of an app may fetch or remove courses without that is not documented: the first thing to try if we go this way.
+- FIT from 127.0.0.1, as we do it with the routes: [reported broken](https://forums.garmin.com/developer/connect-iq/f/discussion/301590/garmin-connect-mobile-android-bluetooth-proxy-comm-http_response_content_type_fit-makewebrequest-broken-on-127-0-01-localhost)
+  while the phone has neither Wi-Fi nor mobile data (2022, no fix recorded). At home that does not matter.
+- The 33 old ones have to go once by hand on the watch.
 
 ## 6. Not chosen
+- **A cable** between phone and device (Android's [`MtpDevice`](https://developer.android.com/reference/android/mtp/MtpDevice) could list and delete the files): not comfortable enough. Decided 2026-12-31.
 - **Garmin Explore app.** It is Garmin's own and can [delete several courses](https://forums.garmin.com/outdoor-recreation/outdoor-recreation/f/fenix-7-series/335066/deleting-courses-on-the-watch) from the phone. But:
   the courses of the watch can end up [on the inReach and fill it](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-explore-web/432256/how-do-i-remove-a-device-from-garmin-explore), and
   the watch then leaves [courses to Explore, hard to undo](https://forums.garmin.com/outdoor-recreation/outdoor-recreation/f/fenix-7-series/391487/f7-19-34-about-saving-courses-locations/1861319).
 - **Garmin Connect from our app.** The official [Courses API](https://developer.garmin.com/gc-developer-program/courses-api/) is for companies and publishes courses. The unofficial one needs the Garmin password,
   and [deleting there leaves the copy on the device](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/340816/courses-do-not-sync).
 
-## Recommendation
-1. **Today, no code:** Komoot Courses off; Edge: Delete all, sort by name; Epix on the phone's cable, Files app, empty `GARMIN/Courses`.
-2. Files app sees the devices -> build **Courses on my watch / Edge** in the Android app over the cable: count, list by name, swipe, Undo, Delete all, keep 5.
-3. Probe G1 at the same time. It answers -> the same screen gets Bluetooth as its second way in, and "at most 5" runs by itself.
-4. Closed -> decide whether an own Connect IQ app (5.) is worth it. With Komoot off, hardly anything piles up any more.
-
-The screen is the same for cable and Bluetooth: write it against one small interface (list, read, delete), so step 3 does not touch it.
+## Next
+1. Komoot: Courses off. Edge: Delete all.
+2. **Run G1** on the Epix, then on the Edge.
+3. Open -> G2 (list the courses, reads only), then G4 and G5 with one test course.
+4. In use -> way B: first a tiny Connect IQ app that fetches and removes one course, to see whether it can do it unopened.
+5. Either way: the list with **Watch** / **Edge** and the FIT writer in the Android app.
