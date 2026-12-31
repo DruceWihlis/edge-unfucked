@@ -53,6 +53,20 @@ final class Proto {
         return x;
     }
 
+    /** The number of the first field, 0 = empty. */
+    int first() {
+        return fields.isEmpty() ? 0 : fields.get(0);
+    }
+
+    byte[] all() {
+        return b;
+    }
+
+    byte[] raw(int field) {
+        int i = fields.indexOf(field);
+        return i >= 0 && values.get(i) instanceof byte[] ? (byte[]) values.get(i) : new byte[0];
+    }
+
     boolean has(int field) {
         return fields.contains(field);
     }

@@ -10,7 +10,7 @@ import java.util.Random;
 /** A pretend watch. It shows that our side is consistent, not that the real watch does the same. Run by tools/build_coursetest.sh. */
 public final class FilesTest {
     /** Takes our pieces apart, answers in pieces of 60 bytes. */
-    static final class Watch implements Files.Link {
+    static class Watch implements Files.Link {
         final List<byte[]> files = new ArrayList<byte[]>();     // position + 1 = index, null = deleted
         final List<Integer> types = new ArrayList<Integer>(), asked = new ArrayList<Integer>();
         final LinkedList<byte[]> out = new LinkedList<byte[]>();
@@ -19,10 +19,12 @@ public final class FilesTest {
         boolean deletes = true, limits = true, breakOnce, lists = true, hasNewer = true, tail;     // tail: the ids end with the old number
         int wants = 1;                                          // the direction the delete of the newer service insists on
         byte[] coming;
+        int needs, rights;                                      // delete only after these rights were set, 0 = always
         byte[] sending;
         int at, sum, end;
 
         Watch() {
+            Files.forget();
             send(5024, Wire.join(Wire.body(2, 150, 2, 3943, 4, 12345, 2, 1900, 2, 500), new byte[] {0, 0, 0}));
             send(5050, new byte[] {2, 1, 1});
             send(5043, new byte[300]);
@@ -73,8 +75,10 @@ public final class FilesTest {
                         chunk();
                     }
                 } else if (type == 5006 || type == 5008) {
-                    check(b.length == (type == 5006 ? 2 : 3) && (type == 5006 || b[2] == 0x10), "delete layout");
-                    if (deletes || type == 5008) {
+                    check(b.length == (type == 5006 ? 2 : 3) && (type == 5006 || b[2] == 0x10 || (b[2] & 0x80) != 0), "delete layout");
+                    rights = type == 5008 ? b[2] & 0xff : rights;
+                    boolean goes = type == 5008 ? b[2] == 0x10 && needs == 0 : deletes && (needs == 0 || rights == needs);
+                    if (goes) {
                         for (int k = ids.size() - 1; k >= 0; k--) {
                             if (tail && (ids.get(k) & 0xffff) == Wire.u16(b, 0)) {
                                 ids.remove(k);
@@ -82,9 +86,11 @@ public final class FilesTest {
                         }
                         files.set(Wire.u16(b, 0) - 1, null);
                     }
-                    send(5000, Wire.body(2, type, 1, deletes || type == 5008 ? 0 : 2));
+                    send(5000, Wire.body(2, type, 1, goes || type == 5008 ? 0 : 2));
                 } else if (type == 5043) {
                     newer(b);
+                } else if (type == 5044) {
+                    answered(b);
                 } else if (type == 5005) {
                     check(b[4] == (byte) 128 && b[5] == 6 && b.length == 22, "create layout");
                     coming = new byte[(int) Wire.u32(b, 0)];
@@ -114,8 +120,74 @@ public final class FilesTest {
             return i > 0 && i <= files.size() && files.get(i - 1) != null ? files.get(i - 1).length : 40000;
         }
 
+        int listens = -1;     // which way of telling "deleted" it understands: 0 short sync, 1 full, 2 unasked
+        boolean full;
+
+        void answered(byte[] b) {
+            Proto e = new Proto(Arrays.copyOfRange(b, 14, b.length)).one(22);
+            if (e.has(25) || e.has(29)) {                       // names one by one, then it wants to know what we have
+                Proto op = e.has(25) ? e.one(25).one(2) : e.one(29).one(1);
+                if (op.has(1)) {
+                    int i = op.raw(1)[15];
+                    tell(28, Wire.join(Proto.whole(1, 0), Proto.bytes(2, Wire.join(Proto.bytes(1, op.raw(1)), Proto.whole(2, 9),
+                            Proto.bytes(4, Proto.bytes(2, ("Course " + i).getBytes()))))));
+                } else {
+                    tell(26, new byte[0]);
+                }
+            } else if (e.has(27)) {
+                if (e.one(27).has(2) && listens == (full ? 1 : 0)) {
+                    drop(e.one(27).one(2));
+                }
+                tell(3, Proto.whole(1, 1));
+            }
+        }
+
+        void sync(Proto e) {
+            if (e.has(1)) {
+                full = e.one(1).number(1, 0) == 1;
+                send(5044, wrap(2, Proto.whole(1, 1)));
+                byte[] lines = new byte[0];
+                for (long id : ids) {
+                    lines = Wire.join(lines, Proto.bytes(1, Wire.join(Proto.bytes(1, uuid((int) (id & 0xffff) - 1)), Proto.whole(2, 9))));
+                }
+                tell(24, Proto.bytes(1, lines));
+            } else if (e.has(24)) {
+                if (listens == 2) {
+                    drop(e.one(24).one(1));
+                }
+            }
+        }
+
+        void drop(Proto digest) {
+            Proto l = digest.one(1);
+            check(l.number(2, 0) == 9 && l.number(3, 0) == 1 && l.one(4).number(1, 0) > 1100000000L && digest.all(1).size() == 1, "deleted mark");
+            int i = l.raw(1)[15];
+            files.set(i, null);
+            ids.remove(0x4547e08c00000000L + i + 1);
+        }
+
+        static byte[] uuid(int i) {
+            byte[] u = new byte[16];
+            u[15] = (byte) i;
+            return u;
+        }
+
+        static byte[] wrap(int field, byte[] body) {
+            byte[] m = Proto.bytes(22, Proto.bytes(field, body));
+            return Wire.join(Wire.body(2, 78, 4, 0, 4, m.length, 4, m.length), m);
+        }
+
+        void tell(int field, byte[] body) {
+            send(5043, wrap(field, body));
+        }
+
         /** Two courses a page, the type name only on the first, the answer in two pieces. */
         void newer(byte[] b) {
+            Proto e = new Proto(Arrays.copyOfRange(b, 14, b.length)).one(22);
+            if (e.first() > 0) {
+                sync(e);
+                return;
+            }
             check(Wire.u32(b, 2) == 0 && Wire.u32(b, 6) == b.length - 14 && Wire.u32(b, 10) == b.length - 14, "envelope");
             if (!hasNewer) {
                 send(5000, Wire.body(2, 5043, 1, 0, 2, Wire.u16(b, 0), 4, 0, 1, 1, 1, 101));
@@ -129,7 +201,7 @@ public final class FilesTest {
                 r = Proto.whole(1, 0);
                 byte[] ride = Wire.join(Proto.bytes(1, Wire.join(Proto.fixed(1, 5), Proto.fixed(2, 6))),
                         Proto.bytes(2, Wire.join(Proto.bytes(2, "FIT_TYPE_4".getBytes()), Proto.whole(3, 8))));
-                r = Wire.join(r, Proto.bytes(4, ride));
+                r = from == 0 ? Wire.join(r, Proto.bytes(4, ride)) : r;
                 for (int i = from; i < Math.min(from + 2, ids.size()); i++) {
                     byte[] kind = i == from ? Wire.join(Proto.bytes(2, "FIT_TYPE_6".getBytes()), Proto.whole(3, 7)) : Proto.whole(3, 7);
                     r = Wire.join(r, Proto.bytes(4, Wire.join(Proto.bytes(1, Wire.join(Proto.fixed(1, ids.get(i)), Proto.fixed(2, -2))),
@@ -238,7 +310,8 @@ public final class FilesTest {
             Wire.fit(Arrays.copyOf(whole, i));                    // cut anywhere: no exception
         }
         newer();
-        byTail();
+        byRights();
+        explore();
         hidden();
         System.out.println("FilesTest ok");
     }
@@ -260,14 +333,17 @@ public final class FilesTest {
         }
     }
 
-    /** As the Epix answered: the newer service lists but does not delete. */
-    private static void byTail() throws IOException {
-        for (int k = 0; k < 2; k++) {
+    /** As the Epix answered: the newer service lists but does not delete, the old way knows the numbers. */
+    private static void byRights() throws IOException {
+        int[][] watches = {{0xf0, -1}, {0xe0, -1}, {0xa0, -1}, {0x77, 0}, {0x77, 1}, {0x77, 2}, {0x77, -1}};     // the last one: nothing works
+        for (int[] kind : watches) {
+            int needs = kind[0];
             Watch w = new Watch();
             w.wants = 9;
             w.tail = true;
             w.lists = false;
-            w.deletes = k == 0;     // else only "archive" works
+            w.needs = needs;
+            w.listens = kind[1];
             for (int i = 0; i < 6; i++) {
                 w.files.add(fit(i == 0 ? 4 : 6, "Course " + i, 100 + 10 * i));
                 w.types.add(i == 0 ? 4 : 6);
@@ -276,13 +352,17 @@ public final class FilesTest {
             Files f = new Files(w);
             f.hello();
             List<Files.Course> c = f.courses();
-            check(f.name(c.get(2)) && "Course 2".equals(c.get(2).name) && c.get(2).index == 3, "name by the tail of the id");
+            check(f.name(c.get(2)) && "Course 2".equals(c.get(2).name) && c.get(2).index == 3, "name by size, " + c.get(2).name);
             check(!f.name(c.get(0)) && c.get(0).index == 0, "a ride is not taken, whatever the list says");
-            check(f.remove(c.get(2), false) && w.files.get(2) == null && f.courses().size() == 5, "delete by the tail");
+            if (needs == 0x77 && w.listens < 0) {
+                check(!f.remove(c.get(2), false) && f.courses().size() == 6, "says no when it is still there");
+                continue;
+            }
+            check(f.remove(c.get(2), false) && w.files.get(2) == null && f.courses().size() == 5, "delete with rights");
             int before = w.asked.size();
             check(f.remove(c.get(3), false) && w.files.get(3) == null, "the second one");
-            check(!w.asked.subList(before, w.asked.size()).contains(5043), "by the way that worked, without the others");
-            check(!f.remove(c.get(0), false) && w.files.get(0) != null, "never the ride");
+            check(needs == 0x77 || !w.asked.subList(before, w.asked.size()).contains(5043), "by the way that worked, without the others");
+            check(needs == 0x77 || !f.remove(c.get(0), false) && w.files.get(0) != null, "never the ride");
             c.get(4).name = "Another";
             try {
                 f.remove(c.get(4), false);
@@ -291,6 +371,69 @@ public final class FilesTest {
                 check(w.files.get(4) != null, "wrong name, nothing deleted");
             }
         }
+    }
+
+    /** The watch asks, we answer: two courses and a track, then the end. */
+    private static void explore() throws IOException {
+        final List<String> said = new ArrayList<String>(), got = new ArrayList<String>();
+        Watch w = new Watch() {
+            int step;
+
+            @Override
+            void newer(byte[] b) {
+                step(new Proto(Arrays.copyOfRange(b, 14, b.length)).one(22));
+            }
+
+            @Override
+            void answered(byte[] b) {
+                check(Wire.u16(b, 0) == 77, "the id of the question");
+                step(new Proto(Arrays.copyOfRange(b, 14, b.length)).one(22));
+            }
+
+            void step(Proto p) {
+                got.add(p.first() + "");
+                byte[] u1 = "0123456789abcdef".getBytes(), u2 = "fedcba9876543210".getBytes();
+                step++;
+                if (step == 1) {
+                    ask(2, Proto.whole(1, 2));                              // refused with courses
+                } else if (step == 2) {
+                    check(!p.one(1).has(4), "second try without");
+                    ask(2, Proto.whole(1, 1));
+                    ask(26, new byte[0]);
+                } else if (step == 3) {
+                    ask(24, Proto.bytes(1, Wire.join(line(u1, 9), line(u1, 0), line(u2, 9))));
+                } else if (step == 4 || step == 5) {
+                    Proto op = step == 4 ? p.one(25).one(2) : p.one(29).one(1);
+                    check(Arrays.equals(op.raw(1), step == 4 ? u1 : u2) && op.number(2, 0) == 1, "asks for the name");
+                    ask(28, Wire.join(Proto.whole(1, 0), Proto.bytes(2, Wire.join(line0(op.raw(1), 9), Proto.bytes(4, Proto.bytes(2, "Name".getBytes()))))));
+                } else {
+                    ask(3, Proto.whole(1, 1));
+                }
+            }
+
+            byte[] line0(byte[] u, int type) {
+                return Wire.join(Proto.bytes(1, u), Proto.whole(2, type));
+            }
+
+            byte[] line(byte[] u, int type) {
+                return Proto.bytes(1, line0(u, type));
+            }
+
+            void ask(int field, byte[] body) {
+                byte[] m = Proto.bytes(22, Proto.bytes(field, body));
+                send(field == 2 ? 5044 : 5043, Wire.join(Wire.body(2, 77, 4, 0, 4, m.length, 4, m.length), m));
+            }
+
+            @Override
+            public void say(String what) {
+                said.add(what);
+            }
+        };
+        Files f = new Files(w);
+        f.hello();
+        f.explore(null, 0);
+        check(got.equals(Arrays.asList("1", "1", "27", "25", "29", "29")), "answers " + got);
+        check(said.contains("sync ended: 1, lines by type {0=1, 9=2}"), "log " + said);
     }
 
     private static void hidden() throws IOException {

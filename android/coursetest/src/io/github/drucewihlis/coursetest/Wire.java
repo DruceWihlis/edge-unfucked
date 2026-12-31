@@ -114,6 +114,7 @@ final class Wire {
     /** What the start of a FIT file tells: its type (6 = course) and the name of the course. */
     static final class Fit {
         int type = -1;
+        long made;     // seconds since 1989-12-31, 0 = not there
         String name;
     }
 
@@ -158,6 +159,8 @@ final class Wire {
                 for (int k = 3, at = i; k < d.length; at += d[k + 1], k += 2) {
                     if (d[0] == 0 && d[k] == 0 && f.type < 0) {
                         f.type = b[at] & 0xff;
+                    } else if (d[0] == 0 && d[k] == 4 && d[k + 1] == 4 && d[2] == 0) {
+                        f.made = u32(b, at);
                     } else if (d[0] == 31 && d[k] == 5) {
                         int n = 0;
                         while (n < d[k + 1] && b[at + n] != 0) {

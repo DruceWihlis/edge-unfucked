@@ -80,9 +80,14 @@ Needed for A and for B alike, so it can be built whatever the probe says:
 - G2, first try: the old directory of the Epix (software 28.08) lists 1 or 2 files and none of the 33 courses. Newer watches use another service over the same link, "FileAccess",
   whose [messages are published](https://github.com/pschmitt/Gadgetbridge/blob/HEAD/GBProtobufGenerator/src/main/proto/garmin/gdi_file_access.proto): a list with types, and a **delete by id** with clear answers.
   On the Epix the list works: 35 courses, 5 s for 217 files. The **delete does not**: it wants a direction, "push" answers "item does not exist", "pull" answers "operation not supported".
-- Next, test 4: the id of a course ends with a small number (340, 14), probably the number the old way uses. Then its delete message and its "archived" flag can be tried on it.
-- After that: **ExploreSync** (field 22 of the same protobuf, the Epix says it has it), what the Garmin Explore app uses. Its [list of lines](https://github.com/pschmitt/Gadgetbridge/blob/HEAD/GBProtobufGenerator/src/main/proto/garmin/gdi_explore_sync.proto)
-  has the type "course" and a mark "deleted". How a deletion is sent to the watch is not public. Read first, and mind the inReach, which syncs through Explore too.
+- By number (old way): the courses can be read, with their names. Delete (5006, body = the number) is understood and answered `00 02`, no; the flag "archived" (5008) is taken and changes nothing.
+  The flags are [rights as in ANT-FS](https://github.com/pschmitt/Gadgetbridge/blob/HEAD/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/garmin/messages/SetFileFlagsMessage.java),
+  one of them "erase". So: set it, then delete.
+- **ExploreSync** (field 22 of the same protobuf, the Epix says it has it): what the Garmin Explore app uses, and Garmin says that
+  [deleting there removes a course from the paired devices](https://support.garmin.com/en-AU/?faq=yt9dj8Vyw83Nu425FkBu87). So a way over Bluetooth exists. Its
+  [list of lines](https://github.com/pschmitt/Gadgetbridge/blob/HEAD/GBProtobufGenerator/src/main/proto/garmin/gdi_explore_sync.proto) has the type "course" and a mark "deleted"; how a deletion is
+  sent to the watch is not public, three guesses are in the test. Mind the inReach, which syncs through Explore too.
+- Test 5 tries all of it with one tap, see [Course test](../../android/coursetest/README.md).
 - **The layout of the delete message (5006) is not public**: Gadgetbridge and two other projects only name it or leave it out. What Gadgetbridge sends to free the watch is the flag
   "archived" (5008), for activities. Whether either removes a course is what G4 has to show.
 - Not acceptable: throwing Garmin Connect out ("close all handles"), or asking the rider to stop it. On the Edge that is LiveTrack.
@@ -94,7 +99,7 @@ Needed for A and for B alike, so it can be built whatever the probe says:
 | **G1** ([app built](../../android/coursetest/README.md), **open, twice, on the Epix, 2026-12-31**; Garmin Connect afterwards still to be confirmed) | Garmin Connect running: ask for GFDI on each channel, give it back after 5 s | "open", and Garmin Connect still syncs |
 | G2 (✅ **all 35 listed** by the newer service, 2026-12-31) | ask for the list | it has the courses, as many as the watch shows |
 | G3 | Garmin Connect afterwards: sync, notifications, heart rate still there | all as before |
-| G4 (by id ❌, by number in test 4) | delete **one** course: message 5006, else the flag 5008 | it is gone from the watch, also after the next sync |
+| G4 (by id ❌, by number ❌, all the rest in test 5) | delete **one** course | it is gone from the watch, also after the next sync |
 | G5 (in test 3) | send one test course | it is in the list and can be navigated |
 
 G1 says "in use" -> this way is closed, no G2. G1 may be asked of the Edge too, at home. G2 to G5 on the Edge only after the watch has passed, with LiveTrack and inReach
