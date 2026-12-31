@@ -1,8 +1,10 @@
 package io.github.drucewihlis.coursetest;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -15,20 +17,25 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/** One screen: a button for each paired device, the answer in big letters, the log and a button to share it. */
-public final class TestActivity extends Activity implements Probe.Listener {
+/** One screen: read the list of courses from the watch, delete one of them, the log and a button to share it. */
+public final class TestActivity extends Activity implements Ble.Log {
     private static final String NEEDED = "android.permission.BLUETOOTH_CONNECT";
     private static final int ORANGE = 0xffff8f1f, GREEN = 0xff22e06a, RED = 0xffff5a4f;
 
     private TextView state, log;
     private LinearLayout buttons;
-    private Probe probe;     // null = none is running
+    private List<Files.Course> courses = new ArrayList<Files.Course>();
+    private BluetoothDevice watch;
+    private Files.Course stubborn;     // the delete message did not remove this one
+    private boolean works, byArchive;  // one course is gone, and which message did it
+    private Thread worker;             // null = none is running
 
     @Override
     protected void onCreate(Bundle b) {
@@ -38,7 +45,7 @@ public final class TestActivity extends Activity implements Probe.Listener {
         LinearLayout box = column();
         box.setPadding(pad, pad, pad, pad);
         state = text(24, Color.WHITE);
-        state.setText("Course test 1\nAt home, not on a ride. Garmin Connect stays on.");
+        state.setText("Course test 2\nAt home, not on a ride. Garmin Connect stays on.");
         box.addView(state);
         buttons = column();
         box.addView(buttons);
@@ -68,8 +75,8 @@ public final class TestActivity extends Activity implements Probe.Listener {
 
     @Override
     protected void onDestroy() {
-        if (probe != null) {
-            probe.finish(Probe.Result.NO);
+        if (worker != null) {
+            worker.interrupt();     // it gives the file service back on its way out
         }
         super.onDestroy();
     }
@@ -87,18 +94,40 @@ public final class TestActivity extends Activity implements Probe.Listener {
         }
         List<BluetoothDevice> all = garmins();
         for (final BluetoothDevice d : all) {
-            Button x = button("Ask " + d.getName(), new View.OnClickListener() {
+            Button x = button("Read the courses of " + d.getName(), new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    ask(d);
+                    run(d, null, false, false);
                 }
             });
-            x.setEnabled(probe == null);
+            x.setEnabled(worker == null);
+            buttons.addView(x);
+        }
+        for (final Files.Course c : courses) {
+            final boolean archive = stubborn != null && stubborn.same(c);
+            Button x = button((archive ? "Archive: " : "Delete: ") + label(c), new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    sure(c, archive);
+                }
+            });
+            x.setEnabled(worker == null);
+            buttons.addView(x);
+        }
+        if (works && !courses.isEmpty()) {     // only after one has gone the same way
+            Button x = button("DELETE ALL " + courses.size(), new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    sure(null, byArchive);
+                }
+            });
+            x.setTextColor(RED);
+            x.setEnabled(worker == null);
             buttons.addView(x);
         }
         if (all.isEmpty()) {
             TextView t = text(16, ORANGE);
-            t.setText("No paired Garmin found. Is Bluetooth on?");
+            t.setText("No paired epix found. Is Bluetooth on?");
             buttons.addView(t);
         }
     }
@@ -109,9 +138,7 @@ public final class TestActivity extends Activity implements Probe.Listener {
         if (a != null && a.isEnabled() && a.getBondedDevices() != null) {
             for (BluetoothDevice d : a.getBondedDevices()) {
                 String n = d.getName() != null ? d.getName().toLowerCase(Locale.ROOT) : "";
-                if (n.startsWith("epix")) {
-                    out.add(0, d);     // the watch first
-                } else if (n.startsWith("edge")) {
+                if (n.startsWith("epix")) {     // the Edge only after the watch has passed: LiveTrack runs through it
                     out.add(d);
                 }
             }
@@ -119,41 +146,157 @@ public final class TestActivity extends Activity implements Probe.Listener {
         return out;
     }
 
-    private void ask(BluetoothDevice d) {
-        if (probe != null) {
+    /** This is a test, so it asks. The real screen will have Undo instead. c null = all. */
+    private void sure(final Files.Course c, final boolean archive) {
+        String what = archive ? "Archive" : "Delete";
+        new AlertDialog.Builder(this).setTitle(c != null ? what + ": " + label(c) : what + " all " + courses.size() + " courses on the watch")
+                .setMessage(c != null ? "For good, there is no copy." : "For good, there is no copy. Have you looked on the watch that the first one is really gone?")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton(what, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface x, int which) {
+                        run(watch, c, c == null, archive);
+                    }
+                }).show();
+    }
+
+    /** victim null and not all = only read. */
+    private void run(final BluetoothDevice d, final Files.Course victim, final boolean all, final boolean archive) {
+        if (worker != null) {
             return;
         }
-        show("Asking\u2026", Color.WHITE);
-        probe = new Probe(this);
+        watch = d;
+        show("Working\u2026 Keep the watch near.", Color.WHITE);
+        final List<Files.Course> shown = new ArrayList<Files.Course>(courses);
+        worker = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                work(d, victim, all ? shown : null, archive);
+            }
+        });
         list();
+        worker.start();
+    }
+
+    /** all = the courses that were on the screen: one that came since then stays. */
+    private void work(BluetoothDevice d, Files.Course victim, List<Files.Course> all, boolean archive) {
+        say("---- test 2, " + d.getName() + (victim == null && all == null ? ", read" : (archive ? ", archive" : ", delete") + (all != null ? " all" : "")));
+        List<Files.Course> victims = all != null ? all : new ArrayList<Files.Course>();
+        if (victim != null) {
+            victims.add(victim);
+        }
+        Ble ble = new Ble(this);
+        List<Files.Course> now = null;
+        String verdict;
+        int color = GREEN, gone = 0;
+        Files.Course left = null;
         try {
-            probe.start(this, d);
-        } catch (RuntimeException e) {     // the permission was taken away
+            ble.open(getApplicationContext(), d);
+            Files files = new Files(ble);
+            files.hello();
+            now = files.list();
+            say(now.size() + " courses");
+            verdict = now.size() + " courses on the watch";
+            for (Files.Course v : victims) {
+                progress("Deleting " + (gone + 1) + " of " + victims.size());
+                Files.Course c = find(now, v);
+                if (c == null) {
+                    throw new IOException("the list on the watch has changed, read it again");
+                }
+                c.name = v.name;
+                int before = now.size();
+                boolean yes = files.remove(c, archive);
+                now = files.list();     // each time: the numbers may move
+                if (find(now, c) != null || now.size() != before - 1) {
+                    say("after: " + now.size() + " courses, not gone");
+                    left = archive ? null : c;
+                    verdict = "STILL THERE: " + label(c) + (yes ? "\nThe watch said yes but kept it." : "\nThe watch refused.");
+                    color = RED;
+                    break;
+                }
+                gone++;
+                say("after: " + now.size() + " courses, this one is gone");
+                verdict = gone + " gone, " + now.size() + " left\nNow look on the watch: is it the same there?";
+            }
+            int i = 0;
+            for (Files.Course c : now) {
+                progress("Reading the names, " + ++i + " of " + now.size());
+                try {
+                    files.name(c);
+                } catch (IOException e) {
+                    say("#" + c.index + ": " + e.getMessage());
+                    if (!e.getMessage().startsWith("file ")) {
+                        throw e;     // the connection, not this one file
+                    }
+                }
+                say("#" + c.index + " " + label(c) + String.format(Locale.US, ", flags %02x", c.flags));
+            }
+        } catch (IOException | RuntimeException e) {     // RuntimeException: the permission was taken away, or a broken file
             say("ERROR: " + e);
-            probe.finish(Probe.Result.NO);
+            verdict = (gone > 0 ? gone + " gone, then: " : "Did not work: ") + e.getMessage() + (victims.isEmpty() ? "" : "\nRead the courses again.");
+            color = RED;
+            now = victims.isEmpty() ? now : null;     // what is left is not certain
+        } finally {
+            ble.close();
         }
+        finished(now, left, gone > 0, archive, verdict, color);
+    }
+
+    private static Files.Course find(List<Files.Course> in, Files.Course c) {
+        for (Files.Course x : in) {
+            if (x.same(c)) {
+                return x;
+            }
+        }
+        return null;
+    }
+
+    private static String label(Files.Course c) {
+        return (c.name != null ? c.name : "no name, #" + c.index) + ", " + (c.size + 1023) / 1024 + " KB"
+                + (c.time > 0 && c.time < 0xffffffffL ? ", " + new SimpleDateFormat("d MMM yyyy", Locale.US).format(new Date((c.time + 631065600L) * 1000)) : "");
+    }
+
+    private void progress(final String what) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                state.setText(what);
+            }
+        });
+    }
+
+    private void finished(final List<Files.Course> now, final Files.Course left, final boolean gone, final boolean archive, final String verdict,
+            final int color) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                worker = null;
+                courses = now != null ? now : new ArrayList<Files.Course>();
+                stubborn = left;
+                if (gone) {
+                    works = true;
+                    byArchive = archive;
+                }
+                show(verdict, color);
+                if (!isDestroyed()) {
+                    list();
+                }
+            }
+        });
     }
 
     @Override
-    public void say(String what) {
-        String all = log.getText() + new SimpleDateFormat("HH:mm:ss ", Locale.US).format(new Date()) + what + "\n";
-        all = all.substring(Math.max(0, all.length() - 20000));
-        log.setText(all);
-        getPreferences(MODE_PRIVATE).edit().putString("log", all).apply();
-    }
-
-    @Override
-    public void done(Probe.Result r) {
-        probe = null;
-        say("RESULT: " + r);
-        switch (r) {
-            case OPEN: show("OPEN\nNow check that Garmin Connect still syncs.", GREEN); break;
-            case IN_USE: show("IN USE\nGarmin Connect holds the files.", RED); break;
-            default: show("NO ANSWER\nIs it near and connected in Garmin Connect? Try once more.", ORANGE);
-        }
-        if (!isDestroyed()) {
-            list();
-        }
+    public void say(final String what) {
+        final String line = new SimpleDateFormat("HH:mm:ss ", Locale.US).format(new Date()) + what + "\n";
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                String all = log.getText() + line;
+                all = all.substring(Math.max(0, all.length() - 20000));
+                log.setText(all);
+                getPreferences(MODE_PRIVATE).edit().putString("log", all).apply();
+            }
+        });
     }
 
     private void show(String what, int color) {

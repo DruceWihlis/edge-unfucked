@@ -1,24 +1,19 @@
 # Course test
 
-Throwaway app for [the research](../../docs/research/course-cleanup.md), probe G1. One question: **does the watch (or the Edge) let a second app use its file
-service while Garmin Connect runs?** Without that nothing can be listed, sent or deleted over Bluetooth.
+Throwaway app for [the research](../../docs/research/course-cleanup.md), Epix only. Test 1 asked whether the watch lets a second app use its file service next to
+Garmin Connect: **open**, 2026-12-31. Test 2 lists the courses and deletes them. It is separate from Unf\*cked and touches nothing of it.
 
-It asks for the service, keeps it for 5 s and gives it back. It has no code that reads, writes or deletes a file or closes the connection of another app.
-Contents are not logged. It is separate from Unf\*cked and touches nothing of it.
+Build: `tools/build_coursetest.sh` (`bin/CourseTest.apk`), runs the tests against a pretend watch first. That shows our side is consistent, not that the Epix agrees.
 
-Build: `tools/build_coursetest.sh` (`bin/CourseTest.apk`).
+1. **At home, not on a ride.** Garmin Connect on as always, watch near.
+2. **Read the courses.** As many as on the watch, with the right names?
+3. **Delete** one you do not need. For good, there is no copy. Then look **on the watch**: gone there too?
+4. Still there: the same button now says **Archive**, the second way. Try that.
+5. Gone on the watch: **DELETE ALL** has appeared.
+6. Garmin Connect: sync by hand. Does it work, does a notification still reach the watch, do the courses stay away? If not: Bluetooth off and on.
+7. **Share the log.**
 
-1. **At home, not on a ride:** what Garmin Connect does when a second app asks is not known.
-2. Garmin Connect on as always, watch near and connected. Course test: **Ask epix**.
-3. Then Garmin Connect: sync by hand, does it still work? Does a notification still reach the watch? If not: Bluetooth off and on.
-4. The same with **Ask Edge**.
-5. **Share the log.**
-
-| Result | Means |
-|---|---|
-| OPEN, and Garmin Connect still syncs | go on: read the list of courses (G2) |
-| OPEN, but Garmin Connect lost the device | ❌ not next to Garmin Connect |
-| IN USE | ❌ Garmin Connect holds it, the Bluetooth way is closed |
-| NO ANSWER | try once more; device near, connected in Garmin Connect |
+What it keeps to: only a file that says it is a course, with the name on the screen, is deleted; the list is read again after each one and it stops at the first that
+stays. Nothing else on the watch is changed, no handle of another app is closed.
 
 When the question is answered delete this folder and `tools/build_coursetest.sh`.

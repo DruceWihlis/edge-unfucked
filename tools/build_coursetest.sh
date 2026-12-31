@@ -19,6 +19,7 @@ J="-nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8"
 javac $J -bootclasspath "$SDK" -d "$W/classes" $(find android/coursetest/src -name '*.java')
 javac $J -classpath "$W/classes" -d "$W/test" android/coursetest/test/*.java
 java -cp "$W/classes:$W/test" io.github.drucewihlis.coursetest.DoorTest
+java -cp "$W/classes:$W/test" io.github.drucewihlis.coursetest.FilesTest
 if command -v d8 >/dev/null; then
   d8 --min-api 31 --lib "$SDK" --output "$W" $(find "$W/classes" -name '*.class')
 else

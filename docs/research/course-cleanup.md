@@ -86,9 +86,9 @@ Needed for A and for B alike, so it can be built whatever the probe says:
 | # | Probe (at home; G1 to G3 change nothing on the device) | Go on if |
 |---|---|---|
 | **G1** ([app built](../../android/coursetest/README.md), **open, twice, on the Epix, 2026-12-31**; Garmin Connect afterwards still to be confirmed) | Garmin Connect running: ask for GFDI on each channel, give it back after 5 s | "open", and Garmin Connect still syncs |
-| G2 | ask for the directory | it has the courses, as many as the watch shows |
+| G2 (test 2 built, not run yet) | ask for the directory | it has the courses, as many as the watch shows |
 | G3 | Garmin Connect afterwards: sync, notifications, heart rate still there | all as before |
-| G4 | delete **one** test course | it is gone from the watch, also after the next sync |
+| G4 (in test 2; then all) | delete **one** course: message 5006, else the flag 5008 | it is gone from the watch, also after the next sync |
 | G5 | send one test course | it is in the list and can be navigated |
 
 G1 says "in use" -> this way is closed, no G2. G1 may be asked of the Edge too, at home. G2 to G5 on the Edge only after the watch has passed, with LiveTrack and inReach

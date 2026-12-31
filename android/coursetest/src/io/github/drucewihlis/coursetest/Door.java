@@ -4,8 +4,8 @@ import java.util.Arrays;
 
 /**
  * The two messages of Garmin's Multi-Link protocol this test sends: "may I use the file service?" and "I am done with it". There is no
- * message here that reads, writes, flags or deletes a file, or that closes a handle of somebody else. From the public notes
- * (gadgetbridge.org/internals/specifics/garmin-protocol), no code taken. No Android classes: tested on a plain JVM.
+ * message here that closes a handle of somebody else. From the public notes (gadgetbridge.org/internals/specifics/garmin-protocol), no
+ * code taken. No Android classes: tested on a plain JVM.
  */
 final class Door {
     static final int FILES = 1;                        // GFDI
@@ -38,6 +38,11 @@ final class Door {
     /** Our handle, -1 = the answer has none. */
     static int handle(byte[] b) {
         return status(b) == OK && b.length >= 14 && b[13] != 0 ? b[13] & 0xff : -1;
+    }
+
+    /** The watch wants the variant that numbers each piece, which this test does not speak. */
+    static boolean reliable(byte[] b) {
+        return b.length >= 15 && b[14] != 0;
     }
 
     /** A control message that is not for us, for example Garmin Connect asking again because it lost its place. null = not one. */
