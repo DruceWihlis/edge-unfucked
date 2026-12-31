@@ -74,18 +74,17 @@ Needed for A and for B alike, so it can be built whatever the probe says:
   Gadgetbridge itself writes that the effect of the flag is not confirmed.
 - **Biggest risk: Garmin Connect holds GFDI all the time.** A service taken by another app answers
   [`ALREADY_IN_USE`](https://gadgetbridge.org/internals/specifics/garmin-protocol/). For heart rate that was no problem because Connect did not have it open. For files it probably is (unverified).
-  Another project saw the two apps [push each other out](https://github.com/vuongvm812/noop/issues/35), because each closes all handles when it starts. We never send that, but Garmin Connect may.
+  Another project reports that the two apps [push each other out](https://github.com/vuongvm812/noop/issues/35), likely because each closes all handles when it starts. We never send that, but Garmin Connect may.
 - Not acceptable: throwing Garmin Connect out ("close all handles"), or asking the rider to stop it. On the Edge that is LiveTrack.
 - The watch [decides what it lists](https://github.com/roleohibachi/gadgetpage): the list may be empty although courses are there.
 - Gadgetbridge and GadgetPage are AGPL: use the facts, do not copy the code. A watch update can end it.
 
-| # | Probe (Epix only, at home, **reads only**) | Go on if |
+| # | Probe (at home; G1 to G3 change nothing on the device) | Go on if |
 |---|---|---|
 | **G1** ([app built](../../android/coursetest/README.md), not run yet) | Garmin Connect running: ask for GFDI on each channel, give it back after 5 s | "open", and Garmin Connect still syncs |
 | G2 | ask for the directory | it has the courses, as many as the watch shows |
 | G3 | Garmin Connect afterwards: sync, notifications, heart rate still there | all as before |
 | G4 | delete **one** test course | it is gone from the watch, also after the next sync |
-
 | G5 | send one test course | it is in the list and can be navigated |
 
 G1 says "in use" -> this way is closed, no G2. G1 may be asked of the Edge too, at home. G2 to G5 on the Edge only after the watch has passed, with LiveTrack and inReach
