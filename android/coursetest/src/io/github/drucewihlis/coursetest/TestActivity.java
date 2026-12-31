@@ -33,8 +33,7 @@ public final class TestActivity extends Activity implements Ble.Log {
     private LinearLayout buttons;
     private List<Files.Course> courses = new ArrayList<Files.Course>();
     private BluetoothDevice watch;
-    private Files.Course stubborn;     // the delete message did not remove this one
-    private boolean works, byArchive;  // one course is gone, and which message did it
+    private boolean works;             // one course is gone
     private Thread worker;             // null = none is running
 
     @Override
@@ -45,7 +44,7 @@ public final class TestActivity extends Activity implements Ble.Log {
         LinearLayout box = column();
         box.setPadding(pad, pad, pad, pad);
         state = text(24, Color.WHITE);
-        state.setText("Course test 6\nAt home, not on a ride. Garmin Connect stays on.");
+        state.setText("Course test 7\nAt home, not on a ride. Garmin Connect stays on.");
         box.addView(state);
         buttons = column();
         box.addView(buttons);
@@ -97,7 +96,7 @@ public final class TestActivity extends Activity implements Ble.Log {
             Button x = button("Read the courses of " + d.getName(), new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    run(d, null, false, false, false);
+                    run(d, null, false);
                 }
             });
             x.setEnabled(worker == null);
@@ -107,33 +106,32 @@ public final class TestActivity extends Activity implements Ble.Log {
             Button x = button("Send a test course", new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    run(garmins().get(0), null, false, false, true);
+                    run(garmins().get(0), null, true);
                 }
             });
             x.setEnabled(worker == null);
             buttons.addView(x);
         }
         for (final Files.Course c : courses) {
-            final boolean archive = stubborn != null && stubborn.same(c);
-            Button x = button((archive ? "Archive: " : "Delete: ") + label(c), new View.OnClickListener() {
+            Button x = button("Delete: " + c.name, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    sure(c, archive);
+                    sure(c);
                 }
             });
             x.setEnabled(worker == null);
             buttons.addView(x);
         }
-        if (works && !courses.isEmpty()) {     // only after one has gone the same way
+        if (works && !courses.isEmpty()) {     // only after one has gone
             Button x = button("DELETE ALL " + courses.size(), new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    sure(null, byArchive);
+                    sure(null);
                 }
             });
             x.setTextColor(RED);
             x.setEnabled(worker == null);
-            buttons.addView(x);
+            buttons.addView(x, 1);
         }
         if (all.isEmpty()) {
             TextView t = text(16, ORANGE);
@@ -157,115 +155,83 @@ public final class TestActivity extends Activity implements Ble.Log {
     }
 
     /** This is a test, so it asks. The real screen will have Undo instead. c null = all. */
-    private void sure(final Files.Course c, final boolean archive) {
-        String what = archive ? "Archive" : "Delete";
-        new AlertDialog.Builder(this).setTitle(c != null ? what + ": " + label(c) : what + " all " + courses.size() + " courses on the watch")
-                .setMessage(c != null ? "For good, there is no copy. Takes 1 to 5 minutes. Keep the app open and the watch near." : "For good, there is no copy. Have you looked on the watch that the first one is really gone?")
+    private void sure(final Files.Course c) {
+        final List<Files.Course> victims = new ArrayList<Files.Course>(courses);
+        if (c != null) {
+            victims.clear();
+            victims.add(c);
+        }
+        new AlertDialog.Builder(this).setTitle(c != null ? "Delete: " + c.name : "Delete all " + victims.size() + " courses on the watch")
+                .setMessage("For good, there is no copy." + (works ? "" : " Takes up to 3 minutes."))
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton(what, new DialogInterface.OnClickListener() {
+                .setPositiveButton("Delete", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface x, int which) {
-                        run(watch, c, c == null, archive, false);
+                        run(watch, victims, false);
                     }
                 }).show();
     }
 
-    /** victim null and not all = only read. */
-    private void run(final BluetoothDevice d, final Files.Course victim, final boolean all, final boolean archive, final boolean send) {
+    /** victims null = only read. */
+    private void run(final BluetoothDevice d, final List<Files.Course> victims, final boolean send) {
         if (worker != null) {
             return;
         }
         watch = d;
+        log.setText("");     // the log is only about the last tap
         show("Working\u2026 Keep the watch near.", Color.WHITE);
-        final List<Files.Course> shown = new ArrayList<Files.Course>(courses);
         worker = new Thread(new Runnable() {
             @Override
             public void run() {
-                work(d, victim, all ? shown : null, archive, send);
+                work(d, victims, send);
             }
         });
         list();
         worker.start();
     }
 
-    /** all = the courses that were on the screen: one that came since then stays. */
-    private void work(BluetoothDevice d, Files.Course victim, List<Files.Course> all, boolean archive, boolean send) {
-        say("---- test 6, " + d.getName() + (send ? ", send" : victim == null && all == null ? ", read" : (archive ? ", archive" : ", delete") + (all != null ? " all" : "")));
-        List<Files.Course> victims = all != null ? all : new ArrayList<Files.Course>();
-        if (victim != null) {
-            victims.add(victim);
-        }
+    private void work(BluetoothDevice d, List<Files.Course> victims, boolean send) {
+        say("test 7, " + d.getName() + (send ? ", send" : victims == null ? ", read" : ", delete " + victims.size()));
         Ble ble = new Ble(this);
         List<Files.Course> now = null;
         String verdict;
         int color = GREEN, gone = 0;
-        Files.Course left = null;
         try {
             ble.open(getApplicationContext(), d);
             Files files = new Files(ble);
             files.hello();
-            if (send) {
-                files.upload(TestCourse.make("Unfucked test", System.currentTimeMillis() / 1000 - 631065600L));
-                Thread.sleep(3000);     // it has to take it in
-            }
-            now = files.courses();
-            say(now.size() + " courses");
-            verdict = now.size() + " courses found" + (send ? "\nSent. Is \"Unfucked test\" on the watch?" : "");
-            color = now.isEmpty() ? ORANGE : GREEN;
-            for (Files.Course v : victims) {
-                progress("Deleting " + (gone + 1) + " of " + victims.size());
-                Files.Course c = find(now, v);
-                if (c == null) {
-                    throw new IOException("the list on the watch has changed, read it again");
-                }
-                c.name = v.name;
-                boolean yes = files.remove(c, archive);
-                if (gone == 0) {            // the first one is checked at once, the others at the end
-                    List<Files.Course> after = files.courses();
-                    yes = find(after, c) == null && after.size() == now.size() - 1;
-                    say("after: " + after.size() + " courses, this one is " + (yes ? "gone" : "still there"));
-                }
-                if (!yes && gone > 0) {     // the way works, only not for this one: two of the same name, for example
-                    say("left: " + label(c));
-                    continue;
-                }
-                if (!yes) {
-                    left = archive || c.newer ? null : c;
-                    verdict = "NOT DELETED: " + label(c) + (gone > 0 ? "\n" + gone + " before it are gone" : "");
-                    color = RED;
-                    break;
-                }
-                gone++;
-                verdict = gone + " deleted\nNow look on the watch: is it the same there?";
-            }
-            if (!victims.isEmpty()) {
-                now = files.courses();
-                say("at the end: " + now.size() + " courses");
-                verdict += "\n" + now.size() + " left in the list";
-            }
-            int i = 0;
-            for (Files.Course c : now) {
-                progress("Reading the names, " + ++i + " of " + now.size());
-                try {
-                    files.name(c);
-                } catch (IOException e) {
-                    say("#" + c.index + ": " + e.getMessage());
-                    if (!(e instanceof Files.Refused)) {
-                        throw e;     // the connection, not this one file
+            if (victims != null) {
+                List<Files.Course> left = files.remove(victims);
+                now = new ArrayList<Files.Course>(courses);     // they have the names
+                for (Files.Course v : victims) {
+                    Files.Course there = find(left, v);
+                    say((there == null ? "gone: " : "still there: ") + v.name);
+                    if (there == null) {
+                        gone++;
+                        now.remove(v);
                     }
                 }
-                say("#" + c.index + " " + label(c) + String.format(Locale.US, ", flags %02x", c.flags));
+                verdict = gone == 0 ? "NOT DELETED" : gone + " of " + victims.size() + " deleted, " + left.size() + " left\nNow look on the watch: gone there too?";
+                color = gone == victims.size() ? GREEN : gone > 0 ? ORANGE : RED;
+            } else {
+                if (send) {
+                    files.upload(TestCourse.make("Unfucked test", System.currentTimeMillis() / 1000 - 631065600L));
+                    Thread.sleep(3000);     // it has to take it in
+                }
+                now = files.courses(true);
+                for (Files.Course c : now) {
+                    say(c.name);
+                }
+                verdict = now.size() + " courses on the watch";
             }
-        } catch (IOException | InterruptedException | RuntimeException e) {
-            // RuntimeException: the permission was taken away, or a broken file
+        } catch (IOException | InterruptedException | RuntimeException e) {     // RuntimeException: the permission was taken away
             say("ERROR: " + e);
-            verdict = (gone > 0 ? gone + " gone, then: " : "Did not work: ") + e.getMessage() + (victims.isEmpty() ? "" : "\nRead the courses again.");
+            verdict = "Did not work: " + e.getMessage() + "\nRead the courses again.";
             color = RED;
-            now = victims.isEmpty() ? now : null;     // what is left is not certain
         } finally {
             ble.close();
         }
-        finished(now, left, gone > 0, archive, verdict, color);
+        finished(now, gone > 0, verdict, color);
     }
 
     private static Files.Course find(List<Files.Course> in, Files.Course c) {
@@ -275,11 +241,6 @@ public final class TestActivity extends Activity implements Ble.Log {
             }
         }
         return null;
-    }
-
-    private static String label(Files.Course c) {
-        return (c.name != null ? c.name : c.newer ? "Course" + (c.index > 0 ? " #" + c.index : "") : "no name, #" + c.index) + ", " + (c.size + 1023) / 1024 + " KB"
-                + (c.time > 0 && c.time < 0xffffffffL ? ", " + new SimpleDateFormat("d MMM yyyy HH:mm", Locale.US).format(new Date((c.time + 631065600L) * 1000)) : "");
     }
 
     @Override
@@ -292,18 +253,13 @@ public final class TestActivity extends Activity implements Ble.Log {
         });
     }
 
-    private void finished(final List<Files.Course> now, final Files.Course left, final boolean gone, final boolean archive, final String verdict,
-            final int color) {
+    private void finished(final List<Files.Course> now, final boolean gone, final String verdict, final int color) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 worker = null;
                 courses = now != null ? now : new ArrayList<Files.Course>();
-                stubborn = left;
-                if (gone) {
-                    works = true;
-                    byArchive = archive;
-                }
+                works |= gone;
                 show(verdict, color);
                 if (!isDestroyed()) {
                     list();

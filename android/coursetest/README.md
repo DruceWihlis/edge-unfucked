@@ -9,19 +9,20 @@ Throwaway app for [the research](../../docs/research/course-cleanup.md), Epix on
   answers `00 02`, "archived" answers yes; the course stays.
 - Test 5, same day: with the right to erase set first (taken only as f0), by number, by id: **all refused, also for a course we had just sent**. Sending works: "Unfucked test" was in the list
   after a few seconds. The Explore sync runs and shows all 35 courses with names, but the watch never read our list: it asks "what has changed?" (18) first, and we said nothing.
-- Test 6: answers 18 with a change number (4 forms). When the watch then reads our list, the course is in it as "deleted" (4 forms). Only in a sync of changes, never in a full one: the watch
-  also has saved places, and an empty full list could mean "delete all".
+- Test 6, same day: **the watch takes our change number**, it came back in the next sync. One of the four answers made it ask for our collections (10). The third number of that answer had, of
+  the bits the watch uses itself (73), only 40 set. So the number says *what* has changed, and one of the other bits (1, 2, 10, 20) should be the courses.
+- Test 7: tries these bits one by one until the watch reads our list of lines (26), then five forms of "deleted". Written anew around this one way: list and names come from the same sync in
+  seconds, the search through file numbers is gone, and the log is only about the last tap.
 
 Build: `tools/build_coursetest.sh` (`bin/CourseTest.apk`), runs the tests against a pretend watch first. That shows our side is consistent, not that the Epix agrees.
 
 1. **At home, not on a ride.** Garmin Connect on as always, watch near.
-2. **Read the courses.** As many as on the watch? With names now? If the numbers do not fit, a search through all of them takes a minute or more.
-3. **Delete** one that has a name. For good, there is no copy. 1 to 5 minutes, app open, watch near. "Unfucked test" is a good first one.
-4. "GONE": look **on the watch**. Gone there too? Then **DELETE ALL**, it uses the way that worked.
-5. Garmin Connect: sync by hand. Does it work, does a notification still reach the watch, do the courses stay away? If not: Bluetooth off and on.
-6. **Share the log**, also when nothing worked.
+2. **Read the courses.**
+3. **Delete** "Unfucked test". For good, there is no copy. Up to 3 minutes the first time.
+4. Look **on the watch**. Gone there too? Then **DELETE ALL**.
+5. **Share the log.** Garmin Connect: does it still sync, do notifications reach the watch, do the courses stay away? If not: Bluetooth off and on.
 
-What it keeps to: only what the watch or the file itself calls a course is deleted. The list is read again after the first one and at the end, and it stops
-at the first that is refused. It also stops when a file of another kind or a saved place is missing after the first one. The Explore sync names only the one course. Nothing else on the watch is changed, no handle of another app is closed.
+What it keeps to: only the courses on the screen are named as deleted, one that came since stays. Only in a sync of changes, never in a full one: an empty list of saved places could mean "delete
+all" there. After the first deletion and at the end it counts the saved places and the other files, and stops if anything else is missing. No handle of another app is closed.
 
 When the question is answered delete this folder and `tools/build_coursetest.sh`.
