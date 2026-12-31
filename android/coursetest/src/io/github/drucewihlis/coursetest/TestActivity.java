@@ -45,7 +45,7 @@ public final class TestActivity extends Activity implements Ble.Log {
         LinearLayout box = column();
         box.setPadding(pad, pad, pad, pad);
         state = text(24, Color.WHITE);
-        state.setText("Course test 5\nAt home, not on a ride. Garmin Connect stays on.");
+        state.setText("Course test 6\nAt home, not on a ride. Garmin Connect stays on.");
         box.addView(state);
         buttons = column();
         box.addView(buttons);
@@ -160,7 +160,7 @@ public final class TestActivity extends Activity implements Ble.Log {
     private void sure(final Files.Course c, final boolean archive) {
         String what = archive ? "Archive" : "Delete";
         new AlertDialog.Builder(this).setTitle(c != null ? what + ": " + label(c) : what + " all " + courses.size() + " courses on the watch")
-                .setMessage(c != null ? "For good, there is no copy. Tries " + Files.WAYS + " ways one after the other, 3 to 8 minutes. Keep the app open and the watch near." : "For good, there is no copy. Have you looked on the watch that the first one is really gone?")
+                .setMessage(c != null ? "For good, there is no copy. Takes 1 to 5 minutes. Keep the app open and the watch near." : "For good, there is no copy. Have you looked on the watch that the first one is really gone?")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton(what, new DialogInterface.OnClickListener() {
                     @Override
@@ -190,7 +190,7 @@ public final class TestActivity extends Activity implements Ble.Log {
 
     /** all = the courses that were on the screen: one that came since then stays. */
     private void work(BluetoothDevice d, Files.Course victim, List<Files.Course> all, boolean archive, boolean send) {
-        say("---- test 5, " + d.getName() + (send ? ", send" : victim == null && all == null ? ", read" : (archive ? ", archive" : ", delete") + (all != null ? " all" : "")));
+        say("---- test 6, " + d.getName() + (send ? ", send" : victim == null && all == null ? ", read" : (archive ? ", archive" : ", delete") + (all != null ? " all" : "")));
         List<Files.Course> victims = all != null ? all : new ArrayList<Files.Course>();
         if (victim != null) {
             victims.add(victim);
@@ -225,12 +225,13 @@ public final class TestActivity extends Activity implements Ble.Log {
                     yes = find(after, c) == null && after.size() == now.size() - 1;
                     say("after: " + after.size() + " courses, this one is " + (yes ? "gone" : "still there"));
                 }
+                if (!yes && gone > 0) {     // the way works, only not for this one: two of the same name, for example
+                    say("left: " + label(c));
+                    continue;
+                }
                 if (!yes) {
                     left = archive || c.newer ? null : c;
                     verdict = "NOT DELETED: " + label(c) + (gone > 0 ? "\n" + gone + " before it are gone" : "");
-                    if (c.newer && gone == 0) {
-                        verdict += own(files, now) ? "\nBut our own test course could be deleted!" : "\nOur own test course neither.";
-                    }
                     color = RED;
                     break;
                 }
@@ -265,27 +266,6 @@ public final class TestActivity extends Activity implements Ble.Log {
             ble.close();
         }
         finished(now, left, gone > 0, archive, verdict, color);
-    }
-
-    /** Nothing has worked: does the watch let us delete what we have sent ourselves? */
-    private boolean own(Files files, List<Files.Course> before) {
-        try {
-            progress("Sending a course of our own, to delete that");
-            say("own course");
-            files.upload(TestCourse.make("Unfucked test", System.currentTimeMillis() / 1000 - 631065600L));
-            Thread.sleep(5000);     // it has to take it in
-            for (Files.Course c : files.courses()) {
-                if (find(before, c) == null) {
-                    boolean yes = files.remove(c, false);
-                    say("own course " + (yes ? "deleted" : "not deleted"));
-                    return yes;
-                }
-            }
-            say("own course does not show in the list");
-        } catch (IOException | InterruptedException | RuntimeException e) {
-            say("own course: " + e);
-        }
-        return false;
     }
 
     private static Files.Course find(List<Files.Course> in, Files.Course c) {

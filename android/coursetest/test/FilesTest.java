@@ -120,47 +120,62 @@ public final class FilesTest {
             return i > 0 && i <= files.size() && files.get(i - 1) != null ? files.get(i - 1).length : 40000;
         }
 
-        int listens = -1;     // which way of telling "deleted" it understands: 0 short sync, 1 full, 2 unasked
-        boolean full;
+        int listens = -1;     // summary * 10 + digest it understands, -1 = none
+        boolean full, eats;     // eats: a saved place goes with it
+        int places = 3;
 
         void answered(byte[] b) {
             Proto e = new Proto(Arrays.copyOfRange(b, 14, b.length)).one(22);
-            if (e.has(25) || e.has(29)) {                       // names one by one, then it wants to know what we have
+            if (e.has(15)) {
+                byte[] lines = new byte[0];
+                for (long id : ids) {
+                    lines = Wire.join(lines, Proto.bytes(1, Wire.join(Proto.bytes(1, uuid((int) (id & 0xffff) - 1)), Proto.whole(2, 9))));
+                }
+                tell(24, full ? Proto.bytes(1, lines) : new byte[0]);
+            } else if (e.has(25) || e.has(29)) {                // names one by one, then: what has changed on your side?
                 Proto op = e.has(25) ? e.one(25).one(2) : e.one(29).one(1);
                 if (op.has(1)) {
                     int i = op.raw(1)[15];
                     tell(28, Wire.join(Proto.whole(1, 0), Proto.bytes(2, Wire.join(Proto.bytes(1, op.raw(1)), Proto.whole(2, 9),
                             Proto.bytes(4, Proto.bytes(2, ("Course " + i).getBytes()))))));
                 } else {
+                    tell(18, Proto.whole(3, 115));
+                }
+            } else if (e.has(19)) {
+                Proto q = e.one(19);
+                int kind = !q.has(1) ? -1 : q.has(3) ? 2 : q.number(2, -1) == 1 ? 1 : q.has(2) ? 3 : 0;
+                check(full == (kind == -1), "changes only in a short sync");
+                if (listens >= 0 && kind == listens / 10) {
                     tell(26, new byte[0]);
+                } else {
+                    tell(3, Proto.whole(1, 1));
                 }
             } else if (e.has(27)) {
-                if (e.one(27).has(2) && listens == (full ? 1 : 0)) {
-                    drop(e.one(27).one(2));
+                Proto q = e.one(27);
+                boolean turned = q.has(1) && q.raw(1).length > 0;
+                Proto l = turned ? q.one(1) : q.has(3) ? q.one(3) : q.one(2);
+                int kind = turned ? 3 : q.has(3) ? 2 : l.one(1).has(4) ? 0 : 1;
+                if (kind == listens % 10) {
+                    drop(l);
                 }
                 tell(3, Proto.whole(1, 1));
             }
         }
 
         void sync(Proto e) {
-            if (e.has(1)) {
-                full = e.one(1).number(1, 0) == 1;
-                send(5044, wrap(2, Proto.whole(1, 1)));
-                byte[] lines = new byte[0];
-                for (long id : ids) {
-                    lines = Wire.join(lines, Proto.bytes(1, Wire.join(Proto.bytes(1, uuid((int) (id & 0xffff) - 1)), Proto.whole(2, 9))));
-                }
-                tell(24, Proto.bytes(1, lines));
-            } else if (e.has(24)) {
-                if (listens == 2) {
-                    drop(e.one(24).one(1));
-                }
+            full = e.one(1).number(1, 0) == 1;
+            send(5044, wrap(2, Proto.whole(1, 1)));
+            byte[] p = new byte[0];
+            for (int i = 0; full && i < places; i++) {
+                p = Wire.join(p, Proto.bytes(1, Proto.bytes(1, uuid(i))));
             }
+            tell(14, Proto.bytes(1, p));
         }
 
         void drop(Proto digest) {
             Proto l = digest.one(1);
-            check(l.number(2, 0) == 9 && l.number(3, 0) == 1 && l.one(4).number(1, 0) > 1100000000L && digest.all(1).size() == 1, "deleted mark");
+            check(l.number(2, 0) == 9 && l.number(3, 0) == 1 && digest.all(1).size() == 1, "deleted mark");
+            places -= eats ? 1 : 0;
             int i = l.raw(1)[15];
             files.set(i, null);
             ids.remove(0x4547e08c00000000L + i + 1);
@@ -310,40 +325,30 @@ public final class FilesTest {
             Wire.fit(Arrays.copyOf(whole, i));                    // cut anywhere: no exception
         }
         newer();
-        byRights();
+        bySync();
         explore();
         hidden();
         System.out.println("FilesTest ok");
     }
 
     private static void newer() throws IOException {
-        for (int wants = 0; wants < 2; wants++) {
-            Watch w = new Watch();
-            w.wants = wants;
-            for (long i = 0; i < 5; i++) {
-                w.ids.add(0x9000000000000000L + i);              // the top bit set: read as unsigned
-            }
-            Files f = new Files(w);
-            f.hello();
-            List<Files.Course> c = f.courses();
-            check(c.size() == 5 && c.get(4).newer && c.get(4).time == 0x90000000L && c.get(4).size == 40000, "newer list, " + c.size());
-            check(!f.name(c.get(1)) && f.remove(c.get(1), false), "newer delete");
-            check(f.courses().size() == 4 && !w.ids.contains(c.get(1).high) && !w.asked.contains(5006), "only that one");
-            check(!f.remove(c.get(1), false), "twice is refused");
+        Watch w = new Watch();
+        for (long i = 0; i < 5; i++) {
+            w.ids.add(0x9000000000000000L + i);                  // the top bit set: read as unsigned
         }
+        Files f = new Files(w);
+        f.hello();
+        List<Files.Course> c = f.courses();
+        check(c.size() == 5 && c.get(4).newer && c.get(4).time == 0x90000000L && c.get(4).size == 40000, "newer list, " + c.size());
     }
 
-    /** As the Epix answered: the newer service lists but does not delete, the old way knows the numbers. */
-    private static void byRights() throws IOException {
-        int[][] watches = {{0xf0, -1}, {0xe0, -1}, {0xa0, -1}, {0x77, 0}, {0x77, 1}, {0x77, 2}, {0x77, -1}};     // the last one: nothing works
-        for (int[] kind : watches) {
-            int needs = kind[0];
+    /** As the Epix answered: lists but does not delete, asks in the Explore sync what has changed. */
+    private static void bySync() throws IOException {
+        for (int listens : new int[] {0, 1, 2, 3, 10, 23, 31, -1}) {
             Watch w = new Watch();
-            w.wants = 9;
             w.tail = true;
-            w.lists = false;
-            w.needs = needs;
-            w.listens = kind[1];
+            w.lists = w.deletes = false;
+            w.listens = listens;
             for (int i = 0; i < 6; i++) {
                 w.files.add(fit(i == 0 ? 4 : 6, "Course " + i, 100 + 10 * i));
                 w.types.add(i == 0 ? 4 : 6);
@@ -353,16 +358,13 @@ public final class FilesTest {
             f.hello();
             List<Files.Course> c = f.courses();
             check(f.name(c.get(2)) && "Course 2".equals(c.get(2).name) && c.get(2).index == 3, "name by size, " + c.get(2).name);
-            check(!f.name(c.get(0)) && c.get(0).index == 0, "a ride is not taken, whatever the list says");
-            if (needs == 0x77 && w.listens < 0) {
-                check(!f.remove(c.get(2), false) && f.courses().size() == 6, "says no when it is still there");
+            boolean yes = f.remove(c.get(2), false);
+            check(yes == listens >= 0 && f.courses().size() == (yes ? 5 : 6) && (w.files.get(2) == null) == yes, "sync delete " + listens);
+            check(!w.asked.contains(5006) && !w.asked.contains(5008) && w.files.get(0) != null && w.files.get(3) != null, "nothing else");
+            if (!yes) {
                 continue;
             }
-            check(f.remove(c.get(2), false) && w.files.get(2) == null && f.courses().size() == 5, "delete with rights");
-            int before = w.asked.size();
             check(f.remove(c.get(3), false) && w.files.get(3) == null, "the second one");
-            check(needs == 0x77 || !w.asked.subList(before, w.asked.size()).contains(5043), "by the way that worked, without the others");
-            check(needs == 0x77 || !f.remove(c.get(0), false) && w.files.get(0) != null, "never the ride");
             c.get(4).name = "Another";
             try {
                 f.remove(c.get(4), false);
@@ -370,6 +372,20 @@ public final class FilesTest {
             } catch (IOException e) {
                 check(w.files.get(4) != null, "wrong name, nothing deleted");
             }
+        }
+        Watch w = new Watch();
+        w.tail = w.eats = true;
+        w.listens = 0;
+        w.files.add(fit(6, "Course 0", 100));
+        w.types.add(6);
+        w.ids.add(0x4547e08c00000001L);
+        Files f = new Files(w);
+        f.hello();
+        try {
+            f.remove(f.courses().get(0), false);
+            check(false, "must stop");
+        } catch (IOException e) {
+            check(e.getMessage() != null && e.getMessage().contains("saved places"), "" + e);
         }
     }
 
@@ -431,7 +447,7 @@ public final class FilesTest {
         };
         Files f = new Files(w);
         f.hello();
-        f.explore(null, 0);
+        f.explore(null, 0, 0);
         check(got.equals(Arrays.asList("1", "1", "27", "25", "29", "29")), "answers " + got);
         check(said.contains("sync ended: 1, lines by type {0=1, 9=2}"), "log " + said);
     }

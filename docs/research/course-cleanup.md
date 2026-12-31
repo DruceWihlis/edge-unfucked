@@ -1,6 +1,6 @@
 # Research: too many courses on the watch and the Edge
 
-Date: 2026-12-31. Status: **research only, the watch lets us in and lists its courses, nothing deleted yet.** (unverified) = one user's report, or our own conclusion.
+Date: 2026-12-31. Status: **research only, the watch lets us in, lists its courses and takes new ones; nothing deleted yet.** (unverified) = one user's report, or our own conclusion.
 Devices: Epix Gen 2 (33 courses on it), Edge 1050, Pixel 9 XL with our Android app, Garmin Connect, routes from Komoot.
 
 Wanted, in the Unf\*cked Android app, for the watch and for the Edge:
@@ -87,7 +87,9 @@ Needed for A and for B alike, so it can be built whatever the probe says:
   [deleting there removes a course from the paired devices](https://support.garmin.com/en-AU/?faq=yt9dj8Vyw83Nu425FkBu87). So a way over Bluetooth exists. Its
   [list of lines](https://github.com/pschmitt/Gadgetbridge/blob/HEAD/GBProtobufGenerator/src/main/proto/garmin/gdi_explore_sync.proto) has the type "course" and a mark "deleted"; how a deletion is
   sent to the watch is not public, three guesses are in the test. Mind the inReach, which syncs through Explore too.
-- Test 5 tries all of it with one tap, see [Course test](../../android/coursetest/README.md).
+- Test 5: setting the right to erase does not help, and **a course we have sent ourselves cannot be deleted directly either**. Sending works (5005, 5003, 5004): in the list after seconds.
+  In the Explore sync the watch shows its courses with names and asks for our changes; it read none, because our answer to its question 18 was empty. Test 6 answers it, see
+  [Course test](../../android/coursetest/README.md). If that is refused too, the Bluetooth way can list and send but not delete, and way B is next.
 - **The layout of the delete message (5006) is not public**: Gadgetbridge and two other projects only name it or leave it out. What Gadgetbridge sends to free the watch is the flag
   "archived" (5008), for activities. Whether either removes a course is what G4 has to show.
 - Not acceptable: throwing Garmin Connect out ("close all handles"), or asking the rider to stop it. On the Edge that is LiveTrack.
@@ -99,8 +101,8 @@ Needed for A and for B alike, so it can be built whatever the probe says:
 | **G1** ([app built](../../android/coursetest/README.md), **open, twice, on the Epix, 2026-12-31**; Garmin Connect afterwards still to be confirmed) | Garmin Connect running: ask for GFDI on each channel, give it back after 5 s | "open", and Garmin Connect still syncs |
 | G2 (✅ **all 35 listed** by the newer service, 2026-12-31) | ask for the list | it has the courses, as many as the watch shows |
 | G3 | Garmin Connect afterwards: sync, notifications, heart rate still there | all as before |
-| G4 (by id ❌, by number ❌, all the rest in test 5) | delete **one** course | it is gone from the watch, also after the next sync |
-| G5 (in test 3) | send one test course | it is in the list and can be navigated |
+| G4 (direct ❌, Explore sync in test 6) | delete **one** course | it is gone from the watch, also after the next sync |
+| G5 (✅ sent and listed, 2026-12-31; to be looked at on the watch) | send one test course | it is in the list and can be navigated |
 
 G1 says "in use" -> this way is closed, no G2. G1 may be asked of the Edge too, at home. G2 to G5 on the Edge only after the watch has passed, with LiveTrack and inReach
 checked as in the heart rate probes.

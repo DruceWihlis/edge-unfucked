@@ -55,7 +55,9 @@ final class Files {
     private final LinkedList<byte[]> waiting = new LinkedList<byte[]>();
     private boolean info, config, scanned, listed;     // listed: the quick ways have found some, then empty means empty
     private int maxPacket = 375, requests, highest, sent, way = -1;
-    static final int WAYS = 8;
+    static final int SUMMARIES = 4, DIGESTS = 4;
+    private boolean asked;     // the watch has read our list
+    private int places;
     private final Map<String, String> lines = new HashMap<String, String>();     // courses of the Explore service: id, name
     private final Map<String, byte[]> uuids = new HashMap<String, byte[]>();
     private long lastSize;
@@ -327,82 +329,78 @@ final class Files {
         }
     }
 
-    /** One way after the other until the course is gone from the list. A way that has worked is then used for the others without a look. */
+    /**
+     * The direct ways are refused by the Epix, also for a course we have sent (test 5), so only the Explore sync is left. There the watch asks
+     * "what has changed on your side?" (18). With an empty answer it never reads our list, so the mark "deleted" was never seen. What a good
+     * answer looks like is not public: some are tried until it reads the list, then some ways to write the list until the course is gone.
+     */
     private boolean removeNewer(Course c) throws IOException {
         String before = c.name;
-        boolean known = number(c);
-        if (known && before != null && !before.equals(c.name)) {
+        if (number(c) && before != null && !before.equals(c.name)) {
             throw new IOException("#" + c.index + " is not this course, nothing deleted");
         }
-        byte[] line = null;     // its id in the Explore service
-        for (int w = 0; w < WAYS; w++) {
-            if (way >= 0 && way != w || w < 4 && !known) {
-                continue;
-            }
-            boolean yes = false;
-            Map<String, Integer> others = new TreeMap<String, Integer>(kindsNow);
-            link.progress("Way " + (w + 1) + " of " + WAYS + ": " + label(c));
-            link.say("way " + (w + 1));
-            try {
-                if (w >= 5) {
-                    if (line == null) {
-                        line = line(c);
-                    }
-                    explore(line, w - 5);
-                    pause(3000);
-                    yes = true;     // the list has to tell
-                } else if (w == 4) {
-                    byte[] id = Proto.bytes(1, Wire.join(Proto.fixed(1, c.high), Proto.fixed(2, c.low)));
-                    for (int direction = 1; direction >= 0 && !yes; direction--) {
-                        long result = service(13, Wire.join(id, Proto.whole(2, direction)), 14).number(1, -1);
-                        link.say("delete by id, direction " + direction + ": result " + result);
-                        yes = result == 0;
-                    }
-                } else {
-                    // the flags are rights as in ANT-FS: 80 read, 40 write, 20 erase, 10 archived. Read stays on, else we could not look again
-                    if (w < 3) {
-                        flags(c.index, w == 0 ? 0xf0 : w == 1 ? 0xe0 : 0xa0);
-                    }
-                    yes = erase(c.index, false);
+        byte[] line;
+        try {
+            line = line(c);
+        } catch (Refused e) {
+            link.say(e.getMessage());
+            return false;
+        }
+        for (int s = way >= 0 ? way / 10 : 0; s < SUMMARIES; s++) {
+            for (int d = way >= 0 ? way % 10 : 0; d < DIGESTS; d++) {
+                link.progress("Deleting " + label(c) + ", try " + (s * DIGESTS + d + 1) + " of up to " + SUMMARIES * DIGESTS);
+                link.say("try " + s + d);
+                asked = false;
+                Map<String, Integer> others = new TreeMap<String, Integer>(kindsNow);
+                try {
+                    explore(line, s, d);
+                } catch (Refused e) {
+                    link.say(e.getMessage());
                 }
-            } catch (Refused e) {
-                link.say(e.getMessage());
-            }
-            if (way == w) {
-                return yes;
-            }
-            boolean there = false;
-            for (Course x : newer()) {
-                there |= x.same(c);
-            }
-            for (Map.Entry<String, Integer> k : others.entrySet()) {
-                Integer n = kindsNow.get(k.getKey());
-                if (!k.getKey().equals("FIT_TYPE_" + COURSE) && !k.getKey().equals("FIT_TYPE_32") && (n == null || n < k.getValue())) {
-                    throw new IOException("STOP: something else is missing now, " + k.getKey() + " " + k.getValue() + " to " + n);
+                if (!asked) {
+                    link.say("it did not read our list");
+                    break;                       // another list does not help, another answer to 18 may
+                }
+                pause(3000);
+                boolean there = false;
+                for (Course x : newer()) {
+                    there |= x.same(c);
+                }
+                for (Map.Entry<String, Integer> k : others.entrySet()) {
+                    Integer n = kindsNow.get(k.getKey());
+                    if (!k.getKey().equals("FIT_TYPE_" + COURSE) && !k.getKey().equals("FIT_TYPE_32") && (n == null || n < k.getValue())) {
+                        throw new IOException("STOP: something else is missing now, " + k.getKey() + " " + k.getValue() + " to " + n);
+                    }
+                }
+                link.say(there ? "still in the list" : "gone from the list");
+                if (!there) {
+                    if (way < 0) {
+                        int places = this.places;
+                        explore(null, 0, 0);     // the saved places go through the same sync: none may be missing
+                        if (this.places < places) {
+                            throw new IOException("STOP: the course is gone, but also " + (places - this.places) + " saved places");
+                        }
+                    }
+                    way = s * 10 + d;
+                    return true;
+                }
+                if (way >= 0) {
+                    return false;
                 }
             }
-            link.say(there ? "still in the list" : "gone from the list");
-            if (!there) {
-                way = w;
-                return true;
+            if (way >= 0) {
+                return false;
             }
         }
         return false;
     }
 
-    private void flags(int index, int value) throws IOException {
-        waiting.clear();
-        send(FLAG, Wire.body(2, index, 1, value));
-        link.say("rights " + Integer.toHexString(value) + " for #" + index + ": answer " + hex(reply(FLAG)));
-    }
-
     /**
      * What the Garmin Explore app does with the watch, only to look: the watch shows its lines (tracks, routes, courses), we ask the courses
-     * for their names and say to everything else "thank you" and "I have nothing". With a victim: the same talk, and where the watch asks for our
-     * lines we name this one course as deleted. How that is written is a guess from the watch's own messages, so there are several. how 0:
-     * answer in a short sync, 1: answer in a full one, 2: we tell it unasked in a full one.
+     * for their names and say to everything else "thank you" and "I have nothing". With a victim: a sync of changes only, we say that there is one, and
+     * name this course as deleted when the watch reads our list. Never in a full sync: there an empty list of places could mean "delete all".
      */
-    void explore(byte[] victim, int how) throws IOException {
+    void explore(byte[] victim, int summary, int digest) throws IOException {
         exploring = true;
         byte[] me = "Unfucked courses".getBytes(StandardCharsets.US_ASCII);     // 16 bytes, our name in this service
         LinkedList<byte[]> ask = new LinkedList<byte[]>();
@@ -410,7 +408,8 @@ final class Files {
         Map<Integer, byte[]> parts = new HashMap<Integer, byte[]>();
         boolean second = false;
         try {
-            start(me, true, victim != null && how == 0);
+            places = victim == null ? 0 : places;
+            start(me, true, victim != null);
             while (true) {
                 byte[] r = next(REQUEST, RESPONSE);
                 if (r.length < 16) {
@@ -443,11 +442,7 @@ final class Files {
                             return;
                         }
                         second = true;
-                        start(me, false, victim != null && how == 0);
-                    } else if (victim != null && how == 2) {
-                        byte[] m = Proto.bytes(22, Proto.bytes(24, Proto.bytes(1, gone(victim))));
-                        link.say("we tell: deleted");
-                        send(REQUEST, Wire.join(Wire.body(2, ++requests, 4, 0, 4, m.length, 4, m.length), m));
+                        start(me, false, victim != null);
                     }
                     continue;
                 } else if (what == 3) {
@@ -459,14 +454,27 @@ final class Files {
                     continue;
                 }
                 byte[] answer = what == 18 ? new byte[0] : Proto.whole(1, 0);
-                if (what == 1) {
+                if (what == 14 && victim == null) {
+                    places += q.one(1).all(1).size();
+                } else if (what == 18 && victim != null) {
+                    long now = System.currentTimeMillis() / 1000 - 631065600L;     // a number that only grows
+                    answer = Proto.whole(1, now);
+                    if (summary == 1) {
+                        answer = Wire.join(answer, Proto.whole(2, 1));
+                    } else if (summary == 2) {
+                        answer = Wire.join(answer, Proto.whole(2, 1), Proto.whole(3, now));
+                    } else if (summary == 3) {
+                        answer = Wire.join(answer, Proto.whole(2, 0));
+                    }
+                    link.say("asked 18: " + hex(q.all()) + ", we answer " + hex(answer));
+                } else if (what == 1) {
                     answer = Wire.join(Proto.whole(1, 1), Proto.whole(3, 2), Proto.bytes(4, me));
                 } else if (what == 24) {
                     for (Proto l : q.one(1).all(1)) {
                         long kind = l.number(2, -1);
                         Integer n = types.get(kind);
                         types.put(kind, n == null ? 1 : n + 1);
-                        if (kind == 9) {
+                        if (kind == 9 && victim == null) {
                             link.say("course " + hex(l.raw(1)) + (l.number(3, 0) != 0 ? ", deleted" : ""));
                             if (l.number(3, 0) == 0 && victim == null) {
                                 lines.put(hex(l.raw(1)), null);
@@ -481,9 +489,11 @@ final class Files {
                     link.say("line " + hex(l.raw(1)) + ": " + l.one(4).text(2));
                     lines.put(hex(l.raw(1)), l.one(4).text(2));
                     answer = ask.isEmpty() ? new byte[0] : Proto.bytes(1, summary(ask.removeFirst()));
-                } else if (what == 26 && victim != null && how < 2) {
-                    link.say("asked for our lines, we answer: deleted");
-                    answer = Wire.join(answer, Proto.bytes(2, gone(victim)));
+                } else if (what == 26 && victim != null) {
+                    asked = true;
+                    answer = digest == 3 ? Wire.join(Proto.bytes(1, gone(victim, true)), Proto.whole(2, 0))
+                            : Wire.join(answer, Proto.bytes(digest == 2 ? 3 : 2, gone(victim, digest != 1)));
+                    link.say("asked for our list, we answer " + hex(answer));
                 } else {
                     link.say("asked " + what + ": " + hex(q.all()));
                 }
@@ -491,7 +501,7 @@ final class Files {
                 send(RESPONSE, Wire.join(Wire.body(2, id, 4, 0, 4, m.length, 4, m.length), m));
             }
         } finally {
-            link.say("lines by type " + types);
+            link.say("lines by type " + types + ", saved places " + places);
             exploring = false;
         }
     }
@@ -499,7 +509,7 @@ final class Files {
     /** The id of the course in the Explore service: the same as in the file list, or the one line with this name. */
     private byte[] line(Course c) throws IOException {
         if (lines.isEmpty()) {
-            explore(null, 0);
+            explore(null, 0, 0);
         }
         byte[] id = new byte[16], turned = new byte[16];
         for (int i = 0; i < 16; i++) {
@@ -528,7 +538,10 @@ final class Files {
     }
 
     /** One course with the mark "deleted", changed just now. */
-    private byte[] gone(byte[] uuid) {
+    private byte[] gone(byte[] uuid, boolean stamps) {
+        if (!stamps) {
+            return Proto.bytes(1, Wire.join(Proto.bytes(1, uuid), Proto.whole(2, 9), Proto.whole(3, 1)));
+        }
         byte[] now = Proto.whole(1, System.currentTimeMillis() / 1000 - 631065600L);
         return Proto.bytes(1, Wire.join(Proto.bytes(1, uuid), Proto.whole(2, 9), Proto.whole(3, 1), Proto.bytes(4, now), Proto.bytes(5, now),
                 Proto.bytes(6, now), Proto.bytes(7, now), Proto.bytes(8, now)));
