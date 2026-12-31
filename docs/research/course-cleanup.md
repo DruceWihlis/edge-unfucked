@@ -1,6 +1,6 @@
 # Research: too many courses on the watch and the Edge
 
-Date: 2026-12-31. Status: **research only, the watch lets us in, lists its courses and takes new ones; nothing deleted yet.** (unverified) = one user's report, or our own conclusion.
+Date: 2026-12-31. Status: **over Bluetooth the watch lists its courses and takes new ones but deletes none; a watch app of our own is written, not tried yet (see Next).** (unverified) = one user's report, or our own conclusion.
 Devices: Epix Gen 2 (33 courses on it), Edge 1050, Pixel 9 XL with our Android app, Garmin Connect, routes from Komoot.
 
 Wanted, in the Unf\*cked Android app, for the watch and for the Edge:
@@ -132,9 +132,15 @@ checked as in the heart rate probes.
   and [deleting there leaves the copy on the device](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/340816/courses-do-not-sync).
 
 ## Next
-What works over Bluetooth, next to each other on 2026-12-31: list with names and count, send. What does not: delete. The Explore sync gets as far as "send me your collections" and no further with guessing.
+Bluetooth lists (with names) and sends, but does not delete. The Garmin Explore app did not sync with the watch, so there was nothing to record. **Way B it is, decided 2026-12-31.**
 
-1. **Record instead of guess:** Android's Bluetooth HCI log while the Garmin Explore app deletes one course from the watch. It has the exact messages. Needs Garmin Explore on the phone, mind the
-   inReach and that the watch may then leave courses to Explore. The recording also holds other Bluetooth traffic of the phone: never into this repo.
-2. Not wanted, or it does not show it: **way B**, a Connect IQ app that fetches its courses and removes them itself. The old ones go once by hand.
-3. Either way: the list with **Watch** / **Edge**, the count and the FIT writer in the Android app.
+Written, **not compiled and not run on a watch yet** (the Garmin SDK is only on the home computer):
+- `app/watch`: a watch app for the Epix Gen 2. Opening it makes the courses it has loaded the same as in the phone app. `make courses`, `make sideload-courses` (one USB copy).
+- Android: the newest 5 routes go to the watch as FIT (`Course`, `WatchCourses`, `/v1/courses` and `/v1/course/<key>.fit` on 127.0.0.1); swipe to delete, delete all, Undo. Tested on the JVM.
+
+To see on the watch, in this order:
+1. Does it load a course from 127.0.0.1 at all, and is it in the list of courses?
+2. Delete that route on the phone, open the watch app: is the course gone?
+3. Still gone after a sync with Garmin Connect?
+
+Then: the Edge the same way; remove `android/coursetest`. The 36 old courses (with "Unfucked test") go once by hand on the watch.

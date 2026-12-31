@@ -14,12 +14,13 @@ Edge, Route field -> Garmin Connect -> http://127.0.0.1:27615/v1/routes -> the a
 | `Gpx`, `Profile`, `Surface` | the same results as `server/gpxprofile.py` and `server/surface.py`; every build compares them (`android/test/golden.py`) |
 | `RouteStore` | the files, and the reply for the Edge: the format of the server, at most 4500 bytes, the newest routes first |
 | `Routes` | the one store of the app and the thread that looks up surfaces |
-| `BatteryServer` | `GET /battery` and `GET /v1/routes` on 127.0.0.1 |
+| `BatteryServer` | `GET /battery` and `GET /v1/routes` on 127.0.0.1; for the watch `GET /v1/courses` and `GET /v1/course/<key>.fit` |
+| `WatchCourses`, `Course` | the newest 5 routes as FIT courses for the watch app (`app/watch`), one file each ([research](research/course-cleanup.md#next)) |
 | `MainActivity`, `Screens`, `ProfileView` | the screens; the profile has the colours of the Edge (`Shape` = `RouteShape` + `ClimbNav`) |
 
 - Changing the maths in Python means changing it in Java too: the build fails until both agree.
 - Only a few routes fit complete into one reply. The rider ticks which ones; the others stay on the phone (**Put it on my Unf\*cked screen**).
-- The GPX is not kept. While the surface is missing, the thinned out track is kept to try again.
+- The GPX is not kept, only the FIT course made from it. While the surface is missing, the thinned out track is kept to try again.
 
 ## On the Edge (`app/pairing/PhoneApp.mc`, `RouteFetcher.mc`)
 - The reply of the app has `"app":1` once the rider has added a route to it. From then on the Edge asks only the app. If the app does not

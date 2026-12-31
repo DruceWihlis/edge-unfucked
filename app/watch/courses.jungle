@@ -1,0 +1,4 @@
+# The watch app that keeps the courses of the phone app on the watch (see Makefile: make courses).
+project.manifest = manifest-courses.xml
+base.sourcePath = source
+base.resourcePath = resources

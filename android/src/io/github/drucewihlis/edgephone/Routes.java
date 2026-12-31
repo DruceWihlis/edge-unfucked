@@ -16,6 +16,7 @@ final class Routes {
     static final long RETRY_S = 60;      // the app or the Edge is there again: not more often than this
 
     private static RouteStore store;
+    private static WatchCourses watch;
     private static boolean working;
 
     static synchronized RouteStore store(Context c) {
@@ -23,6 +24,13 @@ final class Routes {
             store = new RouteStore(new File(c.getFilesDir(), "routes"));
         }
         return store;
+    }
+
+    static synchronized WatchCourses watch(Context c) {
+        if (watch == null) {
+            watch = new WatchCourses(new File(c.getFilesDir(), "watch"), store(c));
+        }
+        return watch;
     }
 
     /** Has the rider ever kept a route in this app? Then the Edge asks only the app. */

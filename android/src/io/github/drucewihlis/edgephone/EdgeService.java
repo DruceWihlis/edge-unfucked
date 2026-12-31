@@ -6,6 +6,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.IBinder;
@@ -16,7 +17,7 @@ import java.io.IOException;
  * Runs the server for the phone battery and the routes while the Edge is connected. A foreground service, so Android does not stop it in the pocket. Started by
  * PresenceService (Android sees the Edge), LinkReceiver (Bluetooth connects) or by opening the app; the diary says which one it was.
  */
-public final class EdgeService extends Service implements BatteryServer.Source {
+public final class EdgeService extends Service implements BatteryServer.Source, BatteryServer.Courses {
     static final String WHY = "why";
     private static final String CHANNEL = "edge";
     private static final long GONE_MS = 6 * 60 * 1000;     // not connected and nobody asked for this long: stop (the Edge asks every 10-30 s)
@@ -28,7 +29,7 @@ public final class EdgeService extends Service implements BatteryServer.Source {
     private final Handler main = new Handler(Looper.getMainLooper());
     private BatteryServer server;
     private Cellular cellular;
-    private long lastLog, lastRoutesLog;
+    private long lastLog, lastRoutesLog, lastClean;
     private final Runnable stop = new Runnable() {
         @Override
         public void run() {
@@ -84,7 +85,7 @@ public final class EdgeService extends Service implements BatteryServer.Source {
         cellular = new Cellular(this);
         cellular.start(this);
         try {
-            server = new BatteryServer(this);
+            server = new BatteryServer(this, this);
         } catch (IOException e) {
             Store.log(this, "ERROR: port " + BatteryServer.PORT + " is taken");
         }
@@ -109,6 +110,10 @@ public final class EdgeService extends Service implements BatteryServer.Source {
         }
         Store.log(this, "started: " + why);
         Routes.surfaces(this);
+        if (System.currentTimeMillis() - lastClean > 60 * 60 * 1000) {
+            lastClean = System.currentTimeMillis();
+            Routes.watch(this).clean();
+        }
         plan();
         return START_STICKY;
     }
@@ -202,6 +207,29 @@ public final class EdgeService extends Service implements BatteryServer.Source {
         }
         Routes.surfaces(this);       // the phone may be online again
         alive();
+    }
+
+    // ---- BatteryServer.Courses, the same thread
+    @Override
+    public String list(String have) {
+        SharedPreferences.Editor e = Store.prefs(this).edit().putBoolean("watch", true);
+        if (have != null) {
+            e.putString("watchHas", have);
+            Store.log(this, "Watch has " + (have.length() == 0 ? 0 : have.split(",").length) + " courses");
+        } else {
+            Store.log(this, "Watch asked for the courses");
+        }
+        e.apply();
+        lastAsked = System.currentTimeMillis();
+        alive();
+        return Routes.watch(this).list(Routes.used(this));
+    }
+
+    @Override
+    public byte[] file(String key) {
+        byte[] fit = Routes.watch(this).file(key);
+        Store.log(this, fit != null ? "Watch loads a course, " + (fit.length + 512) / 1024 + " KB" : "Watch asked for a course that is gone");
+        return fit;
     }
 
     /** Somebody asks: the time to stop starts again. */

@@ -44,6 +44,7 @@ final class Screens {
     static final String SURFACE_FAILED = "No surface yet. It tries again when you are online.";
     static final String NO_CLIMBS = "No climbs worth a name.";
     static final String DELETE = "Delete route";
+    static final String DELETE_ALL = "Delete all routes";
     static final String UNDO = "Undo";
     static final String NOT_A_ROUTE = "That's not\na route.";
     static final String NOT_A_ROUTE_LINE = "I need a GPX file, 5 MB at most.";
@@ -112,6 +113,16 @@ final class Screens {
     /** The same in the list of routes. */
     static String mark(boolean taken, boolean on) {
         return !on ? "Not on Unf*cked screen" : taken ? "On your Unf*cked screen" : "Going to your Unf*cked screen";
+    }
+
+    /** The same for the watch: has = it is there now, course = there is a file for it, wanted = one of the newest. */
+    static String watch(boolean has, boolean course, boolean wanted) {
+        return !course ? "Not for the watch: add the GPX again" : !wanted ? "Not on your watch: 5 newest only"
+                : has ? "On your watch" : "Open Unf*cked on your watch to get it";
+    }
+
+    static String deleted(String first, int n) {
+        return n == 1 ? first + " deleted" : n + " routes deleted";
     }
 
     static String km(int m) {

@@ -13,7 +13,9 @@ import android.content.IntentFilter;
 import android.content.IntentSender;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.database.Cursor;
@@ -28,6 +30,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -67,7 +70,7 @@ public final class MainActivity extends Activity {
     private boolean problemPage;     // the line on top of the routes was tapped
     private boolean reading;         // a GPX is being read
     private String trouble, troubleLine;     // what was wrong with that GPX
-    private RouteStore.Route deleted;        // for Undo
+    private final List<RouteStore.Route> deleted = new ArrayList<RouteStore.Route>();     // for Undo
     private long deletedAt;
     private Uri next;                // another GPX that came while one was being read
     private ScrollView scroll;
@@ -150,7 +153,9 @@ public final class MainActivity extends Activity {
                     Gpx.Track track = Gpx.parse(new ByteArrayInputStream(Routes.all(getContentResolver().openInputStream(uri), MAX_GPX)));
                     String name = RouteStore.nameOf(track.name, fileName(uri));
                     try {
-                        id = Routes.store(MainActivity.this).add(track.pts, name, Routes.now()).id;
+                        RouteStore.Route r = Routes.store(MainActivity.this).add(track.pts, name, Routes.now());
+                        id = r.id;
+                        Routes.watch(MainActivity.this).save(r.id, r.name, track.pts);
                     } catch (IOException e) {
                         bad = Screens.NOT_SAVED;
                         line = Screens.NOT_SAVED_LINE;
@@ -659,7 +664,24 @@ public final class MainActivity extends Activity {
     }
 
     private boolean undo() {
-        return deleted != null && System.currentTimeMillis() - deletedAt < UNDO_MS;
+        return !deleted.isEmpty() && System.currentTimeMillis() - deletedAt < UNDO_MS;
+    }
+
+    /** Off the list at once; the bar with Undo is the only question. One more within its time joins the ones before. */
+    private void delete(List<RouteStore.Route> routes) {
+        if (!undo()) {
+            deleted.clear();
+        }
+        for (RouteStore.Route r : routes) {
+            picked.remove(r.id);
+            RouteStore.Route gone = Routes.store(this).delete(r.id);
+            if (gone != null) {
+                deleted.add(gone);
+            }
+        }
+        deletedAt = System.currentTimeMillis();
+        openId = null;
+        refresh();
     }
 
     private String connection() {
@@ -672,7 +694,10 @@ public final class MainActivity extends Activity {
         List<RouteStore.Route> routes = Routes.store(this).list();
         String line = problem != null ? problem : connection();
         boolean undo = undo();
-        StringBuilder key = new StringBuilder("home|" + line + "|" + undo);
+        final SharedPreferences prefs = Store.prefs(this);
+        String has = prefs.getBoolean("watch", false) ? prefs.getString("watchHas", "") : null;      // null = no watch app here
+        List<WatchCourses.Item> wanted = has != null ? Routes.watch(this).wanted() : new ArrayList<WatchCourses.Item>();
+        StringBuilder key = new StringBuilder("home|" + line + "|" + undo + has + deleted.size());
         for (RouteStore.Route r : routes) {
             key.append('|').append(r.id).append(r.name).append(r.off).append(r.taken);
         }
@@ -722,7 +747,30 @@ public final class MainActivity extends Activity {
                     refresh();
                 }
             });
-            box.addView(item);
+            if (has != null) {
+                boolean want = false, there = false;
+                for (WatchCourses.Item w : wanted) {
+                    if (w.id.equals(r.id)) {
+                        want = true;
+                        there = ("," + has + ",").contains("," + w.key + ",");
+                    }
+                }
+                item.addView(state(Screens.watch(there, Routes.watch(this).has(r.id), want), there, 15), at(SIDE, 4));
+            }
+            box.addView(swipeToDelete(item, r));
+        }
+        if (routes.size() > 1) {
+            final List<RouteStore.Route> all = routes;
+            TextView del = label(Screens.DELETE_ALL, text, 16, RED);
+            del.setGravity(Gravity.CENTER_VERTICAL);
+            del.setMinHeight(dp(52));
+            del.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    delete(all);
+                }
+            });
+            box.addView(del, at(SIDE, 8));
         }
         View add = button(Screens.ADD, new View.OnClickListener() {
             @Override
@@ -748,7 +796,7 @@ public final class MainActivity extends Activity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackground(rounded(LINE));
         bar.setMinimumHeight(dp(64));
-        TextView t = label(deleted.name + " deleted", text, 17, Color.WHITE);
+        TextView t = label(Screens.deleted(deleted.get(0).name, deleted.size()), text, 17, Color.WHITE);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         t.setPadding(dp(18), 0, 0, 0);
@@ -761,15 +809,15 @@ public final class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 try {
-                    if (deleted != null) {
-                        deleted.taken = false;
-                        Routes.store(MainActivity.this).put(deleted);
+                    for (RouteStore.Route r : deleted) {
+                        r.taken = false;
+                        Routes.store(MainActivity.this).put(r);
                     }
                 } catch (IOException e) {
                     trouble = Screens.NOT_SAVED;
                     troubleLine = Screens.NOT_SAVED_LINE;
                 }
-                deleted = null;
+                deleted.clear();
                 Routes.surfaces(MainActivity.this);
                 refresh();
             }
@@ -800,7 +848,7 @@ public final class MainActivity extends Activity {
                     v.setTranslationX(dx);
                     v.setAlpha(Math.max(0, 1 - Math.abs(dx) / v.getWidth()));
                 } else if (e.getActionMasked() == MotionEvent.ACTION_UP && Math.abs(dx) > v.getWidth() / 3f) {
-                    deleted = null;
+                    deleted.clear();
                     refresh();
                 } else {
                     v.animate().translationX(0).alpha(1);
@@ -808,6 +856,73 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
+    }
+
+    /** A swipe to the left uncovers a red bin; let go past a third of the width and the route is gone, less slides back. */
+    private View swipeToDelete(final View item, final RouteStore.Route r) {
+        FrameLayout both = new FrameLayout(this);
+        final View red = new View(this) {
+            @Override
+            protected void onDraw(Canvas c) {
+                c.drawColor(RED);
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                p.setColor(Color.WHITE);
+                float x = getWidth() - dp(52), y = getHeight() / 2f - dp(14);
+                c.drawRect(x + dp(8), y, x + dp(16), y + dp(3), p);                   // handle, lid, can
+                c.drawRect(x, y + dp(3), x + dp(24), y + dp(6), p);
+                c.drawRect(x + dp(3), y + dp(8), x + dp(21), y + dp(28), p);
+                p.setColor(RED);
+                for (int i = 0; i < 3; i++) {
+                    c.drawRect(x + dp(7 + 4 * i), y + dp(11), x + dp(9 + 4 * i), y + dp(25), p);
+                }
+            }
+        };
+        red.setVisibility(View.INVISIBLE);
+        both.addView(red, new FrameLayout.LayoutParams(-1, -1));
+        item.setBackgroundColor(Color.BLACK);
+        both.addView(item, new FrameLayout.LayoutParams(-1, -2));
+        final int slop = ViewConfiguration.get(this).getScaledTouchSlop();
+        item.setOnTouchListener(new View.OnTouchListener() {
+            private float x, y;
+            private boolean swiping;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                float dx = Math.min(0, e.getRawX() - x);
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        x = e.getRawX();
+                        y = e.getRawY();
+                        swiping = false;
+                        return false;                  // still a tap or a scroll
+                    case MotionEvent.ACTION_MOVE:
+                        if (!swiping && -dx > slop && -dx > 2 * Math.abs(e.getRawY() - y)) {
+                            swiping = true;
+                            red.setVisibility(View.VISIBLE);
+                            v.getParent().requestDisallowInterceptTouchEvent(true);
+                            v.setPressed(false);
+                            v.cancelLongPress();
+                        }
+                        if (swiping) {
+                            v.setTranslationX(dx);
+                        }
+                        return swiping;
+                    default:
+                        if (!swiping) {
+                            return false;
+                        }
+                        swiping = false;
+                        v.setPressed(false);
+                        if (e.getActionMasked() == MotionEvent.ACTION_UP && -dx > v.getWidth() / 3f) {
+                            delete(java.util.Collections.singletonList(r));
+                        } else {
+                            v.animate().translationX(0);
+                        }
+                        return true;
+                }
+            }
+        });
+        return both;
     }
 
     private void drawRoute(final RouteStore.Route r) {
@@ -846,10 +961,7 @@ public final class MainActivity extends Activity {
         del.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                deleted = Routes.store(MainActivity.this).delete(r.id);
-                deletedAt = System.currentTimeMillis();
-                openId = null;
-                refresh();
+                delete(java.util.Collections.singletonList(r));
             }
         });
         box.addView(del, at(SIDE, 18));
@@ -893,7 +1005,7 @@ public final class MainActivity extends Activity {
                 ticked.add(r);
             }
         }
-        StringBuilder key = new StringBuilder("pick|" + picked + undo());
+        StringBuilder key = new StringBuilder("pick|" + picked + undo() + deleted.size());
         for (RouteStore.Route r : store.list()) {
             key.append('|').append(r.id).append(r.off);
         }
@@ -929,10 +1041,7 @@ public final class MainActivity extends Activity {
             del.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    picked.remove(r.id);
-                    deleted = store.delete(r.id);
-                    deletedAt = System.currentTimeMillis();
-                    refresh();
+                    delete(java.util.Collections.singletonList(r));
                 }
             });
             item.addView(del);

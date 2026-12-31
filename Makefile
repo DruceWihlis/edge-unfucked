@@ -105,6 +105,23 @@ sideload-varia: varia
 	@test -n "$(DEVICE_APPS)" || { echo "Edge not mounted via MTP; see README (or set DEVICE_APPS)"; exit 1; }
 	gio copy bin/VariaTest.prg "$(DEVICE_APPS)/"
 
+# ---- the watch app that keeps the courses of the phone app on an Epix Gen 2 (docs/research/course-cleanup.md): not in build-all, release or store
+WATCH ?= epix2
+.PHONY: courses sideload-courses
+courses: check
+	@mkdir -p bin
+	$(MONKEYC) -f app/watch/courses.jungle -d $(WATCH) -o bin/UnfuckedCourses.prg -y $(DEV_KEY) -w -l 2 -O 3z
+# WATCH_APPS=mtp://<host>/Internal Storage/GARMIN/Apps ; plug in only the watch, not the Edge
+sideload-courses: courses
+	@test -n "$(MTP_HOST)$(WATCH_APPS)" || { echo "Watch not mounted via MTP (or set WATCH_APPS)"; exit 1; }
+	@if [ -n "$(WATCH_APPS)" ]; then to="$(WATCH_APPS)"; else \
+	    for d in GARMIN/Apps GARMIN/APPS Garmin/Apps; do \
+	        t="mtp://$(subst mtp:host=,,$(MTP_HOST))/Internal Storage/$$d"; \
+	        if gio info "$$t" >/dev/null 2>&1; then to="$$t"; break; fi; \
+	    done; fi; \
+	test -n "$$to" || { echo "No Apps folder found, set WATCH_APPS"; exit 1; }; \
+	echo "Copying to $$to"; gio copy bin/UnfuckedCourses.prg "$$to/"
+
 build-all: $(SCREENS)
 demo-all: $(addprefix demo-,$(SCREENS))
 sideload-all: $(addprefix sideload-,$(SCREENS))

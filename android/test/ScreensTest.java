@@ -47,6 +47,10 @@ public final class ScreensTest {
         check(Screens.onlyEdge(new String[] {"Edge 530", "Edge 1050"}) == -1, "two Edges: ask");
         check(Screens.onlyEdge(new String[] {"Buds", null}) == -1, "no Edge: ask");
 
+        check(Screens.watch(true, true, true).equals("On your watch") && Screens.watch(false, true, false).startsWith("Not on")
+                && Screens.watch(false, false, false).endsWith("again") && Screens.watch(false, true, true).startsWith("Open"), "the watch");
+        check(Screens.deleted("Hills", 1).equals("Hills deleted") && Screens.deleted("Hills", 3).equals("3 routes deleted"), "deleted");
+
         long now = 100000000L;
         check(Screens.connection("Edge 1050", true, 0, now).equals("Edge 1050 is connected"), "connected");
         check(Screens.connection("Edge 1050", false, now - 60000, now).equals("Edge 1050 is connected"), "asked lately");

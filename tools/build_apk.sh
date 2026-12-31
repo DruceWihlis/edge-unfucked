@@ -31,6 +31,8 @@ for t in BatteryServerTest ScreensTest; do java -cp "$W/classes:$W/test" io.gith
 python3 android/test/golden.py "$W/golden.json"
 for t in ProfileTest SurfaceTest; do java -cp "$W/classes:$W/test" io.github.drucewihlis.edgephone.$t "$W/golden.json"; done
 java -cp "$W/classes:$W/test" io.github.drucewihlis.edgephone.RouteStoreTest "$W"
+java -cp "$W/classes:$W/test" io.github.drucewihlis.edgephone.WatchCoursesTest "$W"
+[ -z "${KEEP_FIT:-}" ] || cp "$W/course.fit" "$KEEP_FIT"
 if command -v d8 >/dev/null; then
   d8 --min-api 31 --lib "$SDK" --output "$W" $(find "$W/classes" -name '*.class')
 else
