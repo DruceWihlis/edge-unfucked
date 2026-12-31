@@ -45,7 +45,7 @@ public final class TestActivity extends Activity implements Ble.Log {
         LinearLayout box = column();
         box.setPadding(pad, pad, pad, pad);
         state = text(24, Color.WHITE);
-        state.setText("Course test 3\nAt home, not on a ride. Garmin Connect stays on.");
+        state.setText("Course test 4\nAt home, not on a ride. Garmin Connect stays on.");
         box.addView(state);
         buttons = column();
         box.addView(buttons);
@@ -190,7 +190,7 @@ public final class TestActivity extends Activity implements Ble.Log {
 
     /** all = the courses that were on the screen: one that came since then stays. */
     private void work(BluetoothDevice d, Files.Course victim, List<Files.Course> all, boolean archive, boolean send) {
-        say("---- test 3, " + d.getName() + (send ? ", send" : victim == null && all == null ? ", read" : (archive ? ", archive" : ", delete") + (all != null ? " all" : "")));
+        say("---- test 4, " + d.getName() + (send ? ", send" : victim == null && all == null ? ", read" : (archive ? ", archive" : ", delete") + (all != null ? " all" : "")));
         List<Files.Course> victims = all != null ? all : new ArrayList<Files.Course>();
         if (victim != null) {
             victims.add(victim);
@@ -273,7 +273,7 @@ public final class TestActivity extends Activity implements Ble.Log {
     }
 
     private static String label(Files.Course c) {
-        return (c.name != null ? c.name : c.newer ? "Course" : "no name, #" + c.index) + ", " + (c.size + 1023) / 1024 + " KB"
+        return (c.name != null ? c.name : c.newer ? "Course" + (c.index > 0 ? " #" + c.index : "") : "no name, #" + c.index) + ", " + (c.size + 1023) / 1024 + " KB"
                 + (c.time > 0 && c.time < 0xffffffffL ? ", " + new SimpleDateFormat("d MMM yyyy HH:mm", Locale.US).format(new Date((c.time + 631065600L) * 1000)) : "");
     }
 

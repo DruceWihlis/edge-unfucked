@@ -16,7 +16,7 @@ public final class FilesTest {
         final LinkedList<byte[]> out = new LinkedList<byte[]>();
         final Wire.Unframer in = new Wire.Unframer();
         final List<Long> ids = new ArrayList<Long>();           // courses only the newer service knows
-        boolean deletes = true, limits = true, breakOnce, lists = true, hasNewer = true;
+        boolean deletes = true, limits = true, breakOnce, lists = true, hasNewer = true, tail;     // tail: the ids end with the old number
         int wants = 1;                                          // the direction the delete of the newer service insists on
         byte[] coming;
         byte[] sending;
@@ -75,6 +75,11 @@ public final class FilesTest {
                 } else if (type == 5006 || type == 5008) {
                     check(b.length == (type == 5006 ? 2 : 3) && (type == 5006 || b[2] == 0x10), "delete layout");
                     if (deletes || type == 5008) {
+                        for (int k = ids.size() - 1; k >= 0; k--) {
+                            if (tail && (ids.get(k) & 0xffff) == Wire.u16(b, 0)) {
+                                ids.remove(k);
+                            }
+                        }
                         files.set(Wire.u16(b, 0) - 1, null);
                     }
                     send(5000, Wire.body(2, type, 1, deletes || type == 5008 ? 0 : 2));
@@ -104,6 +109,11 @@ public final class FilesTest {
             }
         }
 
+        long length(long id) {
+            int i = (int) id & 0xffff;
+            return i > 0 && i <= files.size() && files.get(i - 1) != null ? files.get(i - 1).length : 40000;
+        }
+
         /** Two courses a page, the type name only on the first, the answer in two pieces. */
         void newer(byte[] b) {
             check(Wire.u32(b, 2) == 0 && Wire.u32(b, 6) == b.length - 14 && Wire.u32(b, 10) == b.length - 14, "envelope");
@@ -123,7 +133,7 @@ public final class FilesTest {
                 for (int i = from; i < Math.min(from + 2, ids.size()); i++) {
                     byte[] kind = i == from ? Wire.join(Proto.bytes(2, "FIT_TYPE_6".getBytes()), Proto.whole(3, 7)) : Proto.whole(3, 7);
                     r = Wire.join(r, Proto.bytes(4, Wire.join(Proto.bytes(1, Wire.join(Proto.fixed(1, ids.get(i)), Proto.fixed(2, -2))),
-                            Proto.bytes(2, kind), Proto.whole(3, 40000))));
+                            Proto.bytes(2, kind), Proto.whole(3, length(ids.get(i))))));
                 }
                 r = Proto.bytes(10, from + 2 < ids.size() ? Wire.join(r, Proto.whole(2, from + 2)) : r);
             } else {
@@ -228,12 +238,13 @@ public final class FilesTest {
             Wire.fit(Arrays.copyOf(whole, i));                    // cut anywhere: no exception
         }
         newer();
+        byTail();
         hidden();
         System.out.println("FilesTest ok");
     }
 
     private static void newer() throws IOException {
-        for (int wants = -1; wants < 2; wants++) {
+        for (int wants = 0; wants < 2; wants++) {
             Watch w = new Watch();
             w.wants = wants;
             for (long i = 0; i < 5; i++) {
@@ -243,9 +254,42 @@ public final class FilesTest {
             f.hello();
             List<Files.Course> c = f.courses();
             check(c.size() == 5 && c.get(4).newer && c.get(4).time == 0x90000000L && c.get(4).size == 40000, "newer list, " + c.size());
-            check(f.name(c.get(1)) && f.remove(c.get(1), false), "newer delete");
+            check(!f.name(c.get(1)) && f.remove(c.get(1), false), "newer delete");
             check(f.courses().size() == 4 && !w.ids.contains(c.get(1).high) && !w.asked.contains(5006), "only that one");
             check(!f.remove(c.get(1), false), "twice is refused");
+        }
+    }
+
+    /** As the Epix answered: the newer service lists but does not delete. */
+    private static void byTail() throws IOException {
+        for (int k = 0; k < 2; k++) {
+            Watch w = new Watch();
+            w.wants = 9;
+            w.tail = true;
+            w.lists = false;
+            w.deletes = k == 0;     // else only "archive" works
+            for (int i = 0; i < 6; i++) {
+                w.files.add(fit(i == 0 ? 4 : 6, "Course " + i, 100 + 10 * i));
+                w.types.add(i == 0 ? 4 : 6);
+                w.ids.add(0x4547e08c00000000L + i + 1);
+            }
+            Files f = new Files(w);
+            f.hello();
+            List<Files.Course> c = f.courses();
+            check(f.name(c.get(2)) && "Course 2".equals(c.get(2).name) && c.get(2).index == 3, "name by the tail of the id");
+            check(!f.name(c.get(0)) && c.get(0).index == 0, "a ride is not taken, whatever the list says");
+            check(f.remove(c.get(2), false) && w.files.get(2) == null && f.courses().size() == 5, "delete by the tail");
+            int before = w.asked.size();
+            check(f.remove(c.get(3), false) && w.files.get(3) == null, "the second one");
+            check(!w.asked.subList(before, w.asked.size()).contains(5043), "by the way that worked, without the others");
+            check(!f.remove(c.get(0), false) && w.files.get(0) != null, "never the ride");
+            c.get(4).name = "Another";
+            try {
+                f.remove(c.get(4), false);
+                check(false, "wrong name");
+            } catch (IOException e) {
+                check(w.files.get(4) != null, "wrong name, nothing deleted");
+            }
         }
     }
 

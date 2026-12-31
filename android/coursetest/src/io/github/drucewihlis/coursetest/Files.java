@@ -53,7 +53,9 @@ final class Files {
     private final Wire.Unframer in = new Wire.Unframer();
     private final LinkedList<byte[]> waiting = new LinkedList<byte[]>();
     private boolean info, config, scanned, listed;     // listed: the quick ways have found some, then empty means empty
-    private int maxPacket = 375, requests, highest, sent;
+    private int maxPacket = 375, requests, highest, sent, way = -1;
+    private long lastSize;
+    private List<Course> byNumber;
 
     Files(Link link) {
         this.link = link;
@@ -154,7 +156,7 @@ final class Files {
                 if (f.type == COURSE) {
                     Course c = new Course();
                     c.index = i;
-                    c.size = HEAD + 1;           // not known, only that the start is enough
+                    c.size = lastSize;
                     out.add(c);
                 }
             } catch (Refused e) {
@@ -231,7 +233,7 @@ final class Files {
     /** Reads only the start of the file, whole ones would take minutes. False = this is not a course. */
     boolean name(Course c) throws IOException {
         if (c.newer) {
-            return true;     // the type is in the list. The name would need the file, over yet another channel
+            return number(c);
         }
         Wire.Fit f = Wire.fit(get(c.index, c.size > HEAD ? HEAD : 0));
         c.name = f.type == COURSE ? f.name : null;
@@ -245,25 +247,108 @@ final class Files {
      */
     boolean remove(Course c, boolean archive) throws IOException {
         if (c.newer) {
-            byte[] id = Proto.bytes(1, Wire.join(Proto.fixed(1, c.high), Proto.fixed(2, c.low)));
-            long result = -1;
-            for (int direction = -1; direction < 2; direction++) {     // which one it wants is not documented. The id is the same each time
-                result = service(13, direction < 0 ? id : Wire.join(id, Proto.whole(2, direction)), 14).number(1, -1);
-                link.say("delete " + Long.toHexString(c.high) + (direction < 0 ? "" : ", direction " + direction) + ": result " + result);
-                if (result == 0) {
-                    return true;
-                }
-            }
-            return false;
+            return removeNewer(c);
         }
         String before = c.name;
         if (c.index <= 0 || !name(c) || before != null && !before.equals(c.name)) {
             throw new IOException("#" + c.index + " is not this course, nothing deleted");
         }
+        return erase(c.index, archive);
+    }
+
+    /**
+     * The newer service lists a course, the old way deletes by number. On the Epix the low half of the id's first part looks like that number
+     * (340, 14). Taken only if the file there is a course of exactly the same size. Else all numbers are looked through, once.
+     */
+    private boolean number(Course c) throws IOException {
+        c.index = 0;
+        c.name = null;
+        if (take(c, (int) c.high & 0xffff)) {
+            return true;
+        }
+        if (byNumber == null) {
+            byNumber = scan();
+        }
+        Course same = null;
+        for (Course x : byNumber) {
+            if (x.size == c.size) {
+                if (same != null) {
+                    return false;     // two of this size: not sure which
+                }
+                same = x;
+            }
+        }
+        return same != null && take(c, same.index);
+    }
+
+    private boolean take(Course c, int index) throws IOException {
+        if (index <= 0) {
+            return false;
+        }
+        try {
+            Wire.Fit f = Wire.fit(get(index, 512));
+            if (f.type != COURSE || lastSize != c.size) {
+                link.say("number " + index + ": type " + f.type + ", " + lastSize + " bytes, looked for " + c.size);
+                return false;
+            }
+            c.index = index;
+            c.name = f.name;
+            return true;
+        } catch (Refused e) {
+            link.say(e.getMessage());
+            return false;
+        }
+    }
+
+    /** One way after the other until the course is gone from the list. A way that has worked is then used for the others without a look. */
+    private boolean removeNewer(Course c) throws IOException {
+        String before = c.name;
+        boolean known = number(c);
+        if (known && before != null && !before.equals(c.name)) {
+            throw new IOException("#" + c.index + " is not this course, nothing deleted");
+        }
+        for (int w = 0; w < 4; w++) {
+            if (way >= 0 && way != w || w > 1 && !known) {
+                continue;
+            }
+            boolean yes;
+            try {
+                if (w < 2) {
+                    byte[] id = Proto.bytes(1, Wire.join(Proto.fixed(1, c.high), Proto.fixed(2, c.low)));
+                    long result = service(13, Wire.join(id, Proto.whole(2, 1 - w)), 14).number(1, -1);
+                    link.say("delete by id, direction " + (1 - w) + ": result " + result);
+                    yes = result == 0;
+                } else {
+                    yes = erase(c.index, w == 3);
+                }
+            } catch (Refused e) {
+                link.say(e.getMessage());
+                continue;
+            }
+            if (way == w) {
+                return yes;
+            }
+            if (yes || w > 1) {
+                boolean there = false;
+                for (Course x : newer()) {
+                    there |= x.same(c);
+                }
+                link.say(there ? "still in the list" : "gone from the list");
+                if (!there) {
+                    way = w;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean erase(int index, boolean archive) throws IOException {
         int type = archive ? FLAG : DELETE;
-        send(type, archive ? Wire.body(2, c.index, 1, ARCHIVE) : Wire.body(2, c.index));
+        waiting.clear();
+        send(type, archive ? Wire.body(2, index, 1, ARCHIVE) : Wire.body(2, index));
         byte[] r = reply(type);
-        link.say((archive ? "archive" : "delete") + " #" + c.index + ": answer " + hex(r));
+        link.say((archive ? "archive" : "delete") + " #" + index + ": answer " + hex(r));
         return r.length > 0 && r[0] == 0;
     }
 
@@ -313,6 +398,7 @@ final class Files {
         if (size > MAX) {
             throw new IOException("file " + index + " is too big: " + size);
         }
+        lastSize = size;
         if (limit > 0 && size > limit) {
             size = limit;
         }

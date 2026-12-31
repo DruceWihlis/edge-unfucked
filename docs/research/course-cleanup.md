@@ -1,6 +1,6 @@
 # Research: too many courses on the watch and the Edge
 
-Date: 2026-12-31. Status: **research only, probe G1 passed on the watch, nothing listed or deleted yet.** (unverified) = one user's report, or our own conclusion.
+Date: 2026-12-31. Status: **research only, the watch lets us in and lists its courses, nothing deleted yet.** (unverified) = one user's report, or our own conclusion.
 Devices: Epix Gen 2 (33 courses on it), Edge 1050, Pixel 9 XL with our Android app, Garmin Connect, routes from Komoot.
 
 Wanted, in the Unf\*cked Android app, for the watch and for the Edge:
@@ -79,7 +79,10 @@ Needed for A and for B alike, so it can be built whatever the probe says:
   [refused every time while Garmin Connect held the service](https://github.com/vuongvm812/noop/blob/HEAD/docs/GARMIN.md), one app at a time. So our app must take "in use" as normal: wait, try again, keep it short.
 - G2, first try: the old directory of the Epix (software 28.08) lists 1 or 2 files and none of the 33 courses. Newer watches use another service over the same link, "FileAccess",
   whose [messages are published](https://github.com/pschmitt/Gadgetbridge/blob/HEAD/GBProtobufGenerator/src/main/proto/garmin/gdi_file_access.proto): a list with types, and a **delete by id** with clear answers.
-  Whether the Epix lists courses there is what test 3 asks. If neither has them: only courses that our app has sent, if it can find those again.
+  On the Epix the list works: 35 courses, 5 s for 217 files. The **delete does not**: it wants a direction, "push" answers "item does not exist", "pull" answers "operation not supported".
+- Next, test 4: the id of a course ends with a small number (340, 14), probably the number the old way uses. Then its delete message and its "archived" flag can be tried on it.
+- After that: **ExploreSync** (field 22 of the same protobuf, the Epix says it has it), what the Garmin Explore app uses. Its [list of lines](https://github.com/pschmitt/Gadgetbridge/blob/HEAD/GBProtobufGenerator/src/main/proto/garmin/gdi_explore_sync.proto)
+  has the type "course" and a mark "deleted". How a deletion is sent to the watch is not public. Read first, and mind the inReach, which syncs through Explore too.
 - **The layout of the delete message (5006) is not public**: Gadgetbridge and two other projects only name it or leave it out. What Gadgetbridge sends to free the watch is the flag
   "archived" (5008), for activities. Whether either removes a course is what G4 has to show.
 - Not acceptable: throwing Garmin Connect out ("close all handles"), or asking the rider to stop it. On the Edge that is LiveTrack.
@@ -89,9 +92,9 @@ Needed for A and for B alike, so it can be built whatever the probe says:
 | # | Probe (at home; G1 to G3 change nothing on the device) | Go on if |
 |---|---|---|
 | **G1** ([app built](../../android/coursetest/README.md), **open, twice, on the Epix, 2026-12-31**; Garmin Connect afterwards still to be confirmed) | Garmin Connect running: ask for GFDI on each channel, give it back after 5 s | "open", and Garmin Connect still syncs |
-| G2 (**old directory: no courses**, 2026-12-31; newer service in test 3, not run yet) | ask for the directory | it has the courses, as many as the watch shows |
+| G2 (✅ **all 35 listed** by the newer service, 2026-12-31) | ask for the list | it has the courses, as many as the watch shows |
 | G3 | Garmin Connect afterwards: sync, notifications, heart rate still there | all as before |
-| G4 (in test 2; then all) | delete **one** course: message 5006, else the flag 5008 | it is gone from the watch, also after the next sync |
+| G4 (by id ❌, by number in test 4) | delete **one** course: message 5006, else the flag 5008 | it is gone from the watch, also after the next sync |
 | G5 (in test 3) | send one test course | it is in the list and can be navigated |
 
 G1 says "in use" -> this way is closed, no G2. G1 may be asked of the Edge too, at home. G2 to G5 on the Edge only after the watch has passed, with LiveTrack and inReach
