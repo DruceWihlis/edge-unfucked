@@ -14,6 +14,9 @@ Throwaway app for [the research](../../docs/research/course-cleanup.md), Epix on
 - Test 7: tries these bits one by one until the watch reads our list of lines (26), then five forms of "deleted". Written anew around this one way: list and names come from the same sync in
   seconds, the search through file numbers is gone, and the log is only about the last tap.
 
+- Result of test 7, same day: **the bits were a wrong guess.** With any of them the watch asks for our collections (10) and never for our lines (26). List with names and count works, 11 s.
+  No more guessing: the next step is a recording of what the Garmin Explore app really says, or way B.
+
 Build: `tools/build_coursetest.sh` (`bin/CourseTest.apk`), runs the tests against a pretend watch first. That shows our side is consistent, not that the Epix agrees.
 
 1. **At home, not on a ride.** Garmin Connect on as always, watch near.

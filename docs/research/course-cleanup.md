@@ -102,7 +102,7 @@ Needed for A and for B alike, so it can be built whatever the probe says:
 | **G1** ([app built](../../android/coursetest/README.md), **open, twice, on the Epix, 2026-12-31**; Garmin Connect afterwards still to be confirmed) | Garmin Connect running: ask for GFDI on each channel, give it back after 5 s | "open", and Garmin Connect still syncs |
 | G2 (✅ **all 35 listed** by the newer service, 2026-12-31) | ask for the list | it has the courses, as many as the watch shows |
 | G3 | Garmin Connect afterwards: sync, notifications, heart rate still there | all as before |
-| G4 (direct ❌, Explore sync reacts, test 7) | delete **one** course | it is gone from the watch, also after the next sync |
+| G4 (❌ direct, ❌ Explore sync by guessing, tests 2 to 7) | delete **one** course | it is gone from the watch, also after the next sync |
 | G5 (✅ sent and listed, 2026-12-31; to be looked at on the watch) | send one test course | it is in the list and can be navigated |
 
 G1 says "in use" -> this way is closed, no G2. G1 may be asked of the Edge too, at home. G2 to G5 on the Edge only after the watch has passed, with LiveTrack and inReach
@@ -132,8 +132,9 @@ checked as in the heart rate probes.
   and [deleting there leaves the copy on the device](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/340816/courses-do-not-sync).
 
 ## Next
-1. Komoot: Courses off. Edge: Delete all.
-2. **Run G1** on the Epix, then on the Edge.
-3. Open -> G2 (list the courses, reads only), then G4 and G5 with one test course.
-4. In use -> way B: first a tiny Connect IQ app that fetches and removes one course, to see whether it can do it unopened.
-5. Either way: the list with **Watch** / **Edge** and the FIT writer in the Android app.
+What works over Bluetooth, next to each other on 2026-12-31: list with names and count, send. What does not: delete. The Explore sync gets as far as "send me your collections" and no further with guessing.
+
+1. **Record instead of guess:** Android's Bluetooth HCI log while the Garmin Explore app deletes one course from the watch. It has the exact messages. Needs Garmin Explore on the phone, mind the
+   inReach and that the watch may then leave courses to Explore. The recording also holds other Bluetooth traffic of the phone: never into this repo.
+2. Not wanted, or it does not show it: **way B**, a Connect IQ app that fetches its courses and removes them itself. The old ones go once by hand.
+3. Either way: the list with **Watch** / **Edge**, the count and the FIT writer in the Android app.
