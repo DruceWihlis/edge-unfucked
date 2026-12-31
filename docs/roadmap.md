@@ -12,6 +12,8 @@ Next:
   course may be left out (the app asks which to send, the server site does not). Idea: the field sends the Edge's distance to go and gets the fitting route first.
 - Check on the real Edge: phone signal on all three fields, a route added in the app mid-ride, the app's routes in the background,
   Resume near the start, a long route with the climbs tabs.
+- Too many courses on the watch and the Edge: list, swipe to delete, delete all, at most 5, from the Android app ([research](research/course-cleanup.md)).
+  First: does the phone see `GARMIN/Courses` over a cable, and does the watch give its files over Bluetooth next to Garmin Connect?
 - Smoother profile drawing on the 16-bit display.
 - Upload by route link instead of a GPX file.
 - **One effort screen: heart rate, power and stamina** (the power meter is on its way). Heart grows into it, so the number of
