@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 final class Ble extends BluetoothGattCallback implements Files.Link {
     interface Log {
         void say(String what);
+        void progress(String what);
     }
 
     private static final class In {
@@ -120,6 +121,11 @@ final class Ble extends BluetoothGattCallback implements Files.Link {
     @Override
     public void say(String what) {
         log.say(what);
+    }
+
+    @Override
+    public void progress(String what) {
+        log.progress(what);
     }
 
     private In take(long ms) throws IOException {

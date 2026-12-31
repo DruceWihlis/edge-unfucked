@@ -15,7 +15,10 @@ public final class FilesTest {
         final List<Integer> types = new ArrayList<Integer>(), asked = new ArrayList<Integer>();
         final LinkedList<byte[]> out = new LinkedList<byte[]>();
         final Wire.Unframer in = new Wire.Unframer();
-        boolean deletes = true, limits = true, breakOnce;
+        final List<Long> ids = new ArrayList<Long>();           // courses only the newer service knows
+        boolean deletes = true, limits = true, breakOnce, lists = true, hasNewer = true;
+        int wants = 1;                                          // the direction the delete of the newer service insists on
+        byte[] coming;
         byte[] sending;
         int at, sum, end;
 
@@ -53,7 +56,7 @@ public final class FilesTest {
                 if (type == 5002) {
                     int index = Wire.u16(b, 0);
                     long limit = Wire.u32(b, 9);
-                    sending = index == 0 ? directory() : files.get(index - 1);
+                    sending = index == 0 ? directory() : index <= files.size() ? files.get(index - 1) : null;
                     if (sending == null) {
                         send(5000, Wire.body(2, 5002, 1, 0, 1, 1, 4, 0));
                         continue;
@@ -75,14 +78,71 @@ public final class FilesTest {
                         files.set(Wire.u16(b, 0) - 1, null);
                     }
                     send(5000, Wire.body(2, type, 1, deletes || type == 5008 ? 0 : 2));
+                } else if (type == 5043) {
+                    newer(b);
+                } else if (type == 5005) {
+                    check(b[4] == (byte) 128 && b[5] == 6 && b.length == 22, "create layout");
+                    coming = new byte[(int) Wire.u32(b, 0)];
+                    at = sum = 0;
+                    send(5000, Wire.body(2, 5005, 1, 0, 1, 0, 2, files.size() + 1, 1, 128, 1, 6, 2, 9));
+                } else if (type == 5003) {
+                    check(Wire.u16(b, 0) == files.size() + 1 && Wire.u32(b, 2) == coming.length, "upload layout");
+                    send(5000, Wire.body(2, 5003, 1, 0, 1, 0, 4, 0, 4, coming.length, 2, 0));
+                } else if (type == 5004) {
+                    sum = Wire.crc(b, 7, b.length, sum);
+                    check(b.length + 6 <= 375 && Wire.u32(b, 3) == at && Wire.u16(b, 1) == sum, "upload piece");
+                    System.arraycopy(b, 7, coming, at, b.length - 7);
+                    at += b.length - 7;
+                    send(5000, Wire.body(2, 5004, 1, 0, 1, 0, 4, at));
+                    if (at == coming.length) {
+                        files.add(coming);
+                        types.add(6);
+                    }
                 } else if (type != 5000 && type != 5030) {
                     send(5000, Wire.body(2, type, 1, 0, 1, 0));
                 }
             }
         }
 
+        /** Two courses a page, the type name only on the first, the answer in two pieces. */
+        void newer(byte[] b) {
+            check(Wire.u32(b, 2) == 0 && Wire.u32(b, 6) == b.length - 14 && Wire.u32(b, 10) == b.length - 14, "envelope");
+            if (!hasNewer) {
+                send(5000, Wire.body(2, 5043, 1, 0, 2, Wire.u16(b, 0), 4, 0, 1, 1, 1, 101));
+                return;
+            }
+            send(5000, Wire.body(2, 5043, 1, 0, 2, Wire.u16(b, 0), 4, 0, 1, 0, 1, 0));
+            Proto p = new Proto(Arrays.copyOfRange(b, 14, b.length)).one(43);
+            byte[] r;
+            if (p.has(9)) {
+                int from = (int) p.one(9).number(1, 0);
+                r = Proto.whole(1, 0);
+                byte[] ride = Wire.join(Proto.bytes(1, Wire.join(Proto.fixed(1, 5), Proto.fixed(2, 6))),
+                        Proto.bytes(2, Wire.join(Proto.bytes(2, "FIT_TYPE_4".getBytes()), Proto.whole(3, 8))));
+                r = Wire.join(r, Proto.bytes(4, ride));
+                for (int i = from; i < Math.min(from + 2, ids.size()); i++) {
+                    byte[] kind = i == from ? Wire.join(Proto.bytes(2, "FIT_TYPE_6".getBytes()), Proto.whole(3, 7)) : Proto.whole(3, 7);
+                    r = Wire.join(r, Proto.bytes(4, Wire.join(Proto.bytes(1, Wire.join(Proto.fixed(1, ids.get(i)), Proto.fixed(2, -2))),
+                            Proto.bytes(2, kind), Proto.whole(3, 40000))));
+                }
+                r = Proto.bytes(10, from + 2 < ids.size() ? Wire.join(r, Proto.whole(2, from + 2)) : r);
+            } else {
+                Proto d = p.one(13), id = d.one(1);
+                check(id.number(2, 0) == -2, "id layout");
+                boolean right = d.number(2, -1) == wants;
+                r = Proto.bytes(14, Proto.whole(1, !right ? 5 : ids.remove((Long) id.number(1, 0)) ? 0 : 1));
+            }
+            r = Proto.bytes(43, r);
+            int half = r.length / 2;
+            send(5044, Wire.join(Wire.body(2, Wire.u16(b, 0), 4, 0, 4, r.length, 4, half), Arrays.copyOf(r, half)));
+            send(5044, Wire.join(Wire.body(2, Wire.u16(b, 0), 4, half, 4, r.length, 4, r.length - half), Arrays.copyOfRange(r, half, r.length)));
+        }
+
         byte[] directory() {
             byte[] d = new byte[0];
+            if (!lists) {
+                return d;
+            }
             for (int i = 0; i < files.size(); i++) {
                 if (files.get(i) != null) {
                     d = Wire.join(d, Wire.body(2, i + 1, 1, 128, 1, types.get(i), 2, i + 7, 1, 0, 1, 0xf0, 4, files.get(i).length, 4, 1100000000L));
@@ -101,6 +161,10 @@ public final class FilesTest {
 
         @Override
         public void say(String what) {
+        }
+
+        @Override
+        public void progress(String what) {
         }
     }
 
@@ -130,7 +194,7 @@ public final class FilesTest {
         w.breakOnce = true;
         Files f = new Files(w);
         f.hello();
-        List<Files.Course> c = f.list();
+        List<Files.Course> c = f.courses();
         check(c.size() == 2 && c.get(0).index == 2 && c.get(0).number == 8 && c.get(0).flags == 0xf0, "list");
         f.name(c.get(0));
         f.name(c.get(1));
@@ -142,15 +206,15 @@ public final class FilesTest {
 
         byte[] whole = w.files.get(1);
         check(f.remove(c.get(0), false), "delete");
-        c = f.list();
+        c = f.courses();
         check(c.size() == 1 && c.get(0).index == 3 && w.files.get(0) != null, "only that one is gone");
 
         w.deletes = false;
-        check(!f.remove(c.get(0), false) && f.list().size() == 1, "refused");
+        check(!f.remove(c.get(0), false) && f.courses().size() == 1, "refused");
         c.get(0).name = "Another";
         refuses(f, w, c.get(0));                 // the name on the screen is not the one on the watch
         c.get(0).name = "Short";
-        check(f.remove(c.get(0), true) && f.list().isEmpty(), "archive");
+        check(f.remove(c.get(0), true) && f.courses().isEmpty(), "archive");
 
         w.deletes = true;
         Files.Course ride = new Files.Course();
@@ -163,7 +227,47 @@ public final class FilesTest {
         for (int i = 0; i < whole.length; i++) {
             Wire.fit(Arrays.copyOf(whole, i));                    // cut anywhere: no exception
         }
+        newer();
+        hidden();
         System.out.println("FilesTest ok");
+    }
+
+    private static void newer() throws IOException {
+        for (int wants = -1; wants < 2; wants++) {
+            Watch w = new Watch();
+            w.wants = wants;
+            for (long i = 0; i < 5; i++) {
+                w.ids.add(0x9000000000000000L + i);              // the top bit set: read as unsigned
+            }
+            Files f = new Files(w);
+            f.hello();
+            List<Files.Course> c = f.courses();
+            check(c.size() == 5 && c.get(4).newer && c.get(4).time == 0x90000000L && c.get(4).size == 40000, "newer list, " + c.size());
+            check(f.name(c.get(1)) && f.remove(c.get(1), false), "newer delete");
+            check(f.courses().size() == 4 && !w.ids.contains(c.get(1).high) && !w.asked.contains(5006), "only that one");
+            check(!f.remove(c.get(1), false), "twice is refused");
+        }
+    }
+
+    private static void hidden() throws IOException {
+        Watch w = new Watch();
+        w.lists = w.hasNewer = false;
+        w.files.add(fit(4, "a ride", 500));
+        w.files.add(null);
+        w.files.add(fit(6, "Hidden", 900));
+        w.types.addAll(Arrays.asList(4, 6, 6));
+        for (int i = 3; i < 400; i++) {
+            w.files.add(null);
+            w.types.add(6);
+        }
+        Files f = new Files(w);
+        f.hello();
+        byte[] mine = TestCourse.make("Unfucked test", 1160000000L);
+        check(Wire.fit(mine).type == 6 && "Unfucked test".equals(Wire.fit(mine).name) && Wire.crc(mine, 0, mine.length, 0) == 0, "test course");
+        List<Files.Course> c = f.courses();
+        check(c.size() == 1 && c.get(0).index == 3 && f.name(c.get(0)) && "Hidden".equals(c.get(0).name), "found by number");
+        check(f.remove(c.get(0), false) && w.files.get(2) == null && w.files.get(0) != null, "hidden delete");
+        check(f.upload(mine) == 401 && Arrays.equals(w.files.get(400), mine), "upload");
     }
 
     private static void refuses(Files f, Watch w, Files.Course c) {
