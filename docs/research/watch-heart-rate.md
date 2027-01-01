@@ -1,6 +1,6 @@
 # Research: heart rate from the watch without touching it
 
-Date: 2026-12-28. Status: **works in short tests, adding the sensor is unreliable** (see Troubleshooting), not yet on a ride. In `main`, not released. (unverified) = one user's report, or our own conclusion.
+Date: 2026-12-28. Status: **unstable, do not rely on it**: likely a clash with the Bluetooth link of Garmin Connect on the same phone (not proven), see Troubleshooting. Not yet on a ride. In `main`, not released. (unverified) = one user's report, or our own conclusion.
 Devices: Epix Gen 2 (watch), Edge 1050, Pixel 9 XL with our Android app.
 
 Wanted:

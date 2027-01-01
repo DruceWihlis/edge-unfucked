@@ -23,6 +23,8 @@ Edge, Route field -> Garmin Connect -> http://127.0.0.1:27615/v1/routes -> the a
 - The GPX is not kept, only the FIT course made from it. While the surface is missing, the thinned out track is kept to try again.
 
 ## Heart rate from the watch
+**Unstable:** the Edge often does not take the sensor, likely because the phone is already linked to it for Garmin Connect (not proven).
+[Research](research/watch-heart-rate.md#troubleshooting-2027-01-01-pairing-failed-when-adding-the-sensor-again).
 ```
 watch, normal watch face -> WatchHeart -> HeartLink -> HeartStrap (standard heart rate service 0x180D) -> the Edge, as from a strap -> the ride
 ```
