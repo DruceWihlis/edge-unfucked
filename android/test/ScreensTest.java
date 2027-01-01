@@ -68,7 +68,7 @@ public final class ScreensTest {
         check(Screens.steps("Pixel 9 XL")[2].equals("Pick Pixel 9 XL") && Screens.steps(null)[2].equals("Pick this phone"), "the name of the phone");
         check(Screens.heartNow(false, 0).equals(Screens.WAIT_EDGE), "heart rate: Edge not here");
         check(Screens.heartNow(true, 0).equals(Screens.WAIT_WATCH), "heart rate: no reading");
-        check(Screens.heartNow(true, 72).equals(Screens.HEART_GOES), "heart rate works");
+        check(Screens.heartNow(true, 72).equals("72 bpm"), "heart rate works");
         check(Screens.heartShort(false, false, 0).equals("Off") && Screens.heartShort(true, false, 72).equals("On")
                 && Screens.heartShort(true, true, 72).equals("72 bpm"), "heart rate in the row");
     }

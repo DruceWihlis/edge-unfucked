@@ -174,19 +174,17 @@ final class Screens {
     static final String FOR_WATCH = "Ready";         // the watch app can ask at any time: always there
     static final String HEART = "Heart rate to Edge";
 
-    static final String HEART_TITLE = "Heart rate.\nNo buttons.";
-    static final String HEART_LINE = "Your Garmin watch sends it, your Edge saves it in the ride. The watch keeps its watch face.";
-    static final String HEART_STAYS = "I stay on in the background, so your Edge finds me when you switch it on.";
-    static final String HEART_ON = "Turn it on";
-    static final String HEART_OFF = "Turn it off";
-    static final String STEPS_TITLE = "Now once,\non your Edge.";
-    static final String STEPS_HELP = "Not in the list? Switch your Edge off and on.";
-    static final String WAIT_EDGE = "Waiting for your Edge\u2026";
-    static final String WAIT_WATCH = "Waiting for your watch\u2026";
-    static final String HEART_GOES = "On your Edge. Go ride.";
-    static final String HEART_NEXT = "Next time it starts by itself.";
-    static final String ADD_AGAIN = "Still nothing on your Edge? Add me there again: Sensors > Add Sensor > Heart Rate.";
-    static final String NO_WATCH = "I can't see\nyour watch.";
+    static final String HEART_TITLE = "Heart rate";
+    static final String HEART_LINE = "Your ride records it.";
+    static final String HEART_ON = "Turn on";
+    static final String HEART_OFF = "Turn off";
+    static final String STEPS_TITLE = "Once, on your Edge";
+    static final String WAIT_EDGE = "Waiting for Edge";
+    static final String WAIT_WATCH = "Waiting for watch";
+    static final String HEART_GOES = "Nothing else to do. Next time it starts by itself.";
+    static final String NO_WATCH_STATE = "No watch";
+    static final String OFF = "Off";
+    static final String NO_WATCH = "Pair your watch in Garmin Connect first.";
 
     /** The screens behind HEART. */
     enum Heart { EXPLAIN, NO_WATCH, STEPS, RUNNING }
@@ -197,12 +195,12 @@ final class Screens {
     }
 
     static String[] steps(String phone) {
-        return new String[] {"Menu, then Sensors", "Add Sensor, then Heart Rate", "Pick " + (phone != null && phone.length() > 0 ? phone : "this phone")};
+        return new String[] {"Menu \u203a Sensors", "Add Sensor \u203a Heart Rate", "Pick " + (phone != null && phone.length() > 0 ? phone : "this phone")};
     }
 
-    /** What the line under the number says. */
+    /** The state on the heart rate screen. */
     static String heartNow(boolean listening, int bpm) {
-        return !listening ? WAIT_EDGE : bpm > 0 ? HEART_GOES : WAIT_WATCH;
+        return !listening ? WAIT_EDGE : bpm > 0 ? bpm + " bpm" : WAIT_WATCH;
     }
 
     /** The right end of the row on the Edge screen. */

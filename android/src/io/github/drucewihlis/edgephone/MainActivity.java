@@ -1334,64 +1334,80 @@ public final class MainActivity extends Activity {
         }
         LinearLayout box = column();
         box.addView(back(watchPage ? Screens.WATCH : Store.prefs(this).getString("name", Screens.EDGE)), at(SIDE, 0));
-        View bottom = null;
-        switch (which) {
-            case EXPLAIN:
-                box.addView(big(Screens.HEART_TITLE), at(SIDE, 48));
-                box.addView(label(Screens.HEART_LINE, text, 17, GREY), at(SIDE, 18));
-                box.addView(label(Screens.HEART_STAYS, text, 17, GREY), at(SIDE, 14));
-                bottom = button(Screens.HEART_ON, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        heartOn();
-                    }
-                });
-                break;
-            case NO_WATCH:
-                box.addView(big(Screens.NO_WATCH), at(SIDE, 48));
-                box.addView(label(Screens.NO_EDGE_LINE, text, 17, GREY), at(SIDE, 18));
-                if (on) {
-                    link(box, Screens.HEART_OFF, 34, heartOff());
+        box.addView(label(Screens.HEART_TITLE, headline, 42, Color.WHITE), at(SIDE, 0));
+        boolean running = on && which != Screens.Heart.NO_WATCH;
+        String state = which == Screens.Heart.NO_WATCH ? Screens.NO_WATCH_STATE : !running ? Screens.OFF : Screens.heartNow(listening, bpm);
+        box.addView(status(state, which == Screens.Heart.EXPLAIN ? GREY : running && bpm > 0 ? GREEN : AMBER, 17), at(SIDE, 4));
+        box.addView(chain(), at(SIDE, 22));
+        box.addView(label(Screens.HEART_LINE, text, 17, GREY), at(SIDE, 14));
+        View bottom;
+        if (which == Screens.Heart.NO_WATCH) {
+            box.addView(label(Screens.NO_WATCH, text, 19, Color.WHITE), at(SIDE, 30));
+            if (on) {
+                link(box, Screens.HEART_OFF, 34, heartOff());
+            }
+            bottom = button(Screens.OPEN_GARMIN, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openGarmin();
                 }
-                bottom = button(Screens.OPEN_GARMIN, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        openGarmin();
-                    }
-                });
-                break;
-            case STEPS:
-                box.addView(big(Screens.STEPS_TITLE), at(SIDE, 48));
+            });
+        } else if (which == Screens.Heart.EXPLAIN) {
+            bottom = button(Screens.HEART_ON, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    heartOn();
+                }
+            });
+        } else {
+            if (which == Screens.Heart.STEPS) {
+                box.addView(label(Screens.STEPS_TITLE, text, 19, Color.WHITE), at(SIDE, 30));
                 BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
                 String[] steps = Screens.steps(a != null ? a.getName() : null);
                 for (int i = 0; i < steps.length; i++) {
                     LinearLayout step = row();
                     step.setGravity(Gravity.CENTER_VERTICAL);
-                    step.setMinimumHeight(dp(64));
-                    step.addView(label(String.valueOf(i + 1), headline, 34, ORANGE), new LinearLayout.LayoutParams(dp(38), -2));
-                    step.addView(label(steps[i], text, 20, Color.WHITE), new LinearLayout.LayoutParams(0, -2, 1));
-                    box.addView(rule(), ruled(i == 0 ? 30 : 0));
+                    step.setMinimumHeight(dp(52));
+                    step.addView(label(String.valueOf(i + 1), text, 19, ORANGE), new LinearLayout.LayoutParams(dp(28), -2));
+                    step.addView(label(steps[i], text, 19, Color.WHITE), new LinearLayout.LayoutParams(0, -2, 1));
                     box.addView(step, at(SIDE, 0));
+                    box.addView(rule(), ruled(0));
                 }
-                box.addView(rule(), ruled(0));
-                box.addView(label(Screens.STEPS_HELP, text, 17, GREY), at(SIDE, 18));
-                box.addView(lamp(ORANGE, Screens.WAIT_EDGE), at(SIDE, 34));
-                link(box, Screens.HEART_OFF, 34, heartOff());
-                break;
-            default:
-                LinearLayout number = row();
-                number.setBaselineAligned(true);
-                number.addView(label(bpm > 0 ? String.valueOf(bpm) : "--", headline, 130, bpm > 0 ? Color.WHITE : GREY));
-                TextView unit = label("bpm", text, 24, GREY);
-                unit.setPadding(dp(10), 0, 0, 0);
-                number.addView(unit);
-                box.addView(number, at(SIDE, 24));
-                box.addView(lamp(bpm > 0 ? GREEN : ORANGE, Screens.heartNow(listening, bpm)), at(SIDE, 6));
-                box.addView(label(listening ? Screens.HEART_NEXT : Screens.ADD_AGAIN, text, 17, GREY), at(SIDE, 10));
-                link(box, Screens.HEART_OFF, 34, heartOff());
-                break;
+            } else if (bpm > 0) {
+                box.addView(label(Screens.HEART_GOES, text, 19, Color.WHITE), at(SIDE, 30));
+            }
+            Button off = button(Screens.HEART_OFF, heartOff());
+            off.setBackground(rounded(ROW));
+            off.setTextColor(Color.WHITE);
+            bottom = off;
         }
         show(box, bottom);
+    }
+
+    /** The way of the heart rate. The app is needed on the phone only, and the picture says so. */
+    private View chain() {
+        String[][] ends = {{"Watch", "no app"}, {"Phone", "Unf*cked"}, {"Edge", "no app"}};
+        LinearLayout line = row();
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        for (int i = 0; i < ends.length; i++) {
+            if (i > 0) {
+                TextView arrow = label("\u2192", text, 20, GREY);
+                arrow.setPadding(dp(6), 0, dp(6), 0);
+                line.addView(arrow);
+            }
+            LinearLayout end = column();
+            end.setGravity(Gravity.CENTER_HORIZONTAL);
+            end.setPadding(0, dp(10), 0, dp(10));
+            GradientDrawable g = rounded(ROW);
+            if (i == 1) {
+                g.setStroke(dp(1), ORANGE);
+            }
+            end.setBackground(g);
+            end.addView(label(ends[i][0], text, 19, Color.WHITE), new LinearLayout.LayoutParams(-2, -2));
+            end.addView(label(ends[i][1], text, 14, i == 1 ? ORANGE : GREY), new LinearLayout.LayoutParams(-2, -2));
+            line.addView(end, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        return line;
     }
 
     private void heartOn() {
@@ -1415,28 +1431,6 @@ public final class MainActivity extends Activity {
                 refresh();
             }
         };
-    }
-
-    /** A headline with chosen line breaks: every line stays in one piece, also with large font settings. */
-    private TextView big(String title) {
-        TextView t = label(title, headline, 58, Color.WHITE);
-        float room = getResources().getDisplayMetrics().widthPixels - 2 * dp(SIDE) - dp(2), need = 1;
-        for (String part : title.split("\n")) {
-            need = Math.max(need, t.getPaint().measureText(part));
-        }
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * Math.min(1, room / need));
-        t.setLineSpacing(0, 0.9f);
-        return t;
-    }
-
-    private View lamp(int color, String s) {
-        LinearLayout l = row();
-        l.setGravity(Gravity.CENTER_VERTICAL);
-        l.addView(dot(color), new LinearLayout.LayoutParams(dp(10), dp(10)));
-        TextView t = label(s, text, 17, Color.WHITE);
-        t.setPadding(dp(10), 0, 0, 0);
-        l.addView(t);
-        return l;
     }
 
     private View rule() {
