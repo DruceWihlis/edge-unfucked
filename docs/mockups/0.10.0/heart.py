@@ -9,13 +9,14 @@ from devices import CSS, OUT
 EXTRA = """
 .t{font-size:38px;margin:14px 0 4px} .line2{font-size:17px;margin-top:4px} .what{font-size:17px;color:#9a9a9a;margin-top:18px}
 .head{font-size:19px;margin:30px 0 4px} .st{font-size:19px;border-bottom:1px solid #2a2c31;padding:14px 0;display:flex;gap:14px}
-.st i{font-style:normal;color:#ff8f1f;width:14px} .btn.off{background:#1b1d22;color:#fff}
+.st i{font-style:normal;color:#ff8f1f;width:14px} .chain{display:flex;align-items:center;gap:6px;margin-top:20px;color:#9a9a9a} .chain span{flex:1;text-align:center;background:#1b1d22;border:1.5px solid #1b1d22;border-radius:14px;padding:8px 0;color:#fff;font-size:18px} .chain small{display:block;font-size:14px;color:#9a9a9a} .chain .me{border-color:#ff8f1f} .chain .me small{color:#ff8f1f}
+.btn.off{background:#1b1d22;color:#fff}
 """
 
 
 def screen(state, cls, body, button, cap, off=False):
     return (f'<div><div class="ph"><div class="p"><div class="back">‹ Watch</div><div class="t">Heart rate</div>'
-            f'<div class="line2 {cls}">● {state}</div><div class="what">Your watch sends it to your Edge. The ride records it.</div>{body}</div>'
+            f'<div class="line2 {cls}">● {state}</div><div class="chain"><span>Watch<small>no app</small></span>→<span class="me">Phone<small>Unf*cked</small></span>→<span>Edge<small>no app</small></span></div><div class="what">Your ride records it.</div>{body}</div>'
             f'<div class="btn{" off" if off else ""}">{button}</div></div><div class="cap">{cap}</div></div>')
 
 
