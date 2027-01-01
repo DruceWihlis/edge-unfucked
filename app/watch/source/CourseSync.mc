@@ -2,6 +2,7 @@ import Toybox.Application;
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.PersistedContent;
+import Toybox.System;
 import Toybox.WatchUi;
 
 // One round with the phone app (127.0.0.1 is the phone, reached through Garmin Connect; android/ WatchCourses, BatteryServer):
@@ -33,6 +34,7 @@ class CourseSync {
             return;
         }
         _busy = true;
+        System.println("start, phone connected " + System.getDeviceSettings().phoneConnected);
         state = ASKING;
         names = [] as Array<String>;
         _wanted = [] as Array<Dictionary>;
@@ -49,6 +51,7 @@ class CourseSync {
     }
 
     function onList(c as Number, data as Dictionary or String or PersistedContent.Iterator or Null) as Void {
+        System.println("list " + c);
         if (c != 200 || !(data instanceof Dictionary) || !(data["courses"] instanceof Array)) {
             end(FAILED, c);
             return;
@@ -144,6 +147,7 @@ class CourseSync {
     }
 
     function onCourse(c as Number, data as Dictionary or String or PersistedContent.Iterator or Null) as Void {
+        System.println("course " + c);
         var id = c == 200 ? loaded(data) : null;
         if (id == null) {
             end(FAILED, c);
