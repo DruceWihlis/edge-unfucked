@@ -323,6 +323,7 @@ Times to rain are rough on purpose, the forecast is not better than that: "<5 mi
 - **Routes without a QR code**: share a GPX to the app (Komoot, Strava, a file) and the Route field picks it up, also in the middle of
   a ride. No account, no server. The road surface needs the internet once per route.
 - **[Heart rate from your Garmin watch](#heart-rate-from-your-watch)** without starting its broadcast (a test).
+- **Routes on your watch** (a test, Epix Gen 2, needs our watch app): the newest 5 as courses; swipe one away on the phone and it goes from the watch too.
 
 The Edge takes only a few routes at a time (a long one alone can fill it). The list says which are on your Edge. When there are more
 than fit complete, climbs and surface included, the app asks you to tick the ones to send, or delete some, before anything else.
@@ -336,13 +337,13 @@ You get on the bike and ride. No broadcast to start on the watch, and it keeps i
 so it is meant to be in the recorded ride as well. A test: tried with an Epix Gen 2 only, and a software update of the watch may end it.
 
 Set up once:
-1. In the app tap the line on top (**Edge 1050 is connected**), then **Heart rate from my watch**, **Turn it on**.
+1. In the app tap **Watch** (or **Edge**), then **Heart rate to Edge**, **Turn on**.
 2. On the Edge: Menu > Sensors > Add Sensor > Heart Rate, pick your phone. Not in the list? Switch the Edge off and on.
-3. The app shows the number and "On your Edge. Go ride."
+3. The app shows the number. It takes the phone only: nothing to install on the watch or the Edge.
 
 - **Permission:** the app must be allowed to be found by your Edge. It belongs to *Nearby devices*, which you have allowed already, so Android should not ask again.
 - **Background:** while it is on, the app always runs, with a silent notification "Ready when you ride". Your Edge looks for its sensors only for a while.
-- **No number?** The watch must be paired in Garmin Connect on this phone and on your wrist. Still nothing: remove the sensor on the Edge and add it again.
+- **No number?** The watch must be paired in Garmin Connect on this phone and on your wrist. "Pairing failed" on the Edge can take several tries; once it works, keep the sensor.
 - **LiveTrack or your inReach behave differently?** Turn it off (same screen) and [tell us](https://github.com/DruceWihlis/edge-unfucked/issues).
 
 **Get it:** for Android 12 and newer. Download `Unfucked.apk` from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases)

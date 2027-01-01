@@ -41,11 +41,13 @@ must find its sensor when it is switched on. The same once the watch app
 ## Screens
 Pictures: [field guide](../docs/features.md#the-phone-app).
 
-Set up and nothing wrong: the routes, and on top of them whether the Edge is connected (tap it for the diary and
-**Choose another Edge**). Every other screen is a headline, at most one small line and at most one button: one problem at a time with the button that fixes it (permission, Bluetooth off, no paired Edge, background not allowed).
+Set up and nothing wrong: the routes, and on top a button for each device the rider has (**Edge**, **Watch**) with its state. Its page has
+**Heart rate to Edge** and the **App log**. Every other screen is a headline, at most one small line and at most one button: one problem at a time
+with the button that fixes it (permission, Bluetooth off, no paired Edge, background not allowed).
 All texts are in `src/.../Screens.java`.
 
-**Diary:** what woke the app and when the Edge asked (also with a long press on a headline). "BLOCKED by Android" in the diary means the app was not allowed to start from the background.
+**App log:** what woke the app and when the Edge or the watch asked, with **Copy log** (also with a long press on a headline). "BLOCKED by
+Android" in it means the app was not allowed to start from the background.
 
 ## Build
 `tools/build_apk.sh` (the tools it can use are listed at its top). It also tests everything without a screen, and that the route maths

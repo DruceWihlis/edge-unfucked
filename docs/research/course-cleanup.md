@@ -1,6 +1,6 @@
 # Research: too many courses on the watch and the Edge
 
-Date: 2026-12-31. Status: **over Bluetooth the watch lists its courses and takes new ones but deletes none; a watch app of our own is written, not tried yet (see Next).** (unverified) = one user's report, or our own conclusion.
+Date: 2026-12-31. Status: **over Bluetooth the watch lists its courses and takes new ones but deletes none; our own watch app adds and deletes, tried on the Epix 2027-01-01 (see Next).** (unverified) = one user's report, or our own conclusion.
 Devices: Epix Gen 2 (33 courses on it), Edge 1050, Pixel 9 XL with our Android app, Garmin Connect, routes from Komoot.
 
 Wanted, in the Unf\*cked Android app, for the watch and for the Edge:
@@ -11,7 +11,7 @@ Wanted, in the Unf\*cked Android app, for the watch and for the Edge:
 5. At most 5 on each device, the rest goes by itself.
 6. No computer.
 
-LiveTrack and the inReach must work exactly as before, as with the [heart rate from the watch](https://github.com/DruceWihlis/edge-unfucked/blob/research/watch-heart-rate/docs/research/watch-heart-rate.md).
+LiveTrack and the inReach must work exactly as before, as with the [heart rate from the watch](watch-heart-rate.md).
 
 **Decided 2026-12-31:** no cable, everything from the phone. Komoot's automatic sync may go: routes come as GPX to the phone, and our app hands each one to the
 watch, to the Edge or to both.
@@ -33,7 +33,7 @@ Komoot, a file --GPX--> Unf*cked on the phone: the one list --"Watch"--> Epix   
 | Next to Garmin Connect, LiveTrack, inReach | ❓ **decides everything** | ✅ goes through Garmin Connect |
 | Work | protocol, FIT writer | two device apps, FIT writer |
 
-- **First A, and first its one question** (probe G1, [Course test](../../android/coursetest/README.md)). Closed -> B.
+- **First A, and first its one question** (probe G1, [Course test](https://github.com/DruceWihlis/edge-unfucked/blob/research/course-cleanup/android/coursetest/README.md)). Closed -> B.
 - Only *putting* a course on one chosen device works today: share the GPX to Garmin Connect, *Send to device*. It cannot delete.
 
 ## Why they pile up
@@ -90,7 +90,7 @@ Needed for A and for B alike, so it can be built whatever the probe says:
 - Test 5: setting the right to erase does not help, and **a course we have sent ourselves cannot be deleted directly either**. Sending works (5005, 5003, 5004): in the list after seconds.
   In the Explore sync the watch shows its courses with names and asks for our changes; it read none, because our answer to its question 18 was empty. Test 6 answered it, and
   the watch reacted: a change number and bits for what has changed. The bit for the courses is what test 7 looks for, see
-  [Course test](../../android/coursetest/README.md). If that is refused too, the Bluetooth way can list and send but not delete, and way B is next.
+  [Course test](https://github.com/DruceWihlis/edge-unfucked/blob/research/course-cleanup/android/coursetest/README.md). If that is refused too, the Bluetooth way can list and send but not delete, and way B is next.
 - **The layout of the delete message (5006) is not public**: Gadgetbridge and two other projects only name it or leave it out. What Gadgetbridge sends to free the watch is the flag
   "archived" (5008), for activities. Whether either removes a course is what G4 has to show.
 - Not acceptable: throwing Garmin Connect out ("close all handles"), or asking the rider to stop it. On the Edge that is LiveTrack.
@@ -99,7 +99,7 @@ Needed for A and for B alike, so it can be built whatever the probe says:
 
 | # | Probe (at home; G1 to G3 change nothing on the device) | Go on if |
 |---|---|---|
-| **G1** ([app built](../../android/coursetest/README.md), **open, twice, on the Epix, 2026-12-31**; Garmin Connect afterwards still to be confirmed) | Garmin Connect running: ask for GFDI on each channel, give it back after 5 s | "open", and Garmin Connect still syncs |
+| **G1** ([app built](https://github.com/DruceWihlis/edge-unfucked/blob/research/course-cleanup/android/coursetest/README.md), **open, twice, on the Epix, 2026-12-31**; Garmin Connect afterwards still to be confirmed) | Garmin Connect running: ask for GFDI on each channel, give it back after 5 s | "open", and Garmin Connect still syncs |
 | G2 (✅ **all 35 listed** by the newer service, 2026-12-31) | ask for the list | it has the courses, as many as the watch shows |
 | G3 | Garmin Connect afterwards: sync, notifications, heart rate still there | all as before |
 | G4 (❌ direct, ❌ Explore sync by guessing, tests 2 to 7) | delete **one** course | it is gone from the watch, also after the next sync |
@@ -134,13 +134,17 @@ checked as in the heart rate probes.
 ## Next
 Bluetooth lists (with names) and sends, but does not delete. The Garmin Explore app did not sync with the watch, so there was nothing to record. **Way B it is, decided 2026-12-31.**
 
-Written, **not compiled and not run on a watch yet** (the Garmin SDK is only on the home computer):
-- `app/watch`: a watch app for the Epix Gen 2. Opening it makes the courses it has loaded the same as in the phone app. `make courses`, `make sideload-courses` (one USB copy).
-- Android: the newest 5 routes go to the watch as FIT (`Course`, `WatchCourses`, `/v1/courses` and `/v1/course/<key>.fit` on 127.0.0.1); swipe to delete, delete all, Undo. Tested on the JVM.
+**Way B works on an Epix Gen 2 (2027-01-01):** a route added on the phone came to the watch when the app was opened there (36 -> 37 courses),
+and was gone after deleting it on the phone (-> 36).
+- `app/watch` (`make courses`, `make sideload-courses`), `Course`, `WatchCourses`, `/v1/courses` on 127.0.0.1.
+- The phone server now stays up once the watch has asked; before, it stopped after 15 min and the watch got nothing.
+- The watch app looks every 5 min in the background and asks to be opened when the list changed (a background may not touch courses).
+  **Not confirmed that the question appears.**
+- Error -104 on the watch = no Bluetooth link to the phone.
 
-To see on the watch, in this order:
-1. Does it load a course from 127.0.0.1 at all, and is it in the list of courses?
-2. Delete that route on the phone, open the watch app: is the course gone?
-3. Still gone after a sync with Garmin Connect?
+**The watch lost its pairing during the tests** ("Trouble finding device", cause unknown, our experiments not ruled out). Restarts and
+removing it in Garmin Connect did not help. Fixed by: UP > System > Reset > Reset Default Settings, pair again, restore the Garmin
+Connect backup (apps and settings came back). Copy the watch by cable before experiments (everything but the maps).
 
-Then: the Edge the same way; remove `android/coursetest`. The 36 old courses (with "Unfucked test") go once by hand on the watch.
+Open: the Edge the same way; does Garmin Connect bring a deleted course back? The course probe app is on the branch
+`research/course-cleanup`, not in `main`.

@@ -218,3 +218,12 @@ must not push the pending event back).
   (`app/daylight`); `-O 3z`.
 - A demo build carries the ride simulation on top (~8 KB): measure memory on a normal build with a route injected.
 - Also fixed: at home, off the course, a shorter stored route was taken for the selected one (now rejected by the Edge's distance to go).
+
+## Bluetooth between the phone and Garmin devices (1 Jan 2027)
+- Is the phone's heart rate sensor on air and does it send? Subscribe from a PC (`bleak`); the app shows the PC as a listener.
+- Does the Edge add sensors at all? Make the PC a strap (`bless`). It renames the PC's Bluetooth adapter: `bluetoothctl reset-alias` after.
+- Which packets reach the phone: developer option "Bluetooth HCI snoop log", restart Bluetooth, then `adb bugreport`
+  (`FS/data/misc/bluetooth/logs/btsnoop_hci.log`). It holds all Bluetooth traffic: delete it after.
+- Adding the phone as a sensor to an Edge that knows it as its phone can fail for hours
+  ([what was tried](research/watch-heart-rate.md#troubleshooting-2027-01-01-pairing-failed-when-adding-the-sensor-again)).
+- Removing the phone from an Edge keeps the Edge's settings and profiles.

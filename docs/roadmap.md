@@ -10,12 +10,12 @@ Next:
 
 - A ~400 km route takes ~2.4 KB of the 4500-byte reply, so only 1-2 routes reach the Edge and an older selected
   course may be left out (the app asks which to send, the server site does not). Idea: the field sends the Edge's distance to go and gets the fitting route first.
-- **Heart rate from the watch** (branch `research/watch-heart-rate`): a ride with LiveTrack and the inReach before it goes to main, see the
-  [open points](research/watch-heart-rate.md#probe-before-building-anything).
+- **Heart rate from the watch** (in `main`, not released): before a release a ride with **LiveTrack and the inReach** (the owner's
+  condition, not tested), the two bugs and the unreliable adding of the sensor ([troubleshooting](research/watch-heart-rate.md)).
 - Check on the real Edge: phone signal on all three fields, a route added in the app mid-ride, the app's routes in the background,
   Resume near the start, a long route with the climbs tabs.
-- Too many courses on the watch and the Edge: list, swipe to delete, delete all, at most 5, from the Android app ([research](research/course-cleanup.md)).
-  Routes come to the phone as GPX, the app hands them to the watch or the Edge. First: probe G1, may a second app use the file service next to Garmin Connect?
+- **Courses on the watch** (in `main`, not released; [research](research/course-cleanup.md)): confirm the watch asks to be opened after a change;
+  the Edge the same way; screenshots and the field guide for the new phone screens.
 - Smoother profile drawing on the 16-bit display.
 - Upload by route link instead of a GPX file.
 - **One effort screen: heart rate, power and stamina** (the power meter is on its way). Heart grows into it, so the number of

@@ -1,6 +1,6 @@
 # Research: heart rate from the watch without touching it
 
-Date: 2026-12-28. Status: **works on real devices in a short test**, not yet on a ride (results below). (unverified) = one user's report, or our own conclusion.
+Date: 2026-12-28. Status: **works in short tests, adding the sensor is unreliable** (see Troubleshooting), not yet on a ride. In `main`, not released. (unverified) = one user's report, or our own conclusion.
 Devices: Epix Gen 2 (watch), Edge 1050, Pixel 9 XL with our Android app.
 
 Wanted:
@@ -116,13 +116,30 @@ ride or deleting the first one.
 
 The test app that found this out was `android/hrtest`, deleted afterwards (last in commit `e80d028`).
 
-**Adding the sensor again is unreliable (2027-01-01, Edge 1050 33.22, Pixel 9 Pro XL, Android 17).** "Pairing failed" again and again
-for two hours, with the current build and with the one of 28.12; no connection request from the Edge showed on the phone (HCI log). The
-Edge added a made-up strap on a PC at once, and added the phone while the phone was removed from the Edge. In the end it worked with the
-phone paired, not at the first try, reason unknown. A success looks like this on the phone: the link of the Edge drops and returns within
-a second, then a subscription ("heart rate goes to Edge 1050", without "as before"). Once it works, do not delete the sensor.
-- Open: the app counts any link of a remembered Edge as a listener, so it can show a heart rate the Edge does not take.
-- Open: without a paired Edge the app stops at "pair with Garmin Connect first", so Heart rate cannot be reached.
+### Troubleshooting, 2027-01-01: "Pairing failed" when adding the sensor again
+Edge 1050 33.22, Pixel 9 Pro XL (Android 17), Epix Gen 2. The sensor had been removed on the Edge; adding it again failed for two hours.
+In the end it worked with the phone paired, after several tries. **Why is not known. Once it works, do not remove the sensor.**
+
+| Checked | Result |
+|---|---|
+| Phone on air, heart rate from the watch (a PC subscribes like an Edge, `bleak`) | ✅ 24 readings in 25 s |
+| The Edge adds a new sensor (a made-up strap on the PC, `bless`, 111 bpm) | ✅ at once |
+| Request from the Edge in the phone's logs and HCI snoop log while "attempting to connect" | ❌ none arrives |
+| Edge software, Android, its Bluetooth module, `HeartStrap` since it last worked | unchanged |
+| The build of 28.12 (`research/watch-heart-rate`) | ❌ fails the same way: not the later changes |
+| Restart: heart rate switch, phone Bluetooth, phone, Edge; phone link of the Edge off | ❌ no help |
+| Phone removed from the Edge, then add the sensor | ✅ added, 152 readings |
+| ... then the phone paired again | ❌ the sensor showed "disconnected" |
+| Sensor removed and added again, several tries | ✅ in the end |
+
+- A success on the phone: the link of the Edge drops and returns within a second, then "heart rate goes to Edge 1050" **without** "as before".
+- Open bug: the app counts any link of a remembered Edge as a listener, so it can show a number the Edge does not take. Trust the Edge.
+- Open bug: without a paired Edge the app stops at "pair with Garmin Connect first", so Heart rate cannot be reached.
+- Fallback for a ride: Broadcast Heart Rate on the watch.
+
+**Pairing the Edge with the phone again** (stuck at 1/6 in Garmin Connect until all of this): remove it in Garmin Connect; forget it in the
+phone's Bluetooth settings, also an entry that has only its address; on the Edge tap the phone under Connected Features > Phone to forget
+it; Force stop Unf\*cked and Garmin Connect; restart the phone; pair from the Edge and Garmin Connect; only then open Unf\*cked.
 
 Throwaway Android code, one screen, one log. The two halves are independent. **B first**: it needs no secret protocol, a made-up number is
 enough, and if it fails the recorded ride is out of reach.
