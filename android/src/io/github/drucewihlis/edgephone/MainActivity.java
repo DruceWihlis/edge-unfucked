@@ -7,6 +7,8 @@ import android.companion.AssociationRequest;
 import android.companion.BluetoothDeviceFilter;
 import android.companion.CompanionDeviceManager;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -58,7 +60,7 @@ public final class MainActivity extends Activity {
     private static final int MAX_GPX = 5 * 1024 * 1024;
     private static final long UNDO_MS = 6000;
     private static final int ORANGE = 0xffff8f1f, INK = 0xff07090c, GREY = 0xff9a9a9a, ROW = 0xff1c1e22,
-            LINE = 0xff262626, AMBER = 0xffffb020, GREEN = 0xff22e06a, RED = 0xffff3b30, SIDE = 28;
+            LINE = 0xff262626, AMBER = 0xffffb020, GREEN = 0xff22e06a, RED = 0xffff3b30, SIDE = 28, ROW_HIGH = 64;
 
     private boolean connecting;      // the setup chain is running
     private boolean picking;         // "Choose another Edge"
@@ -1017,6 +1019,11 @@ public final class MainActivity extends Activity {
         }));
     }
 
+    /** The state of a device, the same everywhere: a dot and the word, both in the colour of the state. */
+    private View status(String s, int color, int size) {
+        return label("\u25cf " + s, text, size, color);
+    }
+
     private View tile(String name, String state, int color, View.OnClickListener click) {
         LinearLayout t = row();
         t.setGravity(Gravity.CENTER_VERTICAL);
@@ -1026,7 +1033,7 @@ public final class MainActivity extends Activity {
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
         words.addView(label(name, text, 20, Color.WHITE));
-        words.addView(label("\u25cf " + state, text, 14, color));
+        words.addView(status(state, color, 14));
         t.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
         t.addView(label("\u203a", text, 24, GREY));
         t.setOnClickListener(click);
@@ -1089,18 +1096,11 @@ public final class MainActivity extends Activity {
         LinearLayout box = column();
         box.addView(back(Screens.ROUTES), at(SIDE, 0));
         box.addView(label(name, headline, 42, Color.WHITE), at(SIDE, 0));
-        box.addView(label("\u25cf " + state, text, 17, waiting == 0 ? GREEN : AMBER), at(SIDE, 4));
+        box.addView(status(state, waiting == 0 ? GREEN : AMBER, 17), at(SIDE, 4));
         box.addView(label(checked, text, 17, GREY), at(SIDE, 4));
         box.addView(rule(), ruled(34));
         box.addView(heartRow(beat), at(SIDE, 0));
-        link(box, Screens.DIARY, 0, new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                diary = true;
-                refresh();
-            }
-        });
-        show(box, null);
+        show(box, logRow());
     }
 
     private View state(String s, boolean there, int size) {
@@ -1281,33 +1281,27 @@ public final class MainActivity extends Activity {
         LinearLayout box = column();
         box.addView(back(Screens.ROUTES), at(SIDE, 0));
         box.addView(label(p.getString("name", Screens.EDGE), headline, 42, Color.WHITE), at(SIDE, 0));
-        box.addView(label(line, text, 17, GREY), at(SIDE, 4));
+        box.addView(status(line, "Connected".equals(line) ? GREEN : GREY, 17), at(SIDE, 4));
         box.addView(label(asked, text, 17, GREY), at(SIDE, 4));
-        box.addView(rule(), ruled(34));
-        if (!p.getBoolean("watch", false)) {
+        boolean heartHere = !p.getBoolean("watch", false);
+        if (heartHere) {
+            box.addView(rule(), ruled(34));
             box.addView(heartRow(beat), at(SIDE, 0));
         }
-        link(box, Screens.DIARY, 0, new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                diary = true;
-                refresh();
-            }
-        });
-        link(box, Screens.ANOTHER, 0, new View.OnClickListener() {
+        nav(box, Screens.ANOTHER, heartHere ? 0 : 34, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 picking = true;
                 refresh();
             }
         });
-        show(box, null);
+        show(box, logRow());
     }
 
     private View heartRow(String beat) {
         LinearLayout entry = row();
         entry.setGravity(Gravity.CENTER_VERTICAL);
-        entry.setMinimumHeight(dp(72));
+        entry.setMinimumHeight(dp(ROW_HIGH));
         entry.addView(label(Screens.HEART, text, 19, Color.WHITE), new LinearLayout.LayoutParams(0, -2, 1));
         if (beat.endsWith("bpm")) {
             LinearLayout.LayoutParams d = new LinearLayout.LayoutParams(dp(10), dp(10));
@@ -1466,6 +1460,18 @@ public final class MainActivity extends Activity {
         box.addView(t, at(SIDE, 0));
     }
 
+    /** A row that opens something: the name on the left, the arrow at the right end, as in the heart rate row. */
+    private void nav(LinearLayout box, String s, int top, View.OnClickListener click) {
+        box.addView(rule(), ruled(top));
+        LinearLayout line = row();
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setMinimumHeight(dp(ROW_HIGH));
+        line.addView(label(s, text, 19, Color.WHITE), new LinearLayout.LayoutParams(0, -2, 1));
+        line.addView(label("\u203a", text, 19, GREY));
+        line.setOnClickListener(click);
+        box.addView(line, at(SIDE, 0));
+    }
+
     private View back(String s) {
         TextView t = label("\u2039 " + s, text, 16, GREY);
         t.setGravity(Gravity.CENTER_VERTICAL);
@@ -1500,17 +1506,48 @@ public final class MainActivity extends Activity {
         return p;
     }
 
+    private View logRow() {
+        LinearLayout box = column();
+        nav(box, Screens.DIARY, 0, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                diary = true;
+                refresh();
+            }
+        });
+        return box;
+    }
+
     private void drawDiary() {
-        String log = Store.prefs(this).getString("log", "");
+        final String log = Store.prefs(this).getString("log", "");
         String key = "diary|" + log;
         if (!fresh(key)) {
             return;
         }
-        LinearLayout box = column();
-        box.addView(back(watchPage ? Screens.WATCH : Screens.EDGE), at(SIDE, 0));
-        box.addView(label(Screens.DIARY, headline, 42, Color.WHITE), at(SIDE, 0));
-        box.addView(label(log, Typeface.DEFAULT, 13, GREY), at(SIDE, 12));
-        show(box, null);
+        LinearLayout all = column();
+        all.setPadding(0, dp(8), 0, dp(36));
+        all.addView(back(watchPage ? Screens.WATCH : Screens.EDGE), at(SIDE, 0));
+        all.addView(label(Screens.DIARY, headline, 42, Color.WHITE), at(SIDE, 0));
+        ScrollView inside = new ScrollView(this);
+        inside.addView(label(log, Typeface.DEFAULT, 13, GREY));
+        inside.setPadding(dp(14), dp(10), dp(14), dp(10));
+        inside.setBackground(rounded(ROW));
+        LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(-1, 0, 1);
+        frame.setMargins(dp(SIDE), dp(12), dp(SIDE), 0);
+        all.addView(inside, frame);
+        all.addView(button(Screens.COPY_LOG, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(Screens.DIARY, log));
+            }
+        }), at(SIDE, 16));
+        scroll = null;
+        FrameLayout root = new FrameLayout(this);
+        root.setFitsSystemWindows(true);
+        root.setBackgroundColor(Color.BLACK);
+        root.addView(all);
+        setContentView(root);
+        root.requestApplyInsets();
     }
 
     /** The one style: a big headline, maybe a small grey line (and the device list), maybe one orange button at the bottom. */
@@ -1576,7 +1613,7 @@ public final class MainActivity extends Activity {
         all.setPadding(0, dp(8), 0, bottom != null ? dp(36) : 0);
         all.addView(s, new LinearLayout.LayoutParams(-1, 0, 1));
         if (bottom != null) {
-            all.addView(bottom, at(SIDE, 16));
+            all.addView(bottom, at(bottom instanceof Button ? SIDE : 0, 16));
         }
         FrameLayout root = new FrameLayout(this);     // keeps clear of the system bars
         root.setFitsSystemWindows(true);

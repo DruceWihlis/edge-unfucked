@@ -54,7 +54,8 @@ final class Screens {
     static final String NOT_SAVED_LINE = "Is the phone full?";
     static final String PICK_ANOTHER = "Pick another";
     static final String EDGE = "Edge";
-    static final String DIARY = "Diary";
+    static final String DIARY = "App log";
+    static final String COPY_LOG = "Copy log";
     static final String ANOTHER = "Change Edge";
 
     /** The Edge asks every 2 minutes while it rides: after this long without a question it is not "lately" any more. */
@@ -129,9 +130,7 @@ final class Screens {
     }
 
     static String checked(long askedAt, long now) {
-        long min = (now - askedAt) / 60000;
-        String t = min < 1 ? "just now" : min < 60 ? min + " min ago" : min < 48 * 60 ? min / 60 + " h ago" : min / (24 * 60) + " days ago";
-        return (askedAt <= 0 || min < 0 ? "" : "Checked " + t + " \u00b7 ") + "5 routes at most";
+        return ago(askedAt, now) + " \u00b7 5 routes at most";
     }
 
     static String deleted(String first, int n) {
@@ -142,13 +141,13 @@ final class Screens {
         return String.format(Locale.US, "%.1f km", m / 1000.0);
     }
 
+    /** Under the status of a device: when it last asked the phone. askedAt = 0: never. */
     static String ago(long askedAt, long now) {
         long min = (now - askedAt) / 60000;
         if (askedAt <= 0 || min < 0) {
-            return "Your Edge has not asked yet.";
+            return "Not checked yet";
         }
-        String t = min < 1 ? "just now" : min < 60 ? min + " min ago" : min < 48 * 60 ? min / 60 + " h ago" : min / (24 * 60) + " days ago";
-        return "Your Edge asked " + t + ".";
+        return "Checked " + (min < 1 ? "just now" : min < 60 ? min + " min ago" : min < 48 * 60 ? min / 60 + " h ago" : min / (24 * 60) + " days ago");
     }
 
     static boolean looksLikeEdge(String name) {
