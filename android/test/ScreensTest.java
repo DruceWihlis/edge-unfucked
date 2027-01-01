@@ -47,15 +47,17 @@ public final class ScreensTest {
         check(Screens.onlyEdge(new String[] {"Edge 530", "Edge 1050"}) == -1, "two Edges: ask");
         check(Screens.onlyEdge(new String[] {"Buds", null}) == -1, "no Edge: ask");
 
-        check(Screens.watch(true, true, true).equals("On your watch") && Screens.watch(false, true, false).startsWith("Not on")
-                && Screens.watch(false, false, false).endsWith("again") && Screens.watch(false, true, true).startsWith("Open"), "the watch");
+        check(Screens.watch(true, true, true).equals("Watch \u2713") && Screens.watch(false, true, false).equals("Watch: full")
+                && Screens.watch(false, false, false).equals("Watch: add again") && Screens.watch(false, true, true).equals("Watch: open app"), "the watch");
+        check(Screens.mark(true, true).equals("Edge \u2713") && Screens.mark(false, false).equals("Edge: off"), "the Edge");
+        check(Screens.watchState(0).equals("Up to date") && Screens.watchState(2).equals("2 waiting"), "the watch tile");
         check(Screens.deleted("Hills", 1).equals("Hills deleted") && Screens.deleted("Hills", 3).equals("3 routes deleted"), "deleted");
 
         long now = 100000000L;
-        check(Screens.connection("Edge 1050", true, 0, now).equals("Edge 1050 is connected"), "connected");
-        check(Screens.connection("Edge 1050", false, now - 60000, now).equals("Edge 1050 is connected"), "asked lately");
-        check(Screens.connection("Edge 1050", false, now - Screens.LATELY_MS, now).equals("Waiting for Edge 1050\u2026"), "asked long ago");
-        check(Screens.connection("Edge 1050", false, 0, now).equals("Waiting for Edge 1050\u2026"), "never asked");
+        check(Screens.connection(true, 0, now).equals("Connected"), "connected");
+        check(Screens.connection(false, now - 60000, now).equals("Connected"), "asked lately");
+        check(Screens.connection(false, now - Screens.LATELY_MS, now).equals("Away"), "asked long ago");
+        check(Screens.connection(false, 0, now).equals("Away"), "never asked");
 
         check(Screens.heart(false, false, true, true) == Screens.Heart.EXPLAIN, "heart rate off: what it is");
         check(Screens.heart(false, true, false, false) == Screens.Heart.NO_WATCH, "heart rate: turned on without a watch");

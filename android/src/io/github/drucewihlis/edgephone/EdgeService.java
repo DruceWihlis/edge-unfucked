@@ -255,7 +255,7 @@ public final class EdgeService extends Service implements BatteryServer.Source, 
     // ---- BatteryServer.Courses, the same thread
     @Override
     public String list(String have) {
-        SharedPreferences.Editor e = Store.prefs(this).edit().putBoolean("watch", true);
+        SharedPreferences.Editor e = Store.prefs(this).edit().putBoolean("watch", true).putLong("watchAsked", System.currentTimeMillis());
         if (have != null) {
             e.putString("watchHas", have);
             Store.log(this, "Watch has " + (have.length() == 0 ? 0 : have.split(",").length) + " courses");

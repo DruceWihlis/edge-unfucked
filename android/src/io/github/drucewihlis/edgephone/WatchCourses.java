@@ -60,6 +60,23 @@ final class WatchCourses {
         return out;
     }
 
+    /** Changes the watch has not taken: wanted and not there, or there and not wanted. has = the keys it has, comma separated. */
+    synchronized int waiting(String has) {
+        java.util.Set<String> there = new java.util.HashSet<String>();
+        for (String k : has.split(",")) {
+            if (k.length() > 0) {
+                there.add(k);
+            }
+        }
+        int n = 0;
+        for (Item i : wanted()) {
+            if (!there.remove(i.key)) {
+                n++;
+            }
+        }
+        return n + there.size();
+    }
+
     boolean has(String id) {
         return new File(dir, id + ".fit").isFile();
     }

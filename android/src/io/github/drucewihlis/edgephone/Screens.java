@@ -32,14 +32,14 @@ final class Screens {
     static final String ADD = "Add GPX";
     static final String READING = "Reading the route\u2026";
     static final String ROUTES = "Routes";
-    static final String ON_EDGE = "On your Unf*cked screen. Go ride.";
-    static final String GOING = "Goes to your Unf*cked screen by itself.";
-    static final String TOO_MANY = "Not on your Unf*cked screen: you left it on the phone.";
-    static final String PICK_ROUTES = "Pick what goes\nto Unf*cked.";
-    static final String PICK_ROUTES_LINE = "The Unf*cked screen on your Edge can't take all of them. The rest stay on your phone.";
-    static final String SEND = "Send to Unf*cked";
+    static final String ON_EDGE = "On your Edge. Go ride.";
+    static final String GOING = "Goes to your Edge by itself.";
+    static final String TOO_MANY = "Not on your Edge: you left it on the phone.";
+    static final String PICK_ROUTES = "Pick what goes\nto your Edge.";
+    static final String PICK_ROUTES_LINE = "Your Edge can't take all of them. The rest stay on your phone.";
+    static final String SEND = "Send to Edge";
     static final String NO_ROOM = "No room next to the ones you picked";
-    static final String TO_FRONT = "Put it on my Unf*cked screen";
+    static final String TO_FRONT = "Send to Edge";
     static final String SURFACE_WAIT = "Looking up the surface\u2026";
     static final String SURFACE_FAILED = "No surface yet. It tries again when you are online.";
     static final String NO_CLIMBS = "No climbs worth a name.";
@@ -55,7 +55,7 @@ final class Screens {
     static final String PICK_ANOTHER = "Pick another";
     static final String EDGE = "Edge";
     static final String DIARY = "Diary";
-    static final String ANOTHER = "Choose another Edge";
+    static final String ANOTHER = "Change Edge";
 
     /** The Edge asks every 2 minutes while it rides: after this long without a question it is not "lately" any more. */
     static final long LATELY_MS = 6 * 60 * 1000;
@@ -110,15 +110,28 @@ final class Screens {
         return !fits ? TOO_MANY : taken ? ON_EDGE : GOING;
     }
 
-    /** The same in the list of routes. */
+    /** The chip of a route in the list: a check mark, or after the colon what is not done. */
     static String mark(boolean taken, boolean on) {
-        return !on ? "Not on Unf*cked screen" : taken ? "On your Unf*cked screen" : "Going to your Unf*cked screen";
+        return !on ? "Edge: off" : taken ? "Edge \u2713" : "Edge: sending\u2026";
     }
 
     /** The same for the watch: has = it is there now, course = there is a file for it, wanted = one of the newest. */
     static String watch(boolean has, boolean course, boolean wanted) {
-        return !course ? "Not for the watch: add the GPX again" : !wanted ? "Not on your watch: 5 newest only"
-                : has ? "On your watch" : "Open Unf*cked on your watch to get it";
+        return !course ? "Watch: add again" : !wanted ? "Watch: full" : has ? "Watch \u2713" : "Watch: open app";
+    }
+
+    static final String WATCH = "Watch";
+    static final String WATCH_OPEN = "Open Unf*cked on your watch to get this route.";
+
+    /** The watch tile: how many changes the watch has not taken. The phone cannot see whether the watch is connected. */
+    static String watchState(int waiting) {
+        return waiting == 0 ? "Up to date" : waiting + " waiting";
+    }
+
+    static String checked(long askedAt, long now) {
+        long min = (now - askedAt) / 60000;
+        String t = min < 1 ? "just now" : min < 60 ? min + " min ago" : min < 48 * 60 ? min / 60 + " h ago" : min / (24 * 60) + " days ago";
+        return (askedAt <= 0 || min < 0 ? "" : "Checked " + t + " \u00b7 ") + "5 routes at most";
     }
 
     static String deleted(String first, int n) {
@@ -159,8 +172,8 @@ final class Screens {
     static final String SHARING = "Sharing data while you ride";     // the silent notification: why the app is there
 
     static final String READY = "Ready when you ride";                // the same with the heart rate on: the app is always there
-    static final String FOR_WATCH = "Ready for your watch";         // the watch app can ask at any time: always there
-    static final String HEART = "Heart rate from my watch";
+    static final String FOR_WATCH = "Ready";         // the watch app can ask at any time: always there
+    static final String HEART = "Heart rate to Edge";
 
     static final String HEART_TITLE = "Heart rate.\nNo buttons.";
     static final String HEART_LINE = "Your Garmin watch sends it, your Edge saves it in the ride. The watch keeps its watch face.";
@@ -198,10 +211,9 @@ final class Screens {
         return !on ? "Off" : listening && bpm > 0 ? bpm + " bpm" : "On";
     }
 
-    /** The small line of the everyday screen. askedAt = 0: never. */
-    static String connection(String name, boolean connected, long askedAt, long now) {
-        boolean here = connected || askedAt > 0 && now - askedAt < LATELY_MS;
-        return here ? name + " is connected" : "Waiting for " + name + "\u2026";
+    /** Under "Edge". askedAt = 0: never. */
+    static String connection(boolean connected, long askedAt, long now) {
+        return connected || askedAt > 0 && now - askedAt < LATELY_MS ? "Connected" : "Away";
     }
 
     private Screens() {
