@@ -73,10 +73,11 @@ def sheet(v, title):
     return f'<h1>{title}</h1><div class="row">' + "".join(screens) + "</div>"
 
 
-OUT.mkdir(parents=True, exist_ok=True)
-for v, title in (("A", "A · Device tiles (recommended)"), ("B", "B · Device rows"), ("C", "C · One Devices button")):
-    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False) as f:
-        f.write(f"<!doctype html><meta charset=utf-8><style>{CSS}</style>{sheet(v, title)}")
-    subprocess.run(["google-chrome", "--headless", "--disable-gpu", "--hide-scrollbars", "--window-size=1520,1600",
-                    f"--screenshot={OUT}/devices-{v}.png", f"file://{f.name}"], check=True, capture_output=True)
-    Path(f.name).unlink()
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    for v, title in (("A", "A · Device tiles (recommended)"), ("B", "B · Device rows"), ("C", "C · One Devices button")):
+        with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False) as f:
+            f.write(f"<!doctype html><meta charset=utf-8><style>{CSS}</style>{sheet(v, title)}")
+        subprocess.run(["google-chrome", "--headless", "--disable-gpu", "--hide-scrollbars", "--window-size=1520,1600",
+                        f"--screenshot={OUT}/devices-{v}.png", f"file://{f.name}"], check=True, capture_output=True)
+        Path(f.name).unlink()
