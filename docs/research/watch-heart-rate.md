@@ -136,6 +136,11 @@ In the end it worked with the phone paired, after several tries. **Why is not kn
 - The app cannot tell a link of a remembered Edge from a sensor that listens: it shows **check Edge** then. Trust the Edge.
 - Fallback for a ride: Broadcast Heart Rate on the watch.
 
+Failed again the same day, sensor not removed: after an app update and an Edge restart (18:57) the Edge linked for Garmin Connect but
+neither subscribed nor read the sensor; the Edge said "searching" / "disconnected". (unverified) Garmin Connect's link comes first and the
+Edge cannot then reach the same phone as a sensor. A strap with its own address (a PC) was taken at once: a small box fed by the phone
+would avoid the clash; how it reconnects over several Edge restarts is not tried.
+
 **Pairing the Edge with the phone again** (stuck at 1/6 in Garmin Connect until all of this): remove it in Garmin Connect; forget it in the
 phone's Bluetooth settings, also an entry that has only its address; on the Edge tap the phone under Connected Features > Phone to forget
 it; Force stop Unf\*cked and Garmin Connect; restart the phone; pair from the Edge and Garmin Connect; only then open Unf\*cked.
