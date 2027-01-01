@@ -31,7 +31,7 @@ public final class EdgeService extends Service implements BatteryServer.Source, 
     private BatteryServer server;
     private Cellular cellular;
     private HeartLink heart;                  // null = switched off
-    private long lastLog, lastRoutesLog, lastClean;
+    private long lastLog, lastRoutesLog, lastClean, lastWatchLog;
     private final Runnable stop = new Runnable() {
         @Override
         public void run() {
@@ -259,7 +259,8 @@ public final class EdgeService extends Service implements BatteryServer.Source, 
         if (have != null) {
             e.putString("watchHas", have);
             Store.log(this, "Watch has " + (have.length() == 0 ? 0 : have.split(",").length) + " courses");
-        } else {
+        } else if (System.currentTimeMillis() - lastWatchLog > 60 * 60 * 1000) {   // it looks every 5 min: not a line each time
+            lastWatchLog = System.currentTimeMillis();
             Store.log(this, "Watch asked for the courses");
         }
         e.apply();
