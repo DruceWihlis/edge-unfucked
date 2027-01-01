@@ -116,6 +116,14 @@ ride or deleting the first one.
 
 The test app that found this out was `android/hrtest`, deleted afterwards (last in commit `e80d028`).
 
+**Adding the sensor again is unreliable (2027-01-01, Edge 1050 33.22, Pixel 9 Pro XL, Android 17).** "Pairing failed" again and again
+for two hours, with the current build and with the one of 28.12; no connection request from the Edge showed on the phone (HCI log). The
+Edge added a made-up strap on a PC at once, and added the phone while the phone was removed from the Edge. In the end it worked with the
+phone paired, not at the first try, reason unknown. A success looks like this on the phone: the link of the Edge drops and returns within
+a second, then a subscription ("heart rate goes to Edge 1050", without "as before"). Once it works, do not delete the sensor.
+- Open: the app counts any link of a remembered Edge as a listener, so it can show a heart rate the Edge does not take.
+- Open: without a paired Edge the app stops at "pair with Garmin Connect first", so Heart rate cannot be reached.
+
 Throwaway Android code, one screen, one log. The two halves are independent. **B first**: it needs no secret protocol, a made-up number is
 enough, and if it fails the recorded ride is out of reach.
 
