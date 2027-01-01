@@ -10,6 +10,8 @@ Next:
 
 - A ~400 km route takes ~2.4 KB of the 4500-byte reply, so only 1-2 routes reach the Edge and an older selected
   course may be left out (the app asks which to send, the server site does not). Idea: the field sends the Edge's distance to go and gets the fitting route first.
+- **Heart rate from the watch** (branch `research/watch-heart-rate`): a ride with LiveTrack and the inReach before it goes to main, see the
+  [open points](research/watch-heart-rate.md#probe-before-building-anything).
 - Check on the real Edge: phone signal on all three fields, a route added in the app mid-ride, the app's routes in the background,
   Resume near the start, a long route with the climbs tabs.
 - Too many courses on the watch and the Edge: list, swipe to delete, delete all, at most 5, from the Android app ([research](research/course-cleanup.md)).

@@ -26,7 +26,7 @@ aapt package -f -m -M android/AndroidManifest.xml -S android/res -I "$SDK" -J "$
 javac $J -bootclasspath "$SDK" -classpath "$W/stubs" -d "$W/classes" $(find android/src "$W/gen" -name '*.java')
 # everything without a screen is plain Java: test them right here
 javac $J -classpath "$W/classes" -d "$W/test" android/test/*.java
-for t in BatteryServerTest ScreensTest; do java -cp "$W/classes:$W/test" io.github.drucewihlis.edgephone.$t; done
+for t in BatteryServerTest ScreensTest HeartRateTest MultiLinkTest; do java -cp "$W/classes:$W/test" io.github.drucewihlis.edgephone.$t; done
 # the route maths must give the same strings as server/: the expected ones come from the Python code itself
 python3 android/test/golden.py "$W/golden.json"
 for t in ProfileTest SurfaceTest; do java -cp "$W/classes:$W/test" io.github.drucewihlis.edgephone.$t "$W/golden.json"; done

@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.IBinder;
@@ -29,6 +30,7 @@ public final class EdgeService extends Service implements BatteryServer.Source, 
     private final Handler main = new Handler(Looper.getMainLooper());
     private BatteryServer server;
     private Cellular cellular;
+    private HeartLink heart;                  // null = switched off
     private long lastLog, lastRoutesLog, lastClean;
     private final Runnable stop = new Runnable() {
         @Override
@@ -55,6 +57,37 @@ public final class EdgeService extends Service implements BatteryServer.Source, 
         }
     }
 
+    // ---- the heart rate of the watch, switched on by the rider
+    static boolean heartWanted(Context c) {
+        return Store.prefs(c).getBoolean("heart", false) && c.checkSelfPermission(HeartLink.ADVERTISE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    static void setHeart(Context c, boolean on) {
+        Store.prefs(c).edit().putBoolean("heart", on).apply();
+        if (running != null) {
+            running.followHeart();
+            running.plan();
+        } else if (on) {
+            start(c, "heart rate switched on", false);
+        }
+    }
+
+    /** null = off, or the service is not running. */
+    static HeartLink heart() {
+        return running != null ? running.heart : null;
+    }
+
+    private void followHeart() {
+        boolean wanted = heartWanted(this);
+        if (wanted && heart == null) {
+            heart = new HeartLink(this);
+            heart.start();
+        } else if (!wanted && heart != null) {
+            heart.stop();
+            heart = null;
+        }
+    }
+
     /** Main thread: the Edge is gone. */
     static void gone() {
         connected = false;
@@ -70,7 +103,7 @@ public final class EdgeService extends Service implements BatteryServer.Source, 
 
     private void plan() {
         main.removeCallbacks(stop);
-        if (!connected) {
+        if (!connected && heart == null) {      // with the heart rate on the sensor must be there before the Edge is
             main.postDelayed(stop, lastAsked > 0 || !byHand ? GONE_MS : IDLE_MS);
         }
     }
@@ -98,7 +131,7 @@ public final class EdgeService extends Service implements BatteryServer.Source, 
         Notification n = Api.quietNotification(this, CHANNEL, "Edge connected")
                 .setSmallIcon(R.drawable.status)
                 .setContentTitle(getString(R.string.app_name))
-                .setContentText(Screens.SHARING)
+                .setContentText(heartWanted(this) ? Screens.READY : Screens.SHARING)
                 .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 .setOngoing(true).build();
         try {
@@ -114,6 +147,7 @@ public final class EdgeService extends Service implements BatteryServer.Source, 
             lastClean = System.currentTimeMillis();
             Routes.watch(this).clean();
         }
+        followHeart();
         plan();
         return START_STICKY;
     }
@@ -125,6 +159,10 @@ public final class EdgeService extends Service implements BatteryServer.Source, 
             server.close();
         }
         cellular.stop();
+        if (heart != null) {
+            heart.stop();
+            heart = null;
+        }
         running = null;
         super.onDestroy();
     }

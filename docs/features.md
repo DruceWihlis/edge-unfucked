@@ -316,12 +316,13 @@ Times to rain are rough on purpose, the forecast is not better than that: "<5 mi
 
 <img src="images/phone-app.png" height="400" alt="Three screens of the app: the first start with one button, the list of routes, a problem with the button that fixes it">
 
-**Unf\*cked** for Android does three things for the Edge:
+**Unf\*cked** for Android does this for the Edge:
 
 - **Battery**: how full the phone is, for [Daylight](#phone-battery).
 - **Signal**: 5G, 4G or nothing, in the bottom row of all three screens.
 - **Routes without a QR code**: share a GPX to the app (Komoot, Strava, a file) and the Route field picks it up, also in the middle of
   a ride. No account, no server. The road surface needs the internet once per route.
+- **[Heart rate from your Garmin watch](#heart-rate-from-your-watch)** without starting its broadcast (a test).
 
 The Edge takes only a few routes at a time (a long one alone can fill it). The list says which are on your Edge. When there are more
 than fit complete, climbs and surface included, the app asks you to tick the ones to send, or delete some, before anything else.
@@ -329,6 +330,20 @@ than fit complete, climbs and surface included, the app asks you to tick the one
 Setup is one button: **Connect Edge**, then say yes to Android's questions. The Edge must be paired in Garmin Connect already. After
 that Android starts it when the Edge connects, and it stops about 6 minutes after the Edge is gone. The Edge asks through Garmin Connect;
 battery and signal never leave your phone and your Edge. More: [the app](../android/README.md).
+
+### Heart rate from your watch
+You get on the bike and ride. No broadcast to start on the watch, and it keeps its watch face. The heart rate is on your Edge as from a chest strap,
+so it is meant to be in the recorded ride as well. A test: tried with an Epix Gen 2 only, and a software update of the watch may end it.
+
+Set up once:
+1. In the app tap the line on top (**Edge 1050 is connected**), then **Heart rate from my watch**, **Turn it on**.
+2. On the Edge: Menu > Sensors > Add Sensor > Heart Rate, pick your phone. Not in the list? Switch the Edge off and on.
+3. The app shows the number and "On your Edge. Go ride."
+
+- **Permission:** the app must be allowed to be found by your Edge. It belongs to *Nearby devices*, which you have allowed already, so Android should not ask again.
+- **Background:** while it is on, the app always runs, with a silent notification "Ready when you ride". Your Edge looks for its sensors only for a while.
+- **No number?** The watch must be paired in Garmin Connect on this phone and on your wrist. Still nothing: remove the sensor on the Edge and add it again.
+- **LiveTrack or your inReach behave differently?** Turn it off (same screen) and [tell us](https://github.com/DruceWihlis/edge-unfucked/issues).
 
 **Get it:** for Android 12 and newer. Download `Unfucked.apk` from the [latest release](https://github.com/DruceWihlis/edge-unfucked/releases)
 and open it on the phone.

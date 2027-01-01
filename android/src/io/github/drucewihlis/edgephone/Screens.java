@@ -158,6 +158,45 @@ final class Screens {
 
     static final String SHARING = "Sharing data while you ride";     // the silent notification: why the app is there
 
+    static final String READY = "Ready when you ride";                // the same with the heart rate on: the app is always there
+    static final String HEART = "Heart rate from my watch";
+
+    static final String HEART_TITLE = "Heart rate.\nNo buttons.";
+    static final String HEART_LINE = "Your Garmin watch sends it, your Edge saves it in the ride. The watch keeps its watch face.";
+    static final String HEART_STAYS = "I stay on in the background, so your Edge finds me when you switch it on.";
+    static final String HEART_ON = "Turn it on";
+    static final String HEART_OFF = "Turn it off";
+    static final String STEPS_TITLE = "Now once,\non your Edge.";
+    static final String STEPS_HELP = "Not in the list? Switch your Edge off and on.";
+    static final String WAIT_EDGE = "Waiting for your Edge\u2026";
+    static final String WAIT_WATCH = "Waiting for your watch\u2026";
+    static final String HEART_GOES = "On your Edge. Go ride.";
+    static final String HEART_NEXT = "Next time it starts by itself.";
+    static final String ADD_AGAIN = "Still nothing on your Edge? Add me there again: Sensors > Add Sensor > Heart Rate.";
+    static final String NO_WATCH = "I can't see\nyour watch.";
+
+    /** The screens behind HEART. */
+    enum Heart { EXPLAIN, NO_WATCH, STEPS, RUNNING }
+
+    /** tried = "Turn it on" was tapped; watch = a paired one; known = an Edge has taken the phone as its sensor once. */
+    static Heart heart(boolean on, boolean tried, boolean watch, boolean known) {
+        return !on && !tried ? Heart.EXPLAIN : !watch ? Heart.NO_WATCH : !on ? Heart.EXPLAIN : known ? Heart.RUNNING : Heart.STEPS;
+    }
+
+    static String[] steps(String phone) {
+        return new String[] {"Menu, then Sensors", "Add Sensor, then Heart Rate", "Pick " + (phone != null && phone.length() > 0 ? phone : "this phone")};
+    }
+
+    /** What the line under the number says. */
+    static String heartNow(boolean listening, int bpm) {
+        return !listening ? WAIT_EDGE : bpm > 0 ? HEART_GOES : WAIT_WATCH;
+    }
+
+    /** The right end of the row on the Edge screen. */
+    static String heartShort(boolean on, boolean listening, int bpm) {
+        return !on ? "Off" : listening && bpm > 0 ? bpm + " bpm" : "On";
+    }
+
     /** The small line of the everyday screen. askedAt = 0: never. */
     static String connection(String name, boolean connected, long askedAt, long now) {
         boolean here = connected || askedAt > 0 && now - askedAt < LATELY_MS;

@@ -11,6 +11,7 @@ How the parts fit together: [phone-app.md](../docs/phone-app.md).
 | Elevation, surface, climbs, rain on the road ahead | ✅ add the GPX by [QR code](../docs/qr-code.md) | ✅ share the GPX to the app, no server |
 | Phone signal in the bottom row | ❌ | ✅ |
 | Phone battery on Daylight | ❌ | ✅ |
+| Heart rate of a Garmin watch without starting its broadcast (test) | ❌ | ✅ |
 
 Android 12 or newer, as an APK from the releases. Android only for now: iOS, Google Play and the App Store will come if enough of
 you want them: star the repo or [open an issue](https://github.com/DruceWihlis/edge-unfucked/issues).
@@ -33,7 +34,8 @@ The only paired device whose name starts with "Edge" is taken by itself, otherwi
 in Garmin Connect already.
 
 After that you never open it. Android starts it when the Edge connects and it stops about 6 minutes after the Edge is gone. While it runs
-there is a silent notification, "Sharing data while you ride". If you "Force stop" it in the settings, open it once.
+there is a silent notification, "Sharing data while you ride". With **Heart rate from my watch** on it runs all the time ("Ready when you ride"): the Edge
+must find its sensor when it is switched on. If you "Force stop" it in the settings, open it once.
 
 ## Screens
 Pictures: [field guide](../docs/features.md#the-phone-app).
