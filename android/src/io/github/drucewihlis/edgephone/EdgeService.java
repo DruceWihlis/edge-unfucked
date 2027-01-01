@@ -101,9 +101,14 @@ public final class EdgeService extends Service implements BatteryServer.Source, 
         return connected;
     }
 
+    /** The watch app has asked at least once. It can ask at any time, Edge or no Edge, so the server stays. */
+    static boolean watchUsed(Context c) {
+        return Store.prefs(c).getBoolean("watch", false);
+    }
+
     private void plan() {
         main.removeCallbacks(stop);
-        if (!connected && heart == null) {      // with the heart rate on the sensor must be there before the Edge is
+        if (!connected && heart == null && !watchUsed(this)) {   // heart rate: the sensor must be there before the Edge
             main.postDelayed(stop, lastAsked > 0 || !byHand ? GONE_MS : IDLE_MS);
         }
     }
@@ -131,7 +136,7 @@ public final class EdgeService extends Service implements BatteryServer.Source, 
         Notification n = Api.quietNotification(this, CHANNEL, "Edge connected")
                 .setSmallIcon(R.drawable.status)
                 .setContentTitle(getString(R.string.app_name))
-                .setContentText(heartWanted(this) ? Screens.READY : Screens.SHARING)
+                .setContentText(heartWanted(this) ? Screens.READY : watchUsed(this) ? Screens.FOR_WATCH : Screens.SHARING)
                 .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 .setOngoing(true).build();
         try {

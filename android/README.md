@@ -35,7 +35,8 @@ in Garmin Connect already.
 
 After that you never open it. Android starts it when the Edge connects and it stops about 6 minutes after the Edge is gone. While it runs
 there is a silent notification, "Sharing data while you ride". With **Heart rate from my watch** on it runs all the time ("Ready when you ride"): the Edge
-must find its sensor when it is switched on. If you "Force stop" it in the settings, open it once.
+must find its sensor when it is switched on. The same once the watch app
+(`app/watch`) has asked for the courses: it can ask at any time ("Ready for your watch"). If you "Force stop" it in the settings, open it once.
 
 ## Screens
 Pictures: [field guide](../docs/features.md#the-phone-app).

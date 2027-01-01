@@ -159,6 +159,7 @@ final class Screens {
     static final String SHARING = "Sharing data while you ride";     // the silent notification: why the app is there
 
     static final String READY = "Ready when you ride";                // the same with the heart rate on: the app is always there
+    static final String FOR_WATCH = "Ready for your watch";         // the watch app can ask at any time: always there
     static final String HEART = "Heart rate from my watch";
 
     static final String HEART_TITLE = "Heart rate.\nNo buttons.";
