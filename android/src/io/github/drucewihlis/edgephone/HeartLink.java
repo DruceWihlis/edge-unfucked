@@ -77,6 +77,11 @@ final class HeartLink implements HeartStrap.Listener, WatchHeart.Listener {
         return watch != null;
     }
 
+    /** false while listening: the Edge is only remembered, it may not take the heart rate. */
+    boolean confirmed() {
+        return strap.confirmed();
+    }
+
     /** What goes to the Edge now, 0 = nothing. */
     int bpm() {
         return readAt > 0 && SystemClock.elapsedRealtime() - readAt <= FRESH_MS ? bpm : 0;

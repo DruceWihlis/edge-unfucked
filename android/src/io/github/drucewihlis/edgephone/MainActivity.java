@@ -379,6 +379,7 @@ public final class MainActivity extends Activity {
         if (request == HEART) {
             if (has(HeartLink.ADVERTISE)) {
                 EdgeService.setHeart(this, true);
+                allowBackground();
             } else if (permissions.length > 0 && !shouldShowRequestPermissionRationale(HeartLink.ADVERTISE)) {     // Android asks no more
                 startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
             }
@@ -587,6 +588,11 @@ public final class MainActivity extends Activity {
             }
             return;
         }
+        if (heartPage && !associating && noEdge(screen)) {
+            shown = screen;
+            drawHeart();
+            return;
+        }
         if (screen == Screens.Screen.HOME) {
             problemPage = false;
         } else if (!setup && !problemPage && (!Routes.store(this).list().isEmpty() || undo())) {
@@ -625,7 +631,8 @@ public final class MainActivity extends Activity {
             line = Screens.NO_EDGE_LINE;
         }
         List<BluetoothDevice> devices = screen == Screens.Screen.PICK ? paired() : new ArrayList<BluetoothDevice>();
-        String key = screen + "|" + line + "|" + devices + "|" + associating;
+        String beat = noEdge(screen) ? beat() : "";
+        String key = screen + "|" + line + "|" + devices + "|" + associating + "|" + beat + unsure();
         if (!fresh(key)) {
             return;
         }
@@ -1090,7 +1097,7 @@ public final class MainActivity extends Activity {
         String state = Screens.watchState(waiting), checked = Screens.checked(p.getLong("watchAsked", 0), System.currentTimeMillis());
         HeartLink heart = EdgeService.heart();
         String beat = Screens.heartShort(EdgeService.heartWanted(this), heart != null && heart.listening(), heart != null ? heart.bpm() : 0);
-        if (!fresh("watch|" + name + state + checked + beat)) {
+        if (!fresh("watch|" + name + state + checked + beat + unsure())) {
             return;
         }
         LinearLayout box = column();
@@ -1275,7 +1282,7 @@ public final class MainActivity extends Activity {
         HeartLink heart = EdgeService.heart();
         boolean listening = heart != null && heart.listening();
         String beat = Screens.heartShort(on, listening, heart != null ? heart.bpm() : 0);
-        if (!fresh("edge|" + line + asked + beat)) {
+        if (!fresh("edge|" + line + asked + beat + unsure())) {
             return;
         }
         LinearLayout box = column();
@@ -1306,7 +1313,7 @@ public final class MainActivity extends Activity {
         if (beat.endsWith("bpm")) {
             LinearLayout.LayoutParams d = new LinearLayout.LayoutParams(dp(10), dp(10));
             d.rightMargin = dp(8);
-            entry.addView(dot(GREEN), d);
+            entry.addView(dot(unsure() ? AMBER : GREEN), d);
         }
         entry.addView(label(beat + " \u203a", text, 19, !"Off".equals(beat) ? Color.WHITE : GREY));
         entry.setOnClickListener(new View.OnClickListener() {
@@ -1328,16 +1335,17 @@ public final class MainActivity extends Activity {
         HeartLink heart = EdgeService.heart();
         boolean listening = heart != null && heart.listening();
         int bpm = listening ? heart.bpm() : 0;
+        boolean sure = listening && heart.confirmed();
         Screens.Heart which = Screens.heart(on, heartTried, watch, HeartStrap.known(this));
-        if (!fresh("heart|" + which + on + listening + bpm)) {
+        if (!fresh("heart|" + which + on + listening + sure + bpm)) {
             return;
         }
         LinearLayout box = column();
-        box.addView(back(watchPage ? Screens.WATCH : Store.prefs(this).getString("name", Screens.EDGE)), at(SIDE, 0));
+        box.addView(back(watchPage ? Screens.WATCH : edgePage ? Store.prefs(this).getString("name", Screens.EDGE) : Screens.BACK), at(SIDE, 0));
         box.addView(label(Screens.HEART_TITLE, headline, 42, Color.WHITE), at(SIDE, 0));
         boolean running = on && which != Screens.Heart.NO_WATCH;
-        String state = which == Screens.Heart.NO_WATCH ? Screens.NO_WATCH_STATE : !running ? Screens.OFF : Screens.heartNow(listening, bpm);
-        box.addView(status(state, which == Screens.Heart.EXPLAIN ? GREY : running && bpm > 0 ? GREEN : AMBER, 17), at(SIDE, 4));
+        String state = which == Screens.Heart.NO_WATCH ? Screens.NO_WATCH_STATE : !running ? Screens.OFF : Screens.heartNow(listening, sure, bpm);
+        box.addView(status(state, which == Screens.Heart.EXPLAIN ? GREY : running && bpm > 0 && sure ? GREEN : AMBER, 17), at(SIDE, 4));
         box.addView(chain(), at(SIDE, 22));
         box.addView(label(Screens.HEART_LINE, text, 17, GREY), at(SIDE, 14));
         View bottom;
@@ -1374,7 +1382,7 @@ public final class MainActivity extends Activity {
                     box.addView(rule(), ruled(0));
                 }
             } else if (bpm > 0) {
-                box.addView(label(Screens.HEART_GOES, text, 19, Color.WHITE), at(SIDE, 30));
+                box.addView(label(sure ? Screens.HEART_GOES : Screens.HEART_UNSURE, text, 19, Color.WHITE), at(SIDE, 30));
             }
             Button off = button(Screens.HEART_OFF, heartOff());
             off.setBackground(rounded(ROW));
@@ -1418,8 +1426,31 @@ public final class MainActivity extends Activity {
                 return;
             }
             EdgeService.setHeart(this, true);
+            allowBackground();
         }
         refresh();
+    }
+
+    /** With a chosen Edge the setup chain has asked already; without one nobody has. */
+    private void allowBackground() {
+        if (Store.address(this) == null && !backgroundAllowed()) {
+            askBackground();
+        }
+    }
+
+    private static boolean noEdge(Screens.Screen s) {
+        return s == Screens.Screen.NO_EDGE || s == Screens.Screen.PICK;
+    }
+
+    private String beat() {
+        HeartLink heart = EdgeService.heart();
+        return Screens.heartShort(EdgeService.heartWanted(this), heart != null && heart.listening(), heart != null ? heart.bpm() : 0);
+    }
+
+    /** A number that the Edge may not take. */
+    private boolean unsure() {
+        HeartLink heart = EdgeService.heart();
+        return heart != null && heart.listening() && !heart.confirmed();
     }
 
     private View.OnClickListener heartOff() {
@@ -1593,6 +1624,12 @@ public final class MainActivity extends Activity {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
             p.topMargin = dp(10);
             box.addView(row, p);
+        }
+        if (noEdge(shown)) {     // the heart rate needs no Edge in Garmin Connect
+            LinearLayout.LayoutParams above = new LinearLayout.LayoutParams(-1, dp(1));
+            above.topMargin = dp(34);
+            box.addView(rule(), above);
+            box.addView(heartRow(beat()));
         }
         show(box, action != null ? button(action, click) : null);
     }

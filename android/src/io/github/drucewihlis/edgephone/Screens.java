@@ -182,6 +182,8 @@ final class Screens {
     static final String WAIT_EDGE = "Waiting for Edge";
     static final String WAIT_WATCH = "Waiting for watch";
     static final String HEART_GOES = "Nothing else to do. Next time it starts by itself.";
+    static final String HEART_UNSURE = "Check the heart rate on your Edge: it may not be taking it.";
+    static final String BACK = "Back";
     static final String NO_WATCH_STATE = "No watch";
     static final String OFF = "Off";
     static final String NO_WATCH = "Pair your watch in Garmin Connect first.";
@@ -199,8 +201,8 @@ final class Screens {
     }
 
     /** The state on the heart rate screen. */
-    static String heartNow(boolean listening, int bpm) {
-        return !listening ? WAIT_EDGE : bpm > 0 ? bpm + " bpm" : WAIT_WATCH;
+    static String heartNow(boolean listening, boolean confirmed, int bpm) {
+        return !listening ? WAIT_EDGE : bpm > 0 ? bpm + " bpm" + (confirmed ? "" : ", check Edge") : WAIT_WATCH;
     }
 
     /** The right end of the row on the Edge screen. */

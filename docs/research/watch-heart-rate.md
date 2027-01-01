@@ -133,8 +133,7 @@ In the end it worked with the phone paired, after several tries. **Why is not kn
 | Sensor removed and added again, several tries | ✅ in the end |
 
 - A success on the phone: the link of the Edge drops and returns within a second, then "heart rate goes to Edge 1050" **without** "as before".
-- Open bug: the app counts any link of a remembered Edge as a listener, so it can show a number the Edge does not take. Trust the Edge.
-- Open bug: without a paired Edge the app stops at "pair with Garmin Connect first", so Heart rate cannot be reached.
+- The app cannot tell a link of a remembered Edge from a sensor that listens: it shows **check Edge** then. Trust the Edge.
 - Fallback for a ride: Broadcast Heart Rate on the watch.
 
 **Pairing the Edge with the phone again** (stuck at 1/6 in Garmin Connect until all of this): remove it in Garmin Connect; forget it in the

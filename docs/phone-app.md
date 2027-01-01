@@ -28,7 +28,10 @@ watch, normal watch face -> WatchHeart -> HeartLink -> HeartStrap (standard hear
 ```
 - `HeartStrap`: the phone as a sensor. It is on as long as the switch is on, also without the Edge: the Edge looks for sensors only for a while after it is
   switched on. So `EdgeService` does not stop then, and `StartReceiver` starts it after a restart of the phone or an update.
-- A paired Edge subscribes once and expects the sensor to remember it (`listens <address>` in the preferences).
+- A paired Edge subscribes once and expects the sensor to remember it (`listens <address>` in the preferences). Android reports every
+  link of that Edge, also the one for Garmin Connect, so a remembered Edge may not take the heart rate: it is sent, but the app shows
+  **check Edge** until somebody subscribes on this link. The diary notes what is read from the sensor (`read 2a19`), to find a better sign.
+- The heart rate needs no Edge in Garmin Connect: its row is also on the screens that pick or miss the Edge.
 - `WatchHeart` + `MultiLink`: Garmin's own protocol, from public notes, next to Garmin Connect. Asked only while an Edge listens. **Not an official
   interface: a watch update can end it.** Tried with an Epix Gen 2 only; `WatchHeart.find` has the names it looks for.
 - The watch sends a number about every 3 s, at rest with gaps of 13 s. The strap repeats the last one each second for 30 s, then nothing: no old numbers

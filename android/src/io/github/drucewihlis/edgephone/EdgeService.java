@@ -42,7 +42,7 @@ public final class EdgeService extends Service implements BatteryServer.Source, 
 
     /** Main thread. seen = the Edge is really connected (not just the app opened by hand). */
     static void start(Context c, String why, boolean seen) {
-        if (Store.address(c) == null) {
+        if (Store.address(c) == null && !heartWanted(c)) {     // the heart rate needs no chosen Edge
             return;
         }
         connected = connected || seen;

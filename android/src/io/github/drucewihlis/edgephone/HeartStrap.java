@@ -20,10 +20,12 @@ import android.os.Looper;
 import android.os.ParcelUuid;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -43,6 +45,8 @@ final class HeartStrap extends BluetoothGattServerCallback {
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Map<String, BluetoothDevice> subscribed = new LinkedHashMap<String, BluetoothDevice>();     // main thread only
+    private final Set<String> confirmed = new HashSet<String>();     // subscribed on this link, not only remembered; main thread only
+    private final Set<String> reads = new HashSet<String>();         // what was read on this link, for the diary; main thread only
     private final LinkedList<BluetoothGattService> toAdd = new LinkedList<BluetoothGattService>();
     private volatile BluetoothGattServer server;
     private BluetoothLeAdvertiser advertiser;
@@ -105,6 +109,8 @@ final class HeartStrap extends BluetoothGattServerCallback {
         advertiser = null;
         server = null;
         subscribed.clear();
+        confirmed.clear();
+        reads.clear();
     }
 
     /** Who gets the heart rate right now. */
@@ -114,6 +120,14 @@ final class HeartStrap extends BluetoothGattServerCallback {
             names.add(name(d));
         }
         return names;
+    }
+
+    /**
+     * Did somebody subscribe on the link that is up now? false with listeners: they are only remembered. Android reports every link of a
+     * paired Edge, also the one for Garmin Connect, so a remembered Edge may not take the heart rate at all.
+     */
+    boolean confirmed() {
+        return !confirmed.isEmpty();
     }
 
     /** One reading to everybody who listens. Without a fresh reading do not call it: the Edge would record an old number as real. */
@@ -198,6 +212,8 @@ final class HeartStrap extends BluetoothGattServerCallback {
                 boolean here = state == BluetoothProfile.STATE_CONNECTED;
                 if (!here) {
                     subscribed.remove(d.getAddress());
+                    confirmed.remove(d.getAddress());
+                    forget(d);
                     listener.changed();
                 } else if (d.getBondState() == BluetoothDevice.BOND_BONDED && Store.prefs(context).getBoolean(key(d), false)) {
                     // a paired device subscribes once and expects us to remember it, also after a restart of the app
@@ -215,6 +231,27 @@ final class HeartStrap extends BluetoothGattServerCallback {
                 : u.equals(LEVEL) ? new byte[] {100}
                 : u.equals(MAKER) ? "Unf*cked".getBytes() : u.equals(MODEL) ? "Heart".getBytes() : null;
         answer(d, id, offset, v);
+        read(d, u);
+    }
+
+    /** One line in the diary per link and value: it may show what a real sensor connection of the Edge looks like. */
+    private void read(final BluetoothDevice d, final UUID what) {
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                if (server != null && reads.add(d.getAddress() + " " + what)) {
+                    listener.strap(name(d) + " read " + what.toString().substring(4, 8));
+                }
+            }
+        });
+    }
+
+    private void forget(BluetoothDevice d) {
+        for (String r : new ArrayList<String>(reads)) {
+            if (r.startsWith(d.getAddress())) {
+                reads.remove(r);
+            }
+        }
     }
 
     @Override
@@ -226,6 +263,7 @@ final class HeartStrap extends BluetoothGattServerCallback {
                         : BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE);
             }
         });
+        read(d, x.getUuid());
     }
 
     @Override
@@ -243,8 +281,10 @@ final class HeartStrap extends BluetoothGattServerCallback {
                 }
                 if (on) {
                     subscribed.put(d.getAddress(), d);
+                    confirmed.add(d.getAddress());
                 } else {
                     subscribed.remove(d.getAddress());
+                    confirmed.remove(d.getAddress());
                 }
                 Store.prefs(context).edit().putBoolean(key(d), on).apply();
                 listener.strap((on ? "heart rate goes to " : "no more heart rate for ") + name(d));
